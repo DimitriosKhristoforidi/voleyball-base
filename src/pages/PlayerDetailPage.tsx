@@ -1,15 +1,24 @@
 import { useCallback, useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import { Pencil, Star } from "lucide-react";
-import { Button, Card, Chip, Link as HeroLink } from "@/components/ui/hero";
-
-import { PageHeader } from "@/components/common/PageHeader";
-import { LoadingState } from "@/components/common/LoadingState";
-import { EmptyState } from "@/components/common/EmptyState";
+import { ChevronLeft, ExternalLink, Pencil } from "lucide-react";
+import {
+  Avatar,
+  Banner,
+  Button,
+  Card,
+  ConfirmDialog,
+  EmptyState,
+  IconButton,
+  LoadingState,
+  Rating,
+  SectionTitle,
+} from "@/components/ui";
+import { PageContainer } from "@/components/layout/PageContainer";
 import { PositionChips } from "@/components/players/PositionChips";
 import { SkillRadar } from "@/components/players/SkillRadar";
 import { PlayerFormModal } from "@/components/players/PlayerFormModal";
 import { playersService } from "@/services/playersService";
+import { telegramHref } from "@/lib/players";
 import { cn } from "@/lib/utils";
 import {
   PLAYER_SKILL_FIELDS,
@@ -32,6 +41,7 @@ export default function PlayerDetailPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [editOpen, setEditOpen] = useState(false);
+  const [activeAsk, setActiveAsk] = useState(false);
 
   const refresh = useCallback(async () => {
     if (!id) return;
@@ -58,15 +68,19 @@ export default function PlayerDetailPage() {
     await refresh();
   }
 
+  async function toggleActive() {
+    if (!player) return;
+    await playersService.setActive(player.id, !player.is_active);
+    await refresh();
+  }
+
   if (loading) return <LoadingState />;
   if (!player) {
     return (
       <EmptyState
         title="Игрок не найден"
         description={error ?? undefined}
-        action={
-          <Button onPress={() => navigate("/players")}>К списку игроков</Button>
-        }
+        action={<Button onClick={() => navigate("/players")}>К списку игроков</Button>}
       />
     );
   }
@@ -76,131 +90,98 @@ export default function PlayerDetailPage() {
   const telegram = telegramHref(player);
 
   return (
-    <div>
-      <PageHeader
-        title={player.full_name}
-        description={player.is_active ? "Активный игрок" : "Неактивный игрок"}
-        actions={
-          <>
-            <Button variant="secondary" onPress={() => navigate("/players")}>
-              Назад
-            </Button>
-            <Button
-              variant="primary"
-              startContent={<Pencil className="size-4" />}
-              onPress={() => setEditOpen(true)}
-            >
-              Редактировать
-            </Button>
-          </>
-        }
-      />
+    <PageContainer narrow>
+      <div className="flex items-center justify-between">
+        <IconButton label="Назад" onClick={() => navigate("/players")}>
+          <ChevronLeft className="size-5" />
+        </IconButton>
+        <IconButton label="Редактировать" onClick={() => setEditOpen(true)}>
+          <Pencil className="size-[18px]" />
+        </IconButton>
+      </div>
 
-      {error && (
-        <div className="mb-3 rounded-md bg-danger-soft px-3 py-2 text-sm text-danger-soft-foreground">
-          {error}
+      <div className="mt-4 flex items-center gap-4">
+        <Avatar name={player.full_name} size="lg" />
+        <div className="min-w-0">
+          <h1 className="text-[26px] font-bold leading-tight tracking-tight">
+            {player.full_name}
+          </h1>
+          <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[15px] text-muted">
+            {!player.is_active && (
+              <span className="rounded-full bg-surface-secondary px-2.5 py-0.5 text-xs font-semibold">
+                Неактивный
+              </span>
+            )}
+            {average != null && (
+              <span className="inline-flex items-center gap-1 text-foreground">
+                <Rating label="Средний рейтинг" value={average} />
+                <span className="text-muted">/ {PLAYER_SKILL_MAX}</span>
+              </span>
+            )}
+            {telegram && (
+              <a
+                href={telegram}
+                target="_blank"
+                rel="noreferrer noopener"
+                className="inline-flex items-center gap-1 underline-offset-4 hover:underline"
+              >
+                {player.telegram_username || "Telegram"}
+                <ExternalLink className="size-3.5" />
+              </a>
+            )}
+            {player.phone && <span>{player.phone}</span>}
+          </div>
         </div>
+      </div>
+
+      {player.positions && player.positions.length > 0 && (
+        <PositionChips positions={player.positions} className="mt-4" />
+      )}
+      {player.notes && (
+        <Card className="mt-4 whitespace-pre-wrap text-[15px]">{player.notes}</Card>
       )}
 
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
-        {/* Skills / radar */}
-        <Card className="lg:col-span-2">
-          <Card.Content className="gap-4">
-            <div className="flex items-center justify-between">
-              <div className="text-sm font-semibold uppercase tracking-wide text-muted">
-                Навыки
-              </div>
-              <div className="flex items-center gap-1.5">
-                <Star className="size-4 text-amber-500" />
-                <span className="text-lg font-semibold">
-                  {average != null ? average.toFixed(1) : "—"}
-                </span>
-                <span className="text-xs text-muted">/ {PLAYER_SKILL_MAX}</span>
-              </div>
-            </div>
+      {error && (
+        <Banner tone="danger" className="mt-4">
+          {error}
+        </Banner>
+      )}
 
-            {hasSkills ? (
-              <div className="flex flex-col gap-6">
-                <SkillGroup
-                  title="Общие"
-                  radarFields={PLAYER_SKILL_RADAR_ORDER}
-                  barFields={PLAYER_SKILL_FIELDS}
-                  player={player}
-                />
-                <div className="h-px bg-border" />
-                <SkillGroup
-                  title="Волейбольные"
-                  radarFields={PLAYER_VOLLEY_SKILL_FIELDS}
-                  barFields={PLAYER_VOLLEY_SKILL_FIELDS}
-                  player={player}
-                />
-              </div>
-            ) : (
-              <div className="rounded-lg border border-dashed border-border px-6 py-8 text-center">
-                <p className="text-sm font-medium">Навыки не заданы</p>
-                <p className="mt-1 text-sm text-muted">
-                  Оцените игрока (0–5), чтобы построить диаграмму и балансировать
-                  команды.
-                </p>
-                <Button
-                  className="mt-3"
-                  size="sm"
-                  variant="primary"
-                  startContent={<Pencil className="size-4" />}
-                  onPress={() => setEditOpen(true)}
-                >
-                  Оценить навыки
-                </Button>
-              </div>
-            )}
-          </Card.Content>
+      <SectionTitle>Навыки</SectionTitle>
+      {hasSkills ? (
+        <div className="flex flex-col gap-4">
+          <Card>
+            <SkillGroup
+              title="Общие"
+              radarFields={PLAYER_SKILL_RADAR_ORDER}
+              barFields={PLAYER_SKILL_FIELDS}
+              player={player}
+            />
+          </Card>
+          <Card>
+            <SkillGroup
+              title="Волейбольные"
+              radarFields={PLAYER_VOLLEY_SKILL_FIELDS}
+              barFields={PLAYER_VOLLEY_SKILL_FIELDS}
+              player={player}
+            />
+          </Card>
+        </div>
+      ) : (
+        <Card className="px-6 py-8 text-center">
+          <p className="text-[15px] font-semibold">Навыки не заданы</p>
+          <p className="mt-1 text-sm text-muted">
+            Оцените игрока (0–5), чтобы балансировать команды.
+          </p>
+          <Button className="mt-4" onClick={() => setEditOpen(true)}>
+            Оценить навыки
+          </Button>
         </Card>
+      )}
 
-        {/* Info */}
-        <Card>
-          <Card.Content className="gap-3">
-            <div className="text-sm font-semibold uppercase tracking-wide text-muted">
-              Профиль
-            </div>
-            <dl className="flex flex-col gap-3 text-sm">
-              <InfoRow label="Статус">
-                {player.is_active ? (
-                  <Chip color="success" variant="soft" size="sm">
-                    Активный
-                  </Chip>
-                ) : (
-                  <Chip color="default" variant="soft" size="sm">
-                    Неактивный
-                  </Chip>
-                )}
-              </InfoRow>
-              <InfoRow label="Telegram">
-                {telegram ? (
-                  <HeroLink
-                    href={telegram}
-                    target="_blank"
-                    rel="noreferrer noopener"
-                  >
-                    {player.telegram_username || player.telegram_url}
-                    <HeroLink.Icon />
-                  </HeroLink>
-                ) : (
-                  "—"
-                )}
-              </InfoRow>
-              <InfoRow label="Телефон">{player.phone || "—"}</InfoRow>
-              <InfoRow label="Позиции">
-                <PositionChips positions={player.positions} />
-              </InfoRow>
-              {player.notes && (
-                <InfoRow label="Заметки">
-                  <span className="whitespace-pre-wrap">{player.notes}</span>
-                </InfoRow>
-              )}
-            </dl>
-          </Card.Content>
-        </Card>
-      </div>
+      <Button variant="secondary" size="lg" className="mt-8 w-full" onClick={() => setActiveAsk(true)}>
+        {player.is_active ? "Сделать неактивным" : "Вернуть в активные"}
+      </Button>
 
       <PlayerFormModal
         isOpen={editOpen}
@@ -208,22 +189,20 @@ export default function PlayerDetailPage() {
         onClose={() => setEditOpen(false)}
         onSubmit={handleSubmit}
       />
-    </div>
-  );
-}
-
-function InfoRow({
-  label,
-  children,
-}: {
-  label: string;
-  children: React.ReactNode;
-}) {
-  return (
-    <div>
-      <dt className="text-xs uppercase tracking-wide text-muted">{label}</dt>
-      <dd className="mt-0.5">{children}</dd>
-    </div>
+      <ConfirmDialog
+        isOpen={activeAsk}
+        title={player.is_active ? "Сделать игрока неактивным?" : "Вернуть игрока в активные?"}
+        description={
+          player.is_active
+            ? "Игрок не будет показываться при добавлении в игры. История участия сохранится."
+            : undefined
+        }
+        confirmLabel={player.is_active ? "Сделать неактивным" : "Вернуть"}
+        destructive={player.is_active}
+        onConfirm={toggleActive}
+        onClose={() => setActiveAsk(false)}
+      />
+    </PageContainer>
   );
 }
 
@@ -266,7 +245,7 @@ function SkillBar({ label, value }: { label: string; value: number | null }) {
   return (
     <div className="flex items-center gap-3">
       <span className="w-28 shrink-0 text-sm text-muted">{label}</span>
-      <div className="h-2 flex-1 overflow-hidden rounded-full bg-surface-secondary">
+      <div className="h-2 flex-1 overflow-hidden rounded-full bg-background">
         <div
           className={cn(
             "h-full rounded-full bg-accent transition-[width]",
@@ -280,14 +259,4 @@ function SkillBar({ label, value }: { label: string; value: number | null }) {
       </span>
     </div>
   );
-}
-
-function telegramHref(player: Player): string | null {
-  if (player.telegram_url) return player.telegram_url;
-  if (player.telegram_username) {
-    const h = player.telegram_username.replace(/^@/, "");
-    if (h.length === 0) return null;
-    return `https://t.me/${h}`;
-  }
-  return null;
 }

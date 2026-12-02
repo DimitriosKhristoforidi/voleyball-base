@@ -55,6 +55,33 @@ export const gamesService = {
     return (data ?? []) as GameWithVenue[];
   },
 
+  /** Same as `list`, plus participants (for "collected / total" summaries). */
+  async listWithParticipants(filter: GamesListFilter = {}): Promise<GameDetail[]> {
+    let query = supabase
+      .from("games")
+      .select("*, venue:venues(*), participants:game_participants(*, player:players(*))")
+      .order("game_date", { ascending: false })
+      .order("start_time", { ascending: false });
+
+    if (filter.status && filter.status !== "all") {
+      query = query.eq("status", filter.status);
+    }
+    const today = todayISO();
+    if (filter.range === "upcoming") query = query.gte("game_date", today);
+    else if (filter.range === "past") query = query.lt("game_date", today);
+    if (filter.dateFrom) query = query.gte("game_date", filter.dateFrom);
+    if (filter.dateTo) query = query.lte("game_date", filter.dateTo);
+    if (filter.limit) query = query.limit(filter.limit);
+
+    const { data, error } = await query;
+    if (error) throw error;
+    return ((data ?? []) as unknown as Omit<GameDetail, "teams">[]).map((g) => ({
+      ...g,
+      participants: g.participants ?? [],
+      teams: [],
+    }));
+  },
+
   async listUpcoming(limit = 10): Promise<GameWithVenue[]> {
     const { data, error } = await supabase
       .from("games")

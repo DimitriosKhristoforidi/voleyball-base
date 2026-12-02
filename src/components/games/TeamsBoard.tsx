@@ -9,8 +9,7 @@ import {
   type ReactNode,
 } from "react";
 import { createPortal } from "react-dom";
-import { Button } from "@/components/ui/button";
-import { ConfirmDialog } from "@/components/common/ConfirmDialog";
+import { ConfirmDialog, IconButton, Pill } from "@/components/ui";
 import { gameParticipantsService, teamsService } from "@/services/gamesService";
 import { computeAutoSplit } from "@/lib/teams";
 import { cn } from "@/lib/utils";
@@ -122,49 +121,29 @@ export function TeamsBoard({
     assignedCount > 0 && !busy && !teamsSending && onSendTeams != null;
 
   return (
-    <section className="mb-4">
-      <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2">
-          <h2 className="text-base font-semibold">Команды</h2>
-          {teams.length > 0 && (
-            <span className="text-sm text-muted">{teams.length}</span>
-          )}
-        </div>
-        <div className="flex items-center gap-2">
-          <Button
-            size="sm"
-            variant="secondary"
-            className="hidden min-h-11 lg:inline-flex"
-            title="Отправить составы команд в Telegram-группу"
-            startContent={<Send className="size-4" />}
-            isDisabled={!canSendTeams}
-            isPending={teamsSending}
-            onPress={onSendTeams}
-          >
-            В Telegram
-          </Button>
-          <Button
-            size="sm"
-            variant="secondary"
-            title="Разбить по силе игроков (или случайно, если навыки не заданы)"
-            startContent={<Shuffle className="size-4" />}
-            isDisabled={!canShuffle}
-            className="min-h-11"
-            onPress={() => setShuffleAsk(true)}
-          >
-            Разбить
-          </Button>
-          <Button
-            size="sm"
-            variant="secondary"
-            startContent={<Plus className="size-4" />}
-            className="min-h-11"
-            isDisabled={busy}
-            onPress={addTeam}
-          >
-            Команда
-          </Button>
-        </div>
+    <section>
+      <div className="mb-3 flex flex-wrap items-center gap-2">
+        <Pill
+          variant="primary"
+          title="Отправить составы команд в Telegram-группу"
+          disabled={!canSendTeams}
+          onClick={onSendTeams}
+        >
+          <Send />
+          {teamsSending ? "Отправляем…" : "Составы в чат"}
+        </Pill>
+        <Pill
+          title="Разбить по силе игроков (или случайно, если навыки не заданы)"
+          disabled={!canShuffle}
+          onClick={() => setShuffleAsk(true)}
+        >
+          <Shuffle />
+          Разбить
+        </Pill>
+        <Pill disabled={busy} onClick={addTeam}>
+          <Plus />
+          Команда
+        </Pill>
       </div>
 
       {error && (
@@ -174,24 +153,18 @@ export function TeamsBoard({
       )}
 
       {teams.length === 0 ? (
-        <div className="rounded-xl border border-dashed border-border bg-surface px-6 py-8 text-center">
+        <div className="rounded-[20px] bg-surface-secondary px-6 py-8 text-center">
           <p className="text-sm font-medium">Команд пока нет</p>
           <p className="mt-1 text-sm text-muted">
             Создайте команды и распределите игроков из состава игры.
           </p>
-          <Button
-            className="mt-3"
-            size="sm"
-            variant="primary"
-            startContent={<Plus className="size-4" />}
-            isDisabled={busy}
-            onPress={addTeam}
-          >
+          <Pill variant="primary" className="mt-4" disabled={busy} onClick={addTeam}>
+            <Plus />
             Добавить команду
-          </Button>
+          </Pill>
         </div>
       ) : (
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           {teams.map((team) => (
             <TeamColumn
               key={team.id}
@@ -263,39 +236,27 @@ function TeamColumn({
   );
   return (
     <div
-      className={cn(
-        "relative flex flex-col overflow-hidden rounded-xl border border-border bg-surface",
-        "before:absolute before:inset-y-0 before:left-0 before:w-1",
-        c.accent,
-      )}
+      className="flex min-w-0 flex-col rounded-[20px] bg-surface-secondary"
     >
-      <div className="flex items-center justify-between gap-2 border-b border-border px-3 py-2 pl-4">
+      <div className="flex items-center justify-between gap-2 py-1 pl-4 pr-1">
         <div className="flex min-w-0 items-center gap-2">
-          <span className={cn("size-2.5 shrink-0 rounded-full", c.dot)} />
-          <span className="truncate text-sm font-semibold">{team.name}</span>
+          <span className={cn("size-3 shrink-0 rounded-full", c.dot)} />
+          <span className="truncate text-base font-semibold">{team.name}</span>
           <span className="text-xs text-muted">{members.length}</span>
           {skillTotal > 0 && (
             <span
-              className="rounded bg-surface-secondary px-1.5 py-0.5 text-[11px] font-medium text-muted"
+              className="rounded-full bg-background px-2 py-0.5 text-[11px] font-medium text-muted"
               title="Суммарная сила команды"
             >
               сила {skillTotal}
             </span>
           )}
         </div>
-        <Button
-          isIconOnly
-          size="sm"
-          variant="ghost"
-          className="size-11"
-          aria-label={`Убрать ${team.name}`}
-          isDisabled={busy}
-          onPress={onRemove}
-        >
-          <X className="size-4" />
-        </Button>
+        <IconButton variant="ghost" label={`Убрать ${team.name}`} disabled={busy} onClick={onRemove}>
+          <X />
+        </IconButton>
       </div>
-      <div className="flex min-h-16 flex-col gap-1 p-2 pl-3">
+      <div className="flex min-h-16 flex-col gap-1.5 px-2 pb-2">
         {members.length === 0 ? (
           <p className="px-1 py-3 text-center text-xs text-muted">
             Нет игроков. Нажмите стрелки у игрока на скамейке.
@@ -326,15 +287,15 @@ interface BenchColumnProps {
 
 function BenchColumn({ members, teams, busy, onMove }: BenchColumnProps) {
   return (
-    <div className="flex flex-col overflow-hidden rounded-xl border border-dashed border-border bg-surface-secondary/40">
-      <div className="flex items-center gap-2 border-b border-border px-3 py-2">
+    <div className="flex min-w-0 flex-col rounded-[20px] border-[1.5px] border-dashed border-border">
+      <div className="flex h-[52px] items-center gap-2 px-4">
         <Users className="size-4 text-muted" />
         <span className="truncate text-sm font-semibold text-muted">
           На скамейке
         </span>
         <span className="text-xs text-muted">{members.length}</span>
       </div>
-      <div className="flex min-h-16 flex-col gap-1 p-2">
+      <div className="flex min-h-16 flex-col gap-1.5 px-2 pb-2">
         {members.length === 0 ? (
           <p className="px-1 py-3 text-center text-xs text-muted">
             Все игроки распределены
@@ -372,8 +333,8 @@ function MemberRow({
   onMove,
 }: MemberRowProps) {
   return (
-    <div className="flex items-center justify-between gap-1 rounded-md border border-border bg-background px-2 py-1.5">
-      <span className="truncate text-sm">{member.player.full_name}</span>
+    <div className="flex items-center justify-between gap-1 rounded-xl bg-background py-0.5 pl-3 pr-0.5">
+      <span className="truncate text-[15px]">{member.player.full_name}</span>
       <MoveMenu
         label={member.player.full_name}
         currentTeamId={currentTeamId}
@@ -473,20 +434,18 @@ function MoveMenu({
 
   return (
     <>
-      <Button
+      <IconButton
         ref={triggerRef}
-        isIconOnly
-        size="sm"
         variant="ghost"
-        className="size-11 touch-manipulation"
-        aria-label={`Переместить: ${label}`}
+        className="touch-manipulation"
+        label={`Переместить: ${label}`}
         aria-haspopup="menu"
         aria-expanded={open}
-        isDisabled={disabled}
-        onPress={() => setOpen((v) => !v)}
+        disabled={disabled}
+        onClick={() => setOpen((v) => !v)}
       >
-        <ArrowLeftRight className="size-4" />
-      </Button>
+        <ArrowLeftRight className="!size-4" />
+      </IconButton>
 
       {open &&
         createPortal(
@@ -494,7 +453,7 @@ function MoveMenu({
             ref={menuRef}
             role="menu"
             style={{ position: "fixed", top: pos.top, left: pos.left }}
-            className="z-50 min-w-48 overflow-hidden rounded-lg border border-border bg-popover p-1 text-popover-foreground shadow-lg animate-popover"
+            className="z-50 min-w-48 overflow-hidden rounded-2xl border border-border bg-popover p-1 text-popover-foreground shadow-lg anim-pop-in"
           >
             <div className="px-2.5 py-1.5 text-xs font-medium text-muted">
               Переместить в
@@ -535,7 +494,7 @@ function MenuButton({
       type="button"
       role="menuitem"
       onClick={onSelect}
-      className="flex min-h-11 w-full cursor-pointer select-none items-center gap-2 rounded-md px-2.5 py-2 text-left text-sm outline-none transition-colors hover:bg-accent-soft hover:text-accent-soft-foreground focus-visible:bg-accent-soft focus-visible:text-accent-soft-foreground [&_svg]:size-4 [&_svg]:shrink-0"
+      className="flex min-h-11 w-full cursor-pointer select-none items-center gap-2 rounded-xl px-2.5 py-2 text-left text-sm outline-none transition-colors hover:bg-accent-soft hover:text-accent-soft-foreground focus-visible:bg-accent-soft focus-visible:text-accent-soft-foreground [&_svg]:size-4 [&_svg]:shrink-0"
     >
       {children}
     </button>

@@ -1,4 +1,12 @@
-import { Button } from "@/components/ui/hero";
+import {
+  AppInput,
+  AppModal,
+  AppSelect,
+  AppTextarea,
+  Button,
+  DateField,
+  TimeField,
+} from "@/components/ui";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import type {
   CostSource,
@@ -10,9 +18,6 @@ import type {
 import { GAME_STATUS_LABEL_RU, GAME_STATUSES } from "@/types/domain";
 import { diffTimeMinutes, todayISO } from "@/lib/date";
 import { computeAutoTotalCost, formatAmount } from "@/lib/payments";
-import { AppModal } from "@/components/ui/AppModal";
-import { AppInput, AppTextarea } from "@/components/ui/AppField";
-import { AppSelect } from "@/components/ui/AppSelect";
 
 interface GameFormModalProps {
   isOpen: boolean;
@@ -192,13 +197,13 @@ export function GameFormModal({
       title={initialValue ? "Редактировать игру" : "Новая игра"}
       footer={
         <>
-          <Button variant="secondary" onPress={onClose} isDisabled={loading}>
+          <Button variant="secondary" onClick={onClose} disabled={loading}>
             Отмена
           </Button>
           <Button
             variant="primary"
-            isPending={loading}
-            onPress={() =>
+            loading={loading}
+            onClick={() =>
               (document.getElementById("game-form") as HTMLFormElement)?.requestSubmit()
             }
           >
@@ -225,23 +230,20 @@ export function GameFormModal({
           options={venues.map((v) => ({ id: v.id, label: v.name }))}
           placeholder="Выберите площадку"
         />
-        <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
-          <AppInput
-            type="date"
-            label="Дата"
-            value={form.game_date}
-            onChange={(v) => setForm((s) => ({ ...s, game_date: v }))}
-            isRequired
-          />
-          <AppInput
-            type="time"
+        <DateField
+          label="Дата"
+          value={form.game_date}
+          onChange={(v) => setForm((s) => ({ ...s, game_date: v }))}
+          required
+        />
+        <div className="grid grid-cols-2 gap-3">
+          <TimeField
             label="Начало"
             value={form.start_time}
             onChange={(v) => setForm((s) => ({ ...s, start_time: v }))}
-            isRequired
+            required
           />
-          <AppInput
-            type="time"
+          <TimeField
             label="Окончание"
             value={form.end_time}
             onChange={(v) => setForm((s) => ({ ...s, end_time: v }))}
@@ -265,8 +267,8 @@ export function GameFormModal({
               <Button
                 size="sm"
                 variant="ghost"
-                onPress={handleRecalculate}
-                isDisabled={
+                onClick={handleRecalculate}
+                disabled={
                   form.cost_source === "venue_auto" &&
                   parseNumber(form.total_cost) === autoCost
                 }

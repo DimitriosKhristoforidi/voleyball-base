@@ -18,16 +18,17 @@ copy-ready Telegram message in Russian.
 src/
   app/         App + routing
   components/
-    layout/    AppLayout, Sidebar, Header
-    common/    LoadingState, EmptyState, ConfirmDialog (AlertDialog), StatusChips, PageHeader
-    ui/        Thin compound-API wrappers: AppModal, AppSelect, AppCheckbox, AppSwitch, AppField
-    players/   PlayerFormModal
+    layout/    AppLayout, Sidebar (desktop), BottomNav (phones), Header, PageContainer
+    ui/        UI library (see «Библиотека интерфейса»): primitives, ListRow, Pill, TapToggle, TimeField, DateField, …
+    players/   PlayerFormModal, SkillRadar, PositionChips
     venues/    VenueFormModal
-    games/     GameFormModal, AddParticipantsModal, TeamsBoard
-  lib/         supabase client, date helpers, auth context
-  pages/       Dashboard, Players, Venues, Games, GameDetail, Login
-  services/    playersService, venuesService, gamesService
-  styles/      Tailwind v4 entry (@import "tailwindcss"; @import "@heroui/styles";)
+    games/     GameFormModal, AddParticipantsModal, TeamsBoard, GameListRow
+      detail/  game screen parts: GameHeader, MoneyCard, RosterList/Row, ParticipantSheet, GameMenu, GameActionBar
+  lib/         supabase client, dates, payments, roster (tap-list logic), auth, theme
+  mocks/       in-memory data for `pnpm dev:mock`
+  pages/       Dashboard, Players, PlayerDetail, Venues, Games, GameDetail, PublicGame, Login
+  services/    playersService, venuesService, gamesService, telegramService
+  styles/      Tailwind v4 entry + design tokens (Onest, light/dark)
   types/       database (Supabase) + domain types
 ```
 
@@ -141,3 +142,34 @@ create policy players_admin_only on public.players
   referencing `game_participants.id`.
 - `game_participants_unique (game_id, player_id)` prevents
   duplicate participations at the DB level.
+
+## Мок-режим (без Supabase)
+
+```bash
+pnpm dev:mock
+```
+
+Запускает приложение на фейковых данных из `src/mocks/` (14 игроков, 2 площадки,
+5 игр, вход не нужен). Изменения живут до перезагрузки страницы. Алиасы
+подключаются только при `--mode mock`, в продакшен-сборку моки не попадают.
+
+- `pnpm test` — юнит-тесты (vitest).
+- `node scripts/screenshots.mjs [маршрут ...]` — скриншоты экранов в мок-режиме
+  (390 и 1280 px, светлая и тёмная тема) в папку `screenshots/`. Предупреждает,
+  если у страницы появился горизонтальный скролл. `/login?nosession=1` —
+  страница входа.
+
+## Библиотека интерфейса
+
+Все элементы интерфейса лежат в `src/components/ui` и импортируются из одной
+точки: `import { Button, Pill, ListRow } from "@/components/ui"`.
+
+- Витрина со всеми элементами во всех состояниях: `/ui` (только `pnpm dev`
+  и `pnpm dev:mock`, в продакшен-сборку не попадает).
+- **Правило:** новый экран собирается только из `@/components/ui`. Если нужного
+  элемента нет — сначала добавить его в библиотеку и на витрину, потом
+  использовать.
+- Анимации — CSS-классы `anim-*` в `src/styles/global.css` (вход/выход по
+  `data-state` от Radix); при «уменьшить движение» в системе они отключаются.
+- `node scripts/ui-checks.mjs` — проверки в браузере (центрирование модалок,
+  видимость свитча, отключение анимаций).

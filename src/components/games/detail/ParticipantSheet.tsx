@@ -1,0 +1,194 @@
+import type { ReactNode } from "react";
+import { Link } from "react-router-dom";
+import { ExternalLink, UserMinus } from "lucide-react";
+import {
+  AppSwitch,
+  Avatar,
+  Button,
+  PillGroup,
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetTitle,
+} from "@/components/ui";
+import { PositionChips } from "@/components/players/PositionChips";
+import { formatMinutesRu } from "@/lib/date";
+import { minutesToHoursString, type ParticipantPayment } from "@/lib/payments";
+import { currencyLabel, formatMoney } from "@/lib/roster";
+import { telegramHref } from "@/lib/players";
+import {
+  PARTICIPANT_STATUS_LABEL_RU,
+  PARTICIPANT_STATUSES,
+  PAYMENT_METHOD_LABEL_RU,
+  PAYMENT_METHODS,
+  type ParticipantStatus,
+  type ParticipantWithPlayer,
+  type PaymentMethod,
+} from "@/types/domain";
+import { CommitField } from "./CommitField";
+
+interface ParticipantSheetProps {
+  participant: ParticipantWithPlayer | null;
+  payment: ParticipantPayment | undefined;
+  currency: string;
+  gameDurationMinutes: number | null;
+  pending: boolean;
+  onOpenChange: (open: boolean) => void;
+  onStatus: (s: ParticipantStatus) => void;
+  onBillable: (v: boolean) => void;
+  onHoursBlur: (raw: string) => void;
+  onFullTime: () => void;
+  onAmountBlur: (raw: string) => void;
+  onMethod: (m: PaymentMethod | null) => void;
+  onRemove: () => void;
+}
+
+
+export function ParticipantSheet({
+  participant: p,
+  payment,
+  currency,
+  gameDurationMinutes,
+  pending,
+  onOpenChange,
+  onStatus,
+  onBillable,
+  onHoursBlur,
+  onFullTime,
+  onAmountBlur,
+  onMethod,
+  onRemove,
+}: ParticipantSheetProps) {
+  return (
+    <Sheet open={p != null} onOpenChange={onOpenChange}>
+      <SheetContent side="auto" aria-describedby={undefined}>
+        {p && (
+          <div className="flex min-h-0 flex-1 flex-col overflow-y-auto px-5 pb-6 pt-5">
+            <div className="mx-auto mb-4 h-1 w-10 rounded-full bg-border md:hidden" />
+            <div className="flex items-center gap-3 pr-12">
+              <Avatar name={p.player.full_name} className="size-12 text-base" />
+              <div className="min-w-0">
+                <SheetTitle className="truncate text-lg font-bold">
+                  {p.player.full_name}
+                </SheetTitle>
+                <SheetDescription className="mt-0.5 flex flex-wrap gap-x-3 text-sm text-muted">
+                  <Link to={`/players/${p.player_id}`} className="underline-offset-4 hover:underline">
+                    Профиль
+                  </Link>
+                  {telegramHref(p.player) && (
+                    <a
+                      href={telegramHref(p.player)!}
+                      target="_blank"
+                      rel="noreferrer noopener"
+                      className="inline-flex items-center gap-1 underline-offset-4 hover:underline"
+                    >
+                      Telegram
+                      <ExternalLink className="size-3" />
+                    </a>
+                  )}
+                </SheetDescription>
+              </div>
+            </div>
+            {p.player.positions && p.player.positions.length > 0 && (
+              <PositionChips positions={p.player.positions} className="mt-3" />
+            )}
+
+            <Section title="Статус">
+              <PillGroup
+                label="Статус"
+                value={p.status}
+                disabled={pending}
+                onChange={(v) => v && onStatus(v)}
+                options={PARTICIPANT_STATUSES.map((s) => ({ value: s, label: PARTICIPANT_STATUS_LABEL_RU[s] }))}
+              />
+            </Section>
+
+            <Section title="Время">
+              <div className="flex items-center gap-2">
+                <CommitField
+                  className="flex-1"
+                  ariaLabel="Сыграл, часов"
+                  step="0.25"
+                  min="0"
+                  suffix="ч"
+                  disabled={pending}
+                  placeholder={
+                    gameDurationMinutes != null
+                      ? `${minutesToHoursString(gameDurationMinutes)} (вся игра)`
+                      : undefined
+                  }
+                  value={minutesToHoursString(p.played_minutes)}
+                  onCommit={onHoursBlur}
+                />
+                {gameDurationMinutes != null && (
+                  <Button
+                    variant="secondary"
+                    className="h-11 shrink-0 rounded-xl px-3 font-medium"
+                    onClick={onFullTime}
+                    disabled={
+                      pending ||
+                      p.played_minutes == null ||
+                      p.played_minutes === gameDurationMinutes
+                    }
+                  >
+                    Вся игра · {formatMinutesRu(gameDurationMinutes)}
+                  </Button>
+                )}
+              </div>
+              <div className="mt-3">
+                <AppSwitch
+                  isSelected={p.is_billable}
+                  isDisabled={pending}
+                  onChange={onBillable}
+                  label="Учитывать в оплате"
+                />
+              </div>
+            </Section>
+
+            <Section title="Оплата">
+              <div className="mb-2 text-sm text-muted">
+                {payment && payment.owed_amount > 0
+                  ? `Должен ${formatMoney(payment.owed_amount, currency)}`
+                  : "Долга нет"}
+              </div>
+              <CommitField
+                ariaLabel="Сумма оплаты"
+                step="1"
+                min="0"
+                suffix={currencyLabel(currency)}
+                disabled={pending}
+                value={p.paid_amount != null ? String(p.paid_amount) : ""}
+                onCommit={onAmountBlur}
+              />
+              <PillGroup
+                label="Способ оплаты"
+                className="mt-3"
+                value={p.payment_method}
+                disabled={pending}
+                allowEmpty
+                onChange={onMethod}
+                options={PAYMENT_METHODS.map((m) => ({ value: m, label: PAYMENT_METHOD_LABEL_RU[m] }))}
+              />
+            </Section>
+
+            <Button variant="danger-soft" size="lg" className="mt-8" onClick={onRemove}>
+              <UserMinus />
+              Убрать из игры
+            </Button>
+          </div>
+        )}
+      </SheetContent>
+    </Sheet>
+  );
+}
+
+function Section({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <section className="mt-6">
+      <h3 className="mb-2.5 text-[13px] font-semibold uppercase tracking-wide text-muted">
+        {title}
+      </h3>
+      {children}
+    </section>
+  );
+}

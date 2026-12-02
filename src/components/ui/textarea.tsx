@@ -13,8 +13,8 @@ export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(
         ref={ref}
         data-variant={variant}
         className={cn(
-          "flex min-h-20 w-full rounded-lg border border-input bg-surface px-3 py-2 text-sm shadow-xs transition-[color,box-shadow] outline-none",
-          "placeholder:text-muted/70",
+          "flex min-h-24 w-full rounded-2xl border border-transparent bg-surface-secondary px-4 py-3 text-base transition-[color,box-shadow] outline-none",
+          "placeholder:text-muted",
           "focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/40",
           "disabled:cursor-not-allowed disabled:opacity-50",
           className,

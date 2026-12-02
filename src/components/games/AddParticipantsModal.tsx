@@ -1,7 +1,12 @@
-import { Button, Input, ScrollShadow } from "@/components/ui/hero";
 import { useEffect, useMemo, useState } from "react";
-import { AppCheckbox } from "@/components/ui/AppCheckbox";
-import { AppModal } from "@/components/ui/AppModal";
+import { Check } from "lucide-react";
+import {
+  AppModal,
+  Avatar,
+  Button,
+  SearchField,
+} from "@/components/ui";
+import { cn } from "@/lib/utils";
 import type { Player } from "@/types/domain";
 
 interface AddParticipantsModalProps {
@@ -74,64 +79,57 @@ export function AddParticipantsModal({
         if (!v) onClose();
       }}
       size="md"
-      title="Добавить участников"
+      title="Добавить игроков"
       footer={
-        <>
-          <Button variant="secondary" onPress={onClose} isDisabled={loading}>
-            Отмена
-          </Button>
-          <Button
-            variant="primary"
-            onPress={handleSubmit}
-            isDisabled={selected.size === 0}
-            isPending={loading}
-          >
-            Добавить
-          </Button>
-        </>
+        <Button size="lg" loading={loading} disabled={selected.size === 0} onClick={() => void handleSubmit()}>
+          {loading ? "Добавляем…" : selected.size > 0 ? `Добавить ${selected.size}` : "Выберите игроков"}
+        </Button>
       }
     >
-      <div className="flex flex-col gap-3">
-        <Input
-          type="search"
-          placeholder="Поиск игрока"
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-        />
+      <div className="flex flex-col gap-2">
+        <SearchField value={search} onChange={setSearch} placeholder="Поиск игрока" />
         {candidates.length === 0 ? (
-          <div className="rounded-md border border-dashed border-border p-4 text-center text-sm text-muted">
+          <div className="py-8 text-center text-sm text-muted">
             {existingPlayerIds.size > 0
               ? "Все подходящие игроки уже добавлены"
               : "Нет активных игроков"}
           </div>
         ) : (
-          <ScrollShadow className="max-h-72">
-            <div className="flex flex-col gap-1">
-              {candidates.map((p) => (
-                <label
-                  key={p.id}
-                  className="flex cursor-pointer items-center gap-3 rounded-md px-2 py-2 hover:bg-surface-secondary"
-                >
-                  <AppCheckbox
-                    isSelected={selected.has(p.id)}
-                    onChange={() => toggle(p.id)}
-                    ariaLabel={p.full_name}
-                  />
-                  <div className="flex flex-col">
-                    <span className="text-sm font-medium">{p.full_name}</span>
-                    {p.telegram_username && (
-                      <span className="text-xs text-muted">
-                        {formatTg(p.telegram_username)}
-                      </span>
-                    )}
-                  </div>
-                </label>
-              ))}
-            </div>
-          </ScrollShadow>
+          <ul className="-mx-1">
+            {candidates.map((p) => {
+              const on = selected.has(p.id);
+              return (
+                <li key={p.id}>
+                  <button
+                    type="button"
+                    aria-pressed={on}
+                    onClick={() => toggle(p.id)}
+                    className="flex min-h-14 w-full items-center gap-3 rounded-2xl px-1 py-1.5 text-left hover:bg-surface-secondary/60"
+                  >
+                    <Avatar name={p.full_name} />
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-base font-medium">{p.full_name}</span>
+                      {p.telegram_username && (
+                        <span className="block truncate text-[13px] text-muted">
+                          {formatTg(p.telegram_username)}
+                        </span>
+                      )}
+                    </span>
+                    <span
+                      className={cn(
+                        "flex size-8 shrink-0 items-center justify-center rounded-full border-[1.5px] transition-colors",
+                        on ? "border-accent bg-accent text-accent-foreground" : "border-border text-transparent",
+                      )}
+                    >
+                      <Check className="size-4" strokeWidth={3} />
+                    </span>
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
         )}
         {error && <div className="text-sm text-danger">{error}</div>}
-        <div className="text-xs text-muted">Выбрано: {selected.size}</div>
       </div>
     </AppModal>
   );

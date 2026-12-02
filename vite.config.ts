@@ -3,12 +3,27 @@ import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 import path from "node:path";
 
-export default defineConfig({
+const src = (p: string) => path.resolve(__dirname, "./src", p);
+
+/** `vite --mode mock`: swap Supabase + services for in-memory demo data. */
+const mockAliases = [
+  "lib/supabase",
+  "services/gamesService",
+  "services/playersService",
+  "services/venuesService",
+  "services/telegramService",
+].map((p) => ({
+  find: `@/${p}`,
+  replacement: src(`mocks/${p.split("/")[1]}.ts`),
+}));
+
+export default defineConfig(({ mode }) => ({
   plugins: [react(), tailwindcss()],
   resolve: {
-    alias: {
-      "@": path.resolve(__dirname, "./src"),
-    },
+    alias: [
+      ...(mode === "mock" ? mockAliases : []),
+      { find: "@", replacement: path.resolve(__dirname, "./src") },
+    ],
   },
   server: {
     port: 5173,
@@ -21,7 +36,6 @@ export default defineConfig({
             "@radix-ui/react-dialog",
             "@radix-ui/react-alert-dialog",
             "@radix-ui/react-select",
-            "@radix-ui/react-checkbox",
             "@radix-ui/react-switch",
             "@radix-ui/react-toggle-group",
             "@radix-ui/react-label",
@@ -30,4 +44,4 @@ export default defineConfig({
       },
     },
   },
-});
+}));

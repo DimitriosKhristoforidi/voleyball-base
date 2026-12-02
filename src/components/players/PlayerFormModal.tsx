@@ -1,4 +1,11 @@
-import { Button } from "@/components/ui/hero";
+import {
+  AppInput,
+  AppModal,
+  AppSwitch,
+  AppTextarea,
+  Button,
+  PositionsField,
+} from "@/components/ui";
 import { useEffect, useState, type FormEvent } from "react";
 import {
   isPlayerPosition,
@@ -13,10 +20,6 @@ import {
   type PlayerPosition,
   type PlayerSkillField,
 } from "@/types/domain";
-import { AppModal } from "@/components/ui/AppModal";
-import { AppInput, AppTextarea } from "@/components/ui/AppField";
-import { AppSwitch } from "@/components/ui/AppSwitch";
-import { PositionsField } from "@/components/ui/PositionsField";
 import { SkillRating } from "./SkillRating";
 import { SkillRadar } from "./SkillRadar";
 
@@ -126,13 +129,13 @@ export function PlayerFormModal({
       title={initialValue ? "Редактировать игрока" : "Новый игрок"}
       footer={
         <>
-          <Button variant="secondary" onPress={onClose} isDisabled={loading}>
+          <Button variant="secondary" onClick={onClose} disabled={loading}>
             Отмена
           </Button>
           <Button
             variant="primary"
-            isPending={loading}
-            onPress={() =>
+            loading={loading}
+            onClick={() =>
               (document.getElementById("player-form") as HTMLFormElement)?.requestSubmit()
             }
           >

@@ -14,8 +14,8 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
         type={type}
         data-variant={variant}
         className={cn(
-          "flex h-10 w-full rounded-lg border border-input bg-surface px-3 py-2 text-sm shadow-xs transition-[color,box-shadow] outline-none",
-          "placeholder:text-muted/70",
+          "flex h-12 w-full rounded-2xl border border-transparent bg-surface-secondary px-4 py-2 text-base transition-[color,box-shadow] outline-none",
+          "placeholder:text-muted",
           "focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/40",
           "disabled:cursor-not-allowed disabled:opacity-50",
           "file:border-0 file:bg-transparent file:text-sm file:font-medium",

@@ -1,34 +1,38 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { useNavigate } from "react-router-dom";
-import { Pencil, Star, UserCheck, UserMinus } from "lucide-react";
-import { Button, Chip, Input, Link as HeroLink, Table } from "@/components/ui/hero";
-
-import { PageHeader } from "@/components/common/PageHeader";
-import { LoadingState } from "@/components/common/LoadingState";
-import { EmptyState } from "@/components/common/EmptyState";
-import { ConfirmDialog } from "@/components/common/ConfirmDialog";
+import { Plus } from "lucide-react";
+import {
+  Avatar,
+  Banner,
+  EmptyState,
+  IconButton,
+  ListRow,
+  LoadingState,
+  Rating,
+  ScreenHeader,
+  SearchField,
+  SectionTitle,
+} from "@/components/ui";
+import { PageContainer } from "@/components/layout/PageContainer";
 import { PlayerFormModal } from "@/components/players/PlayerFormModal";
-import { PositionChips } from "@/components/players/PositionChips";
 import { playersService } from "@/services/playersService";
-import { playerSkillAverage, type Player, type PlayerInsert } from "@/types/domain";
+import { positionsText } from "@/lib/players";
+import {
+  playerSkillAverage,
+  type Player,
+  type PlayerInsert,
+} from "@/types/domain";
 
 export default function PlayersPage() {
-  const navigate = useNavigate();
   const [players, setPlayers] = useState<Player[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
   const [error, setError] = useState<string | null>(null);
-
-  const [editing, setEditing] = useState<Player | null>(null);
   const [formOpen, setFormOpen] = useState(false);
-  const [confirmTarget, setConfirmTarget] = useState<Player | null>(null);
 
   const refresh = useCallback(async () => {
-    setLoading(true);
     setError(null);
     try {
-      const data = await playersService.list();
-      setPlayers(data);
+      setPlayers(await playersService.list());
     } catch (err) {
       setError(err instanceof Error ? err.message : "Ошибка загрузки");
     } finally {
@@ -43,228 +47,85 @@ export default function PlayersPage() {
   const filtered = useMemo(() => {
     const term = search.trim().toLowerCase();
     if (!term) return players;
-    return players.filter((p) => {
-      return (
+    return players.filter(
+      (p) =>
         p.full_name.toLowerCase().includes(term) ||
         (p.telegram_username ?? "").toLowerCase().includes(term) ||
         (p.telegram_url ?? "").toLowerCase().includes(term) ||
-        (p.phone ?? "").toLowerCase().includes(term)
-      );
-    });
+        (p.phone ?? "").toLowerCase().includes(term),
+    );
   }, [players, search]);
 
-  function openCreate() {
-    setEditing(null);
-    setFormOpen(true);
-  }
+  const active = filtered.filter((p) => p.is_active);
+  const inactive = filtered.filter((p) => !p.is_active);
 
-  function openEdit(player: Player) {
-    setEditing(player);
-    setFormOpen(true);
-  }
-
-  async function handleSubmit(payload: PlayerInsert) {
-    if (editing) {
-      await playersService.update(editing.id, payload);
-    } else {
-      await playersService.create(payload);
-    }
+  async function handleCreate(payload: PlayerInsert) {
+    await playersService.create(payload);
     await refresh();
   }
 
-  async function handleDeactivate(player: Player) {
-    await playersService.setActive(player.id, !player.is_active);
-    await refresh();
-  }
+  if (loading) return <LoadingState />;
 
   return (
-    <div>
-      <PageHeader
+    <PageContainer narrow>
+      <ScreenHeader
         title="Игроки"
-        description="Список игроков, которых можно добавлять в игры"
+        subtitle={`${players.filter((p) => p.is_active).length} активных`}
         actions={
-          <Button variant="primary" onPress={openCreate}>
-            Добавить игрока
-          </Button>
+          <IconButton label="Добавить игрока" variant="primary" onClick={() => setFormOpen(true)}>
+            <Plus className="size-5" />
+          </IconButton>
         }
       />
 
-      <div className="mb-4 w-full max-w-sm">
-        <Input
-          type="search"
-          placeholder="Поиск по имени, Telegram или телефону"
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          className="w-full"
-        />
-      </div>
+      <SearchField className="mb-2" value={search} onChange={setSearch} placeholder="Имя, Telegram или телефон" />
 
       {error && (
-        <div className="mb-3 rounded-md bg-danger-soft px-3 py-2 text-sm text-danger-soft-foreground">
+        <Banner tone="danger" className="mb-3">
           {error}
-        </div>
+        </Banner>
       )}
 
-      {loading ? (
-        <LoadingState />
-      ) : filtered.length === 0 ? (
+      {filtered.length === 0 ? (
         <EmptyState
           title={search ? "Игроки не найдены" : "Игроков ещё нет"}
-          description={
-            search ? "Попробуйте другой запрос" : "Добавьте первого игрока"
-          }
-          action={
-            !search && (
-              <Button variant="primary" onPress={openCreate}>
-                Добавить игрока
-              </Button>
-            )
-          }
+          description={search ? "Попробуйте другой запрос" : "Добавьте первого игрока кнопкой «+»"}
+          icon="👥"
         />
       ) : (
-        <Table>
-          <Table.ScrollContainer>
-            <Table.Content aria-label="Игроки" className="min-w-[900px]">
-              <Table.Header>
-                <Table.Column isRowHeader>Имя</Table.Column>
-                <Table.Column>Telegram</Table.Column>
-                <Table.Column>Телефон</Table.Column>
-                <Table.Column>Позиции</Table.Column>
-                <Table.Column>Рейтинг</Table.Column>
-                <Table.Column>Статус</Table.Column>
-                <Table.Column>Действия</Table.Column>
-              </Table.Header>
-              <Table.Body>
-                {filtered.map((player) => (
-                  <Table.Row key={player.id}>
-                    <Table.Cell>
-                      <button
-                        type="button"
-                        onClick={() => navigate(`/players/${player.id}`)}
-                        className="text-left font-medium text-foreground hover:text-accent hover:underline"
-                      >
-                        {player.full_name}
-                      </button>
-                      {player.notes && (
-                        <div className="text-xs text-muted">{player.notes}</div>
-                      )}
-                    </Table.Cell>
-                    <Table.Cell>
-                      <TelegramCell player={player} />
-                    </Table.Cell>
-                    <Table.Cell>{player.phone ?? "-"}</Table.Cell>
-                    <Table.Cell>
-                      <PositionChips positions={player.positions} />
-                    </Table.Cell>
-                    <Table.Cell>
-                      <RatingCell player={player} />
-                    </Table.Cell>
-                    <Table.Cell>
-                      {player.is_active ? (
-                        <Chip color="success" variant="soft" size="sm">
-                          Активный
-                        </Chip>
-                      ) : (
-                        <Chip color="default" variant="soft" size="sm">
-                          Неактивный
-                        </Chip>
-                      )}
-                    </Table.Cell>
-                    <Table.Cell>
-                      <div className="flex justify-end gap-1">
-                        <Button
-                          isIconOnly
-                          variant="ghost"
-                          aria-label="Изменить"
-                          title="Изменить"
-                          onPress={() => openEdit(player)}
-                        >
-                          <Pencil />
-                        </Button>
-                        <Button
-                          isIconOnly
-                          variant="ghost"
-                          aria-label={
-                            player.is_active ? "Деактивировать" : "Активировать"
-                          }
-                          title={
-                            player.is_active ? "Деактивировать" : "Активировать"
-                          }
-                          onPress={() => setConfirmTarget(player)}
-                        >
-                          {player.is_active ? <UserMinus /> : <UserCheck />}
-                        </Button>
-                      </div>
-                    </Table.Cell>
-                  </Table.Row>
-                ))}
-              </Table.Body>
-            </Table.Content>
-          </Table.ScrollContainer>
-        </Table>
+        <>
+          <div>{active.map((p) => <PlayerRow key={p.id} player={p} />)}</div>
+          {inactive.length > 0 && (
+            <>
+              <SectionTitle>Неактивные · {inactive.length}</SectionTitle>
+              <div>{inactive.map((p) => <PlayerRow key={p.id} player={p} />)}</div>
+            </>
+          )}
+        </>
       )}
 
       <PlayerFormModal
         isOpen={formOpen}
-        initialValue={editing}
+        initialValue={null}
         onClose={() => setFormOpen(false)}
-        onSubmit={handleSubmit}
+        onSubmit={handleCreate}
       />
-
-      <ConfirmDialog
-        isOpen={confirmTarget != null}
-        title={
-          confirmTarget?.is_active
-            ? "Деактивировать игрока?"
-            : "Активировать игрока?"
-        }
-        description={
-          confirmTarget?.is_active
-            ? "Игрок не будет показываться при добавлении в игры. Его историю участия мы сохраним."
-            : undefined
-        }
-        confirmLabel={
-          confirmTarget?.is_active ? "Деактивировать" : "Активировать"
-        }
-        destructive={confirmTarget?.is_active}
-        onConfirm={async () => {
-          if (confirmTarget) await handleDeactivate(confirmTarget);
-        }}
-        onClose={() => setConfirmTarget(null)}
-      />
-    </div>
+    </PageContainer>
   );
 }
 
-function TelegramCell({ player }: { player: Player }) {
-  const url = telegramHref(player);
-  const label = player.telegram_username || player.telegram_url || "-";
-  if (!url) return <span>{label}</span>;
-  return (
-    <HeroLink href={url} target="_blank" rel="noreferrer noopener">
-      {label}
-      <HeroLink.Icon />
-    </HeroLink>
-  );
-}
-
-function RatingCell({ player }: { player: Player }) {
+function PlayerRow({ player }: { player: Player }) {
   const avg = playerSkillAverage(player);
-  if (avg == null) return <span className="text-muted">-</span>;
   return (
-    <span className="inline-flex items-center gap-1 font-medium tabular-nums">
-      <Star className="size-3.5 text-amber-500" />
-      {avg.toFixed(1)}
-    </span>
+    <ListRow
+      to={`/players/${player.id}`}
+      muted={!player.is_active}
+      leading={<Avatar name={player.full_name} />}
+      title={player.full_name}
+      subtitle={positionsText(player.positions) || "позиция не указана"}
+      trailing={
+        avg != null ? <Rating label="Средний рейтинг" value={avg} /> : undefined
+      }
+    />
   );
-}
-
-function telegramHref(player: Player): string | null {
-  if (player.telegram_url) return player.telegram_url;
-  if (player.telegram_username) {
-    const h = player.telegram_username.replace(/^@/, "");
-    if (h.length === 0) return null;
-    return `https://t.me/${h}`;
-  }
-  return null;
 }

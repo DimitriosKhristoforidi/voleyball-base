@@ -2,7 +2,7 @@ import { Navigate, Route, Routes } from "react-router-dom";
 
 import { useAuth } from "@/lib/auth";
 import { AppLayout } from "@/components/layout/AppLayout";
-import { LoadingStateScreen } from "@/components/common/LoadingState";
+import { LoadingStateScreen } from "@/components/ui";
 import { lazy } from "react";
 
 const DashboardPage = lazy(() => import("@/pages/DashboardPage"));
@@ -14,12 +14,17 @@ const GameDetailPage = lazy(() => import("@/pages/GameDetailPage"));
 const PublicGamePage = lazy(() => import("@/pages/PublicGamePage"));
 const LoginPage = lazy(() => import("@/pages/LoginPage"));
 
+/** The /ui showcase exists only in dev and mock mode; production builds drop it. */
+const SHOWCASE = import.meta.env.DEV || import.meta.env.MODE === "mock";
+const UiShowcasePage = SHOWCASE ? lazy(() => import("@/pages/UiShowcasePage")) : null;
+
 export function App() {
   const { session, loading } = useAuth();
 
   return (
     <Routes>
       <Route path="/games/:id/view" element={<PublicGamePage />} />
+      {UiShowcasePage && <Route path="/ui" element={<UiShowcasePage />} />}
 
       {loading ? (
         <Route path="*" element={<LoadingStateScreen />} />

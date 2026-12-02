@@ -1,4 +1,4 @@
-import { Chip } from "@/components/ui/badge";
+import { Chip } from "@/components/ui";
 import { cn } from "@/lib/utils";
 import { PLAYER_POSITION_LABEL_RU, isPlayerPosition } from "@/types/domain";
 import { useEffect, useState } from "react";

@@ -8,7 +8,7 @@ import { AuthProvider } from "./lib/auth";
 import { ThemeProvider } from "./lib/theme";
 import { Analytics } from "@vercel/analytics/react";
 import { SpeedInsights } from "@vercel/speed-insights/react";
-import { LoadingStateScreen } from "./components/common/LoadingState";
+import { LoadingStateScreen } from "./components/ui/LoadingState";
 
 const root = document.getElementById("root");
 if (!root) throw new Error("#root element not found");

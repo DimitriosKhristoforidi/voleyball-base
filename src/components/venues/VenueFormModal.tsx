@@ -1,14 +1,19 @@
-import { Button } from "@/components/ui/hero";
+import {
+  AppInput,
+  AppModal,
+  AppTextarea,
+  Button,
+} from "@/components/ui";
 import { useEffect, useState, type FormEvent } from "react";
 import type { Venue, VenueInsert } from "@/types/domain";
-import { AppModal } from "@/components/ui/AppModal";
-import { AppInput, AppTextarea } from "@/components/ui/AppField";
 
 interface VenueFormModalProps {
   isOpen: boolean;
   initialValue: Venue | null;
   onClose: () => void;
   onSubmit: (payload: VenueInsert) => Promise<void>;
+  /** When set (editing), shows a "Удалить" button in the footer. */
+  onDelete?: () => void;
 }
 
 interface FormState {
@@ -46,6 +51,7 @@ export function VenueFormModal({
   initialValue,
   onClose,
   onSubmit,
+  onDelete,
 }: VenueFormModalProps) {
   const [form, setForm] = useState<FormState>(EMPTY);
   const [loading, setLoading] = useState(false);
@@ -90,13 +96,23 @@ export function VenueFormModal({
       title={initialValue ? "Редактировать площадку" : "Новая площадка"}
       footer={
         <>
-          <Button variant="secondary" onPress={onClose} isDisabled={loading}>
+          {onDelete && (
+            <Button
+              variant="danger-soft"
+              className="mr-auto"
+              onClick={onDelete}
+              disabled={loading}
+            >
+              Удалить
+            </Button>
+          )}
+          <Button variant="secondary" onClick={onClose} disabled={loading}>
             Отмена
           </Button>
           <Button
             variant="primary"
-            isPending={loading}
-            onPress={() =>
+            loading={loading}
+            onClick={() =>
               (
                 document.getElementById("venue-form") as HTMLFormElement
               )?.requestSubmit()

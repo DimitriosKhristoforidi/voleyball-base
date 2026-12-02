@@ -1,0 +1,157 @@
+/**
+ * Pure helpers behind the tap-list game screen: who is listed, how the
+ * counters are computed, and what a single tap writes.
+ */
+import type {
+  GameDetail,
+  GameParticipantUpdate,
+  ParticipantWithPlayer,
+} from "@/types/domain";
+import {
+  defaultBillableForStatus,
+  isParticipantBillable,
+  type CostBreakdown,
+} from "./payments";
+
+export type RosterFilter = "all" | "unpaid" | "absent";
+
+export interface RosterRow {
+  participant: ParticipantWithPlayer;
+  initials: string;
+  teamName: string | null;
+  isHere: boolean;
+  isPaid: boolean;
+  isCancelled: boolean;
+  owed: number;
+  caption: string;
+}
+
+export function initials(fullName: string): string {
+  return fullName
+    .trim()
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((w) => w[0]?.toUpperCase() ?? "")
+    .join("");
+}
+
+export function currencyLabel(code: string): string {
+  return code === "KGS" ? "сом" : code;
+}
+
+/** "1 200 сом" with a non-breaking thousands separator. */
+export function formatMoney(amount: number, currency: string): string {
+  const n = Math.round(amount * 100) / 100;
+  return `${n.toLocaleString("ru-RU", { maximumFractionDigits: 2 }).replace(/\s/g, " ")} ${currencyLabel(currency)}`;
+}
+
+function isUnpaid(p: ParticipantWithPlayer): boolean {
+  return isParticipantBillable(p) && !p.has_paid;
+}
+
+function isAbsent(p: ParticipantWithPlayer): boolean {
+  return p.status !== "attended" && p.status !== "cancelled";
+}
+
+export function buildRoster(
+  game: GameDetail,
+  breakdown: CostBreakdown,
+  filter: RosterFilter,
+): RosterRow[] {
+  const currency = game.venue?.currency ?? "KGS";
+  const owedById = new Map(
+    breakdown.participants.map((r) => [r.participant_id, r.owed_amount]),
+  );
+  const teamName = new Map(game.teams.map((t) => [t.id, t.name]));
+
+  return game.participants
+    .filter((p) => {
+      if (filter === "unpaid") return p.status !== "cancelled" && isUnpaid(p);
+      if (filter === "absent") return isAbsent(p);
+      return true;
+    })
+    .sort((a, b) => {
+      const ca = a.status === "cancelled" ? 1 : 0;
+      const cb = b.status === "cancelled" ? 1 : 0;
+      return ca - cb || a.player.full_name.localeCompare(b.player.full_name, "ru");
+    })
+    .map((p) => {
+      const owed = owedById.get(p.id) ?? 0;
+      const team = p.team_id ? (teamName.get(p.team_id) ?? null) : null;
+      let payPart: string;
+      if (p.has_paid) payPart = "оплатил";
+      else if (p.status === "cancelled") payPart = "отказался";
+      else if (!isParticipantBillable(p)) payPart = "не учитывается";
+      else if (owed > 0) payPart = `должен ${formatMoney(owed, currency)}`;
+      else payPart = "не оплатил";
+      return {
+        participant: p,
+        initials: initials(p.player.full_name),
+        teamName: team,
+        isHere: p.status === "attended",
+        isPaid: p.has_paid,
+        isCancelled: p.status === "cancelled",
+        owed,
+        caption: [payPart, team].filter(Boolean).join(" · "),
+      };
+    });
+}
+
+export function rosterCounts(game: GameDetail): {
+  here: number;
+  expected: number;
+  paid: number;
+  billable: number;
+  unpaid: number;
+  absent: number;
+} {
+  const ps = game.participants;
+  const billable = ps.filter((p) => isParticipantBillable(p));
+  return {
+    here: ps.filter((p) => p.status === "attended").length,
+    expected: ps.filter((p) => p.status !== "cancelled").length,
+    paid: billable.filter((p) => p.has_paid).length,
+    billable: billable.length,
+    unpaid: billable.filter((p) => !p.has_paid).length,
+    absent: ps.filter(isAbsent).length,
+  };
+}
+
+/** The per-person amount when every billable share is equal, else null. */
+export function equalShare(breakdown: CostBreakdown): number | null {
+  if (breakdown.total_cost == null) return null;
+  const owed = breakdown.participants
+    .filter((r) => r.is_billable)
+    .map((r) => r.owed_amount);
+  if (owed.length === 0 || owed[0] <= 0) return null;
+  return owed.every((v) => v === owed[0]) ? owed[0] : null;
+}
+
+export function nextAttendPatch(p: ParticipantWithPlayer): GameParticipantUpdate {
+  const status = p.status === "attended" ? "confirmed" : "attended";
+  return { status, is_billable: defaultBillableForStatus(status) };
+}
+
+export function nextPaidPatch(
+  p: ParticipantWithPlayer,
+  owed: number,
+): GameParticipantUpdate {
+  if (p.has_paid) {
+    return { has_paid: false, paid_amount: null, payment_method: null };
+  }
+  const patch: GameParticipantUpdate = { has_paid: true };
+  if (p.paid_amount == null && owed > 0) patch.paid_amount = owed;
+  if (p.payment_method == null) patch.payment_method = "cash";
+  return patch;
+}
+
+/**
+ * Whether the money card can show real numbers:
+ * - no_cost: total cost not set
+ * - no_time: cost set but the game has no end time, so nobody owes anything yet
+ */
+export function moneyState(breakdown: CostBreakdown): "ok" | "no_cost" | "no_time" {
+  if (breakdown.total_cost == null) return "no_cost";
+  if (breakdown.game_duration_minutes == null) return "no_time";
+  return "ok";
+}

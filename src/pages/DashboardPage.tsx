@@ -1,37 +1,38 @@
 import { useCallback, useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link } from "react-router-dom";
+import { ChevronRight, Ellipsis, LogOut, Moon, Sun } from "lucide-react";
 import {
-  ArrowRight,
-  CalendarClock,
-  CircleAlert,
-  Users,
-  Volleyball,
-  type LucideIcon,
-} from "lucide-react";
-import { Button, Card, Table } from "@/components/ui/hero";
-import { cn } from "@/lib/utils";
-
-import { PageHeader } from "@/components/common/PageHeader";
-import { LoadingState } from "@/components/common/LoadingState";
-import { EmptyState } from "@/components/common/EmptyState";
-import { GameStatusChip } from "@/components/common/StatusChips";
+  Avatar,
+  Banner,
+  Card,
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+  EmptyState,
+  IconButton,
+  ListRow,
+  LoadingState,
+  ScreenHeader,
+  SectionTitle,
+} from "@/components/ui";
+import { PageContainer } from "@/components/layout/PageContainer";
 import { gameParticipantsService, gamesService } from "@/services/gamesService";
-import { playersService } from "@/services/playersService";
-import { formatDateShortRu, formatTimeRange } from "@/lib/date";
-import type {
-  GameWithVenue,
-  ParticipantWithPlayer,
-  Player,
-} from "@/types/domain";
+import { calculateParticipantPayments, type CostBreakdown } from "@/lib/payments";
+import { formatDateHeadingRu, formatTimeRange } from "@/lib/date";
+import { formatMoney, rosterCounts } from "@/lib/roster";
+import { useAuth } from "@/lib/auth";
+import { useTheme } from "@/lib/theme";
+import type { GameDetail, GameWithVenue, ParticipantWithPlayer } from "@/types/domain";
 
 interface DashboardData {
   upcoming: GameWithVenue[];
-  activePlayers: Player[];
+  next: GameDetail | null;
+  nextBreakdown: CostBreakdown | null;
   unpaid: ParticipantWithPlayer[];
 }
 
 export default function DashboardPage() {
-  const navigate = useNavigate();
   const [data, setData] = useState<DashboardData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -40,12 +41,17 @@ export default function DashboardPage() {
     setLoading(true);
     setError(null);
     try {
-      const [upcoming, activePlayers, unpaid] = await Promise.all([
+      const [upcoming, unpaid] = await Promise.all([
         gamesService.listUpcoming(10),
-        playersService.list({ onlyActive: true }),
         gameParticipantsService.listUnpaidUpcoming(),
       ]);
-      setData({ upcoming, activePlayers, unpaid });
+      const next = upcoming[0] ? await gamesService.getDetail(upcoming[0].id) : null;
+      setData({
+        upcoming,
+        next,
+        nextBreakdown: next ? calculateParticipantPayments(next) : null,
+        unpaid,
+      });
     } catch (err) {
       setError(err instanceof Error ? err.message : "Ошибка загрузки");
     } finally {
@@ -58,200 +64,144 @@ export default function DashboardPage() {
   }, [refresh]);
 
   if (loading) return <LoadingState />;
-  if (!data) {
-    return <EmptyState title="Нет данных" description={error ?? undefined} />;
-  }
+  if (!data) return <EmptyState title="Нет данных" description={error ?? undefined} />;
 
-  const nextGame = data.upcoming[0];
+  const gameById = new Map(data.upcoming.map((g) => [g.id, g]));
+  // listUpcoming already excludes cancelled games; skip their debtors too.
+  const unpaid = data.unpaid.filter((p) => gameById.has(p.game_id));
+  const later = data.upcoming.slice(1);
 
   return (
-    <div>
-      <PageHeader
-        title="Дашборд"
-        description="Быстрый обзор предстоящих игр и оплат"
-      />
+    <PageContainer narrow>
+      <ScreenHeader title="Главная" actions={<MobileAccountMenu />} />
 
       {error && (
-        <div className="mb-3 rounded-md bg-danger-soft px-3 py-2 text-sm text-danger-soft-foreground">
+        <Banner tone="danger" className="mb-3">
           {error}
+        </Banner>
+      )}
+
+      {data.next && data.nextBreakdown ? (
+        <NextGameCard game={data.next} breakdown={data.nextBreakdown} />
+      ) : (
+        <EmptyState
+          title="Нет запланированных игр"
+          description="Создайте игру на вкладке «Игры»"
+          icon="🏐"
+        />
+      )}
+
+      <SectionTitle>Кто должен · {unpaid.length}</SectionTitle>
+      {unpaid.length === 0 ? (
+        <p className="py-4 text-sm text-muted">Все оплатили предстоящие игры</p>
+      ) : (
+        <div>
+          {unpaid.map((p) => {
+            const g = gameById.get(p.game_id);
+            return (
+              <ListRow
+                key={p.id}
+                to={`/games/${p.game_id}`}
+                leading={<Avatar name={p.player.full_name} />}
+                title={p.player.full_name}
+                subtitle={`${formatDateHeadingRu(g!.game_date)} · ${g!.venue?.name ?? "игра"}`}
+                trailing={<ChevronRight className="size-5 text-muted" />}
+              />
+            );
+          })}
         </div>
       )}
 
-      <div className="mb-6 grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-4">
-        <StatCard
-          label="Предстоящие игры"
-          value={data.upcoming.length}
-          icon={Volleyball}
-        />
-        <StatCard
-          label="Активные игроки"
-          value={data.activePlayers.length}
-          icon={Users}
-        />
-        <StatCard
-          label="Неоплаченные участия"
-          value={data.unpaid.length}
-          icon={CircleAlert}
-          tone={data.unpaid.length > 0 ? "warning" : "default"}
-        />
-        <StatCard
-          label="Ближайшая игра"
-          value={
-            nextGame
-              ? `${formatDateShortRu(nextGame.game_date)} · ${formatTimeRange(
-                  nextGame.start_time,
-                  nextGame.end_time,
-                )}`
-              : "-"
-          }
-          icon={CalendarClock}
-        />
-      </div>
-
-      <div className="grid grid-cols-1 gap-6 xl:grid-cols-3">
-        <Card className="xl:col-span-2">
-          <Card.Content>
-            <div className="mb-3 flex items-center justify-between">
-              <div className="text-base font-semibold">Предстоящие игры</div>
-              <Button
-                size="sm"
-                variant="ghost"
-                onPress={() => navigate("/games")}
-              >
+      {later.length > 0 && (
+        <>
+          <SectionTitle
+            action={
+              <Link to="/games" className="text-sm font-medium text-muted hover:text-foreground">
                 Все игры
-                <ArrowRight className="size-4" />
-              </Button>
-            </div>
-            {data.upcoming.length === 0 ? (
-              <EmptyState
-                title="Нет запланированных игр"
-                description="Создайте новую игру на странице «Игры»"
-                icon="🏐"
+              </Link>
+            }
+          >
+            Дальше
+          </SectionTitle>
+          <div>
+            {later.map((g) => (
+              <ListRow
+                key={g.id}
+                to={`/games/${g.id}`}
+                title={formatDateHeadingRu(g.game_date)}
+                subtitle={[formatTimeRange(g.start_time, g.end_time), g.venue?.name, g.title]
+                  .filter(Boolean)
+                  .join(" · ")}
+                trailing={<ChevronRight className="size-5 text-muted" />}
               />
-            ) : (
-              <Table>
-                <Table.ScrollContainer>
-                  <Table.Content
-                    aria-label="Предстоящие игры"
-                    className="min-w-[700px]"
-                  >
-                    <Table.Header>
-                      <Table.Column isRowHeader>Дата</Table.Column>
-                      <Table.Column>Время</Table.Column>
-                      <Table.Column>Название</Table.Column>
-                      <Table.Column>Площадка</Table.Column>
-                      <Table.Column>Статус</Table.Column>
-                      <Table.Column>Действия</Table.Column>
-                    </Table.Header>
-                    <Table.Body>
-                      {data.upcoming.map((g) => (
-                        <Table.Row key={g.id}>
-                          <Table.Cell>
-                            {formatDateShortRu(g.game_date)}
-                          </Table.Cell>
-                          <Table.Cell>
-                            {formatTimeRange(g.start_time, g.end_time)}
-                          </Table.Cell>
-                          <Table.Cell>{g.title ?? "-"}</Table.Cell>
-                          <Table.Cell>{g.venue?.name ?? "-"}</Table.Cell>
-                          <Table.Cell>
-                            <GameStatusChip status={g.status} />
-                          </Table.Cell>
-                          <Table.Cell>
-                            <div className="flex justify-end">
-                              <Button
-                                isIconOnly
-                                variant="ghost"
-                                aria-label="Открыть"
-                                title="Открыть"
-                                onPress={() => navigate(`/games/${g.id}`)}
-                              >
-                                <ArrowRight />
-                              </Button>
-                            </div>
-                          </Table.Cell>
-                        </Table.Row>
-                      ))}
-                    </Table.Body>
-                  </Table.Content>
-                </Table.ScrollContainer>
-              </Table>
-            )}
-          </Card.Content>
-        </Card>
-
-        <Card>
-          <Card.Content>
-            <div className="mb-3 text-base font-semibold">Неоплаченные</div>
-            {data.unpaid.length === 0 ? (
-              <EmptyState
-                title="Все оплатили"
-                description="Никаких долгов на предстоящие игры"
-                icon="✅"
-              />
-            ) : (
-              <ul className="flex flex-col gap-2">
-                {data.unpaid.slice(0, 8).map((p) => (
-                  <li
-                    key={p.id}
-                    className="flex items-center justify-between rounded-md border border-border px-3 py-2 text-sm"
-                  >
-                    <span className="font-medium">{p.player.full_name}</span>
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      onPress={() => navigate(`/games/${p.game_id}`)}
-                    >
-                      К игре
-                      <ArrowRight className="size-4" />
-                    </Button>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </Card.Content>
-        </Card>
-      </div>
-    </div>
+            ))}
+          </div>
+        </>
+      )}
+    </PageContainer>
   );
 }
 
-interface StatCardProps {
-  label: string;
-  value: number | string;
-  icon: LucideIcon;
-  tone?: "default" | "warning";
+function NextGameCard({ game, breakdown }: { game: GameDetail; breakdown: CostBreakdown }) {
+  const counts = rosterCounts(game);
+  const currency = game.venue?.currency ?? "KGS";
+  const remaining = breakdown.remaining;
+  return (
+    <Link to={`/games/${game.id}`} className="block transition-[scale] duration-150 active:scale-[0.99]">
+      <Card tone="inverted" className="rounded-3xl p-5">
+      <div className="text-[13px] font-medium uppercase tracking-wide opacity-70">
+        Ближайшая игра
+      </div>
+      <div className="mt-1 text-[26px] font-bold leading-tight tracking-tight">
+        {formatDateHeadingRu(game.game_date)}
+      </div>
+      <div className="mt-1 text-[15px] opacity-80">
+        {[formatTimeRange(game.start_time, game.end_time), game.venue?.name].filter(Boolean).join(" · ")}
+      </div>
+      <div className="mt-4 flex flex-wrap items-end justify-between gap-3">
+        <div className="text-sm opacity-80">
+          Идут {counts.expected}
+          {game.max_players != null && ` из ${game.max_players}`} · оплатили {counts.paid}/
+          {counts.billable}
+        </div>
+        {remaining != null && remaining > 0 ? (
+          <span className="rounded-full bg-money px-3 py-1.5 text-sm font-semibold text-money-foreground">
+            ждём {formatMoney(remaining, currency)}
+          </span>
+        ) : remaining === 0 ? (
+          <span className="rounded-full bg-success-soft px-3 py-1.5 text-sm font-semibold text-success-soft-foreground">
+            всё собрано
+          </span>
+        ) : null}
+      </div>
+      </Card>
+    </Link>
+  );
 }
 
-function StatCard({ label, value, icon: Icon, tone = "default" }: StatCardProps) {
-  const warn = tone === "warning" && Number(value) > 0;
+/** Theme + sign out for phones (the desktop header has them). */
+function MobileAccountMenu() {
+  const { signOut } = useAuth();
+  const { theme, toggleTheme } = useTheme();
   return (
-    <Card className="relative overflow-hidden">
-      <Card.Content className="gap-2">
-        <div className="flex items-start justify-between gap-2">
-          <div className="text-xs font-medium uppercase tracking-wide text-muted">
-            {label}
-          </div>
-          <span
-            className={cn(
-              "flex size-9 shrink-0 items-center justify-center rounded-xl",
-              warn
-                ? "bg-warning-soft text-warning-soft-foreground"
-                : "bg-accent-soft text-accent-soft-foreground",
-            )}
-          >
-            <Icon className="size-5" />
-          </span>
-        </div>
-        <div
-          className={cn(
-            "text-2xl font-semibold tracking-tight",
-            warn && "text-warning",
-          )}
-        >
-          {value}
-        </div>
-      </Card.Content>
-    </Card>
+    <div className="md:hidden">
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <IconButton label="Настройки">
+            <Ellipsis />
+          </IconButton>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end">
+          <DropdownMenuItem onSelect={toggleTheme}>
+            {theme === "dark" ? <Sun /> : <Moon />}
+            {theme === "dark" ? "Светлая тема" : "Тёмная тема"}
+          </DropdownMenuItem>
+          <DropdownMenuItem onSelect={() => void signOut()}>
+            <LogOut />
+            Выйти
+          </DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
+    </div>
   );
 }

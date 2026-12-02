@@ -1,9 +1,15 @@
 import { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
-import { Card, Link as HeroLink, Spinner } from "@/components/ui/hero";
+import { MapPin, Volleyball } from "lucide-react";
+import {
+  Banner,
+  Button,
+  Card,
+  Spinner,
+} from "@/components/ui";
 
 import { gamesService } from "@/services/gamesService";
-import { formatDateRu, formatTimeRange } from "@/lib/date";
+import { formatDateHeadingRu, formatTimeRange } from "@/lib/date";
 import type { PublicGameView } from "@/types/domain";
 
 export default function PublicGamePage() {
@@ -59,99 +65,75 @@ export default function PublicGamePage() {
   if (error || !game) {
     return (
       <PageShell>
-        <Card className="mx-auto max-w-md">
-          <Card.Content className="py-8 text-center">
-            <p className="text-lg font-medium">{error ?? "Игра не найдена"}</p>
-          </Card.Content>
-        </Card>
+        <p className="py-16 text-center text-lg font-semibold">{error ?? "Игра не найдена"}</p>
       </PageShell>
     );
   }
 
-  const title = game.title?.trim() || "Волейбол";
-
   return (
     <PageShell>
-      <Card className="mx-auto w-full max-w-lg">
-        <Card.Content className="gap-4">
-          <div className="text-center">
-            <div className="text-3xl" aria-hidden>
-              🏐
-            </div>
-            <h1 className="mt-2 text-xl font-semibold">{title}</h1>
-          </div>
+      <div className="flex items-center gap-2 text-[15px] font-semibold text-muted">
+        <span className="flex size-8 items-center justify-center rounded-full bg-accent text-accent-foreground">
+          <Volleyball className="size-4" />
+        </span>
+        {game.title?.trim() || "Волейбол"}
+      </div>
 
-          {game.status === "cancelled" && (
-            <div className="rounded-md border border-danger bg-danger-soft px-3 py-2 text-center text-sm text-danger-soft-foreground">
-              Игра отменена
-            </div>
+      <h1 className="mt-5 text-[32px] font-bold leading-tight tracking-tight">
+        {formatDateHeadingRu(game.game_date)}
+      </h1>
+      <p className="mt-1 text-lg text-muted">
+        {formatTimeRange(game.start_time, game.end_time) || "—"}
+      </p>
+
+      {game.status === "cancelled" && (
+        <Banner tone="danger" className="mt-4 text-center text-[15px] font-semibold">
+          Игра отменена
+        </Banner>
+      )}
+
+      {game.venue && (
+        <Card className="mt-5">
+          <div className="text-[17px] font-semibold">{game.venue.name}</div>
+          {game.venue.address && (
+            <div className="mt-0.5 text-[15px] text-muted">{game.venue.address}</div>
           )}
+          {game.venue.map_url && (
+            <Button asChild className="mt-3">
+              <a href={game.venue.map_url} target="_blank" rel="noreferrer noopener">
+                <MapPin />
+                Открыть на карте
+              </a>
+            </Button>
+          )}
+        </Card>
+      )}
 
-          <dl className="flex flex-col gap-3 text-sm">
-            <Row label="Дата" value={formatDateRu(game.game_date)} />
-            <Row
-              label="Время"
-              value={
-                formatTimeRange(game.start_time, game.end_time) || "—"
-              }
-            />
-            {game.venue && (
-              <Row
-                label="Место"
-                value={
-                  <>
-                    <span className="font-medium">{game.venue.name}</span>
-                    {game.venue.address && (
-                      <span className="block text-muted">
-                        {game.venue.address}
-                      </span>
-                    )}
-                    {game.venue.map_url && (
-                      <HeroLink
-                        href={game.venue.map_url}
-                        target="_blank"
-                        rel="noreferrer noopener"
-                        className="mt-1 inline-flex"
-                      >
-                        Открыть на карте
-                        <HeroLink.Icon />
-                      </HeroLink>
-                    )}
-                  </>
-                }
-              />
-            )}
-          </dl>
-
-          <div>
-            <h2 className="mb-2 text-sm font-medium text-muted">
-              Участники ({game.players.length})
-            </h2>
-            {game.players.length === 0 ? (
-              <p className="text-sm text-muted">Пока никого нет</p>
-            ) : (
-              <ol className="list-decimal space-y-1 pl-5 text-sm">
-                {game.players.map((p, i) => (
-                  <li key={`${p.full_name}-${i}`}>
-                    <span className="font-medium">{p.full_name}</span>
-                    {p.telegram_username && (
-                      <span className="text-muted">
-                        {" "}
-                        {formatTelegram(p.telegram_username)}
-                      </span>
-                    )}
-                  </li>
-                ))}
-              </ol>
-            )}
-            {game.max_players != null && (
-              <p className="mt-2 text-xs text-muted">
-                Лимит: {game.players.length}/{game.max_players}
-              </p>
-            )}
-          </div>
-        </Card.Content>
-      </Card>
+      <div className="mt-7 flex items-baseline justify-between">
+        <h2 className="text-[13px] font-semibold uppercase tracking-wide text-muted">Кто идёт</h2>
+        <span className="text-sm text-muted">
+          {game.players.length}
+          {game.max_players != null && ` из ${game.max_players}`}
+        </span>
+      </div>
+      {game.players.length === 0 ? (
+        <p className="py-4 text-[15px] text-muted">Пока никого нет</p>
+      ) : (
+        <ol className="mt-1">
+          {game.players.map((p, i) => (
+            <li
+              key={`${p.full_name}-${i}`}
+              className="flex min-h-12 items-center gap-3 border-b border-border/70 py-1.5 last:border-b-0"
+            >
+              <span className="w-6 shrink-0 text-right text-sm tabular-nums text-muted">{i + 1}</span>
+              <span className="min-w-0 flex-1 truncate text-base font-medium">{p.full_name}</span>
+              {p.telegram_username && (
+                <span className="shrink-0 text-sm text-muted">{formatTelegram(p.telegram_username)}</span>
+              )}
+            </li>
+          ))}
+        </ol>
+      )}
     </PageShell>
   );
 }
@@ -159,22 +141,7 @@ export default function PublicGamePage() {
 function PageShell({ children }: { children: React.ReactNode }) {
   return (
     <div className="min-h-full bg-background px-4 py-8 sm:py-12">
-      {children}
-    </div>
-  );
-}
-
-function Row({
-  label,
-  value,
-}: {
-  label: string;
-  value: React.ReactNode;
-}) {
-  return (
-    <div>
-      <dt className="text-xs uppercase tracking-wide text-muted">{label}</dt>
-      <dd className="mt-0.5">{value}</dd>
+      <div className="mx-auto w-full max-w-lg">{children}</div>
     </div>
   );
 }
