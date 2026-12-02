@@ -41,15 +41,17 @@ export const DialogContent = forwardRef<
     <DialogPrimitive.Content
       ref={ref}
       className={cn(
-        "fixed left-1/2 top-1/2 z-50 flex max-h-[90vh] w-[calc(100%-2rem)] max-w-lg -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-2xl border border-border bg-card text-card-foreground shadow-2xl animate-dialog outline-none",
+        // Phones: bottom sheet. md+: centered dialog.
+        "fixed inset-x-0 bottom-0 z-50 flex max-h-[92dvh] w-full flex-col overflow-hidden rounded-t-3xl bg-card pb-[env(safe-area-inset-bottom)] text-card-foreground shadow-2xl outline-none animate-sheet-bottom",
+        "md:inset-x-auto md:bottom-auto md:left-1/2 md:top-1/2 md:max-h-[90vh] md:w-[calc(100%-2rem)] md:max-w-lg md:-translate-x-1/2 md:-translate-y-1/2 md:rounded-3xl md:border md:border-border md:pb-0 md:animate-dialog",
         className,
       )}
       {...props}
     >
       {children}
       {showClose && (
-        <DialogPrimitive.Close className="absolute right-4 top-4 rounded-md p-1 text-muted opacity-80 outline-none transition-opacity hover:opacity-100 focus-visible:ring-2 focus-visible:ring-ring/60">
-          <X className="size-4" />
+        <DialogPrimitive.Close className="absolute right-3 top-3 flex size-11 items-center justify-center rounded-full text-muted outline-none transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/60">
+          <X className="size-5" />
           <span className="sr-only">Закрыть</span>
         </DialogPrimitive.Close>
       )}
@@ -65,7 +67,7 @@ export function DialogHeader({
   return (
     <div
       className={cn(
-        "flex flex-col gap-1 border-b border-border px-6 py-4 pr-12",
+        "flex flex-col gap-1 px-5 pb-2 pt-5 pr-14 md:px-6",
         className,
       )}
       {...props}
@@ -79,7 +81,7 @@ export function DialogBody({
 }: React.HTMLAttributes<HTMLDivElement>) {
   return (
     <div
-      className={cn("min-h-0 flex-1 overflow-y-auto px-6 py-4", className)}
+      className={cn("min-h-0 flex-1 overflow-y-auto px-5 py-3 md:px-6", className)}
       {...props}
     />
   );
@@ -92,7 +94,7 @@ export function DialogFooter({
   return (
     <div
       className={cn(
-        "flex flex-col-reverse gap-2 border-t border-border px-6 py-4 sm:flex-row sm:justify-end",
+        "flex gap-2 border-t border-border px-5 py-3 md:px-6 md:py-4 [&>button]:h-12 [&>button]:flex-1 [&>button]:rounded-2xl md:[&>button]:flex-none md:justify-end",
         className,
       )}
       {...props}
@@ -106,7 +108,7 @@ export const DialogTitle = forwardRef<
 >(({ className, ...props }, ref) => (
   <DialogPrimitive.Title
     ref={ref}
-    className={cn("text-lg font-semibold leading-tight", className)}
+    className={cn("text-xl font-bold leading-tight tracking-tight", className)}
     {...props}
   />
 ));

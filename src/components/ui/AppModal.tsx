@@ -23,12 +23,12 @@ interface AppModalProps {
 }
 
 const SIZE_CLASS: Record<NonNullable<AppModalProps["size"]>, string> = {
-  xs: "max-w-xs",
-  sm: "max-w-sm",
-  md: "max-w-lg",
-  lg: "max-w-2xl",
-  cover: "max-w-4xl",
-  full: "max-w-[95vw]",
+  xs: "md:max-w-xs",
+  sm: "md:max-w-sm",
+  md: "md:max-w-lg",
+  lg: "md:max-w-2xl",
+  cover: "md:max-w-4xl",
+  full: "md:max-w-[95vw]",
 };
 
 /**

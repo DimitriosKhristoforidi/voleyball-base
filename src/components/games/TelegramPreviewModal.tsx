@@ -40,7 +40,7 @@ export function TelegramPreviewModal({
       }
     >
       <p className="text-sm text-muted">Так сообщение увидят в группе.</p>
-      <pre className="mt-3 max-h-[50vh] overflow-auto whitespace-pre-wrap rounded-lg border border-border bg-surface-secondary p-3 font-sans text-sm leading-relaxed">
+      <pre className="mt-3 max-h-[50vh] overflow-auto whitespace-pre-wrap rounded-2xl bg-surface-secondary p-4 font-sans text-[15px] leading-relaxed">
         {text}
       </pre>
     </AppModal>

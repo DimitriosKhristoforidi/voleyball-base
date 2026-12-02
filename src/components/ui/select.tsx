@@ -18,7 +18,7 @@ export const SelectTrigger = forwardRef<
   <SelectPrimitive.Trigger
     ref={ref}
     className={cn(
-      "flex h-10 w-full items-center justify-between gap-2 rounded-lg border border-input bg-surface px-3 py-2 text-sm shadow-xs transition-[color,box-shadow] outline-none",
+      "flex h-12 w-full items-center justify-between gap-2 rounded-2xl border border-transparent bg-surface-secondary px-4 py-2 text-base transition-[color,box-shadow] outline-none",
       "focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/40",
       "disabled:cursor-not-allowed disabled:opacity-50",
       "data-[placeholder]:text-muted/80 [&>span]:line-clamp-1 [&>span]:text-left",
