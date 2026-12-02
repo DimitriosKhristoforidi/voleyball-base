@@ -1,8 +1,11 @@
-import { Button } from "@/components/ui/button";
+import {
+  AppInput,
+  AppModal,
+  AppTextarea,
+  Button,
+} from "@/components/ui";
 import { useEffect, useState, type FormEvent } from "react";
 import type { Venue, VenueInsert } from "@/types/domain";
-import { AppModal } from "@/components/ui/AppModal";
-import { AppInput, AppTextarea } from "@/components/ui/AppField";
 
 interface VenueFormModalProps {
   isOpen: boolean;

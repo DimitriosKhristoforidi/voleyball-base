@@ -1,7 +1,12 @@
 import { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
 import { MapPin, Volleyball } from "lucide-react";
-import { Spinner } from "@/components/ui/spinner";
+import {
+  Banner,
+  Button,
+  Card,
+  Spinner,
+} from "@/components/ui";
 
 import { gamesService } from "@/services/gamesService";
 import { formatDateHeadingRu, formatTimeRange } from "@/lib/date";
@@ -82,29 +87,26 @@ export default function PublicGamePage() {
       </p>
 
       {game.status === "cancelled" && (
-        <div className="mt-4 rounded-2xl bg-danger-soft px-4 py-3 text-center text-[15px] font-semibold text-danger-soft-foreground">
+        <Banner tone="danger" className="mt-4 text-center text-[15px] font-semibold">
           Игра отменена
-        </div>
+        </Banner>
       )}
 
       {game.venue && (
-        <div className="mt-5 rounded-[20px] bg-surface-secondary p-4">
+        <Card className="mt-5">
           <div className="text-[17px] font-semibold">{game.venue.name}</div>
           {game.venue.address && (
             <div className="mt-0.5 text-[15px] text-muted">{game.venue.address}</div>
           )}
           {game.venue.map_url && (
-            <a
-              href={game.venue.map_url}
-              target="_blank"
-              rel="noreferrer noopener"
-              className="mt-3 inline-flex h-11 items-center gap-2 rounded-full bg-accent px-4 text-sm font-semibold text-accent-foreground"
-            >
-              <MapPin className="size-4" />
-              Открыть на карте
-            </a>
+            <Button asChild className="mt-3">
+              <a href={game.venue.map_url} target="_blank" rel="noreferrer noopener">
+                <MapPin />
+                Открыть на карте
+              </a>
+            </Button>
           )}
-        </div>
+        </Card>
       )}
 
       <div className="mt-7 flex items-baseline justify-between">

@@ -1,9 +1,14 @@
 import { useCallback, useEffect, useState } from "react";
 import { ChevronDown, Plus } from "lucide-react";
-import { LoadingState } from "@/components/ui";
-import { EmptyState } from "@/components/ui";
-import { SectionTitle } from "@/components/ui";
-import { IconButton, ScreenHeader } from "@/components/ui";
+import {
+  Banner,
+  Button,
+  EmptyState,
+  IconButton,
+  LoadingState,
+  ScreenHeader,
+  SectionTitle,
+} from "@/components/ui";
 import { PageContainer } from "@/components/layout/PageContainer";
 import { GameFormModal } from "@/components/games/GameFormModal";
 import { GameListRow } from "@/components/games/GameListRow";
@@ -70,9 +75,9 @@ export default function GamesPage() {
       />
 
       {error && (
-        <div className="mb-3 rounded-2xl bg-danger-soft px-4 py-3 text-sm text-danger-soft-foreground">
+        <Banner tone="danger" className="mb-3">
           {error}
-        </div>
+        </Banner>
       )}
 
       {upcoming.length === 0 ? (
@@ -90,15 +95,10 @@ export default function GamesPage() {
       )}
 
       {past == null ? (
-        <button
-          type="button"
-          onClick={() => void loadPast()}
-          disabled={pastLoading}
-          className="mt-6 flex h-11 w-full items-center justify-center gap-1.5 rounded-full bg-surface-secondary text-sm font-semibold disabled:opacity-60"
-        >
+        <Button variant="secondary" className="mt-6 w-full" loading={pastLoading} onClick={() => void loadPast()}>
           {pastLoading ? "Загружаем…" : "Показать прошедшие"}
-          <ChevronDown className="size-4" />
-        </button>
+          {!pastLoading && <ChevronDown />}
+        </Button>
       ) : (
         <>
           <SectionTitle>Прошедшие · {past.length}</SectionTitle>

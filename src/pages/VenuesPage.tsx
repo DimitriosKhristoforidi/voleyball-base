@@ -1,10 +1,15 @@
 import { useCallback, useEffect, useState } from "react";
 import { MapPin, Plus } from "lucide-react";
-import { LoadingState } from "@/components/ui";
-import { EmptyState } from "@/components/ui";
-import { ConfirmDialog } from "@/components/ui";
-import { ListRow } from "@/components/ui";
-import { IconButton, ScreenHeader } from "@/components/ui";
+import {
+  Banner,
+  Button,
+  ConfirmDialog,
+  EmptyState,
+  IconButton,
+  ListRow,
+  LoadingState,
+  ScreenHeader,
+} from "@/components/ui";
 import { PageContainer } from "@/components/layout/PageContainer";
 import { VenueFormModal } from "@/components/venues/VenueFormModal";
 import { venuesService } from "@/services/venuesService";
@@ -70,9 +75,9 @@ export default function VenuesPage() {
       />
 
       {error && (
-        <div className="mb-3 rounded-2xl bg-danger-soft px-4 py-3 text-sm text-danger-soft-foreground">
+        <Banner tone="danger" className="mb-3">
           {error}
-        </div>
+        </Banner>
       )}
 
       {venues.length === 0 ? (
@@ -96,16 +101,11 @@ export default function VenuesPage() {
                 />
               </div>
               {v.map_url && (
-                <a
-                  href={v.map_url}
-                  target="_blank"
-                  rel="noreferrer noopener"
-                  aria-label={`${v.name}: на карте`}
-                  title="Открыть карту"
-                  className="flex size-11 shrink-0 items-center justify-center rounded-full bg-surface-secondary text-foreground"
-                >
-                  <MapPin className="size-[18px]" />
-                </a>
+                <Button asChild variant="secondary" size="icon">
+                  <a href={v.map_url} target="_blank" rel="noreferrer noopener" aria-label={`${v.name}: на карте`} title="Открыть карту">
+                    <MapPin />
+                  </a>
+                </Button>
               )}
             </div>
           ))}

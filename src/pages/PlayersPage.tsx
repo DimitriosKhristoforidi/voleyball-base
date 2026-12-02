@@ -1,9 +1,17 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Plus, Search, Star } from "lucide-react";
-import { LoadingState } from "@/components/ui";
-import { EmptyState } from "@/components/ui";
-import { Avatar, ListRow, SectionTitle } from "@/components/ui";
-import { IconButton, ScreenHeader } from "@/components/ui";
+import { Plus } from "lucide-react";
+import {
+  Avatar,
+  Banner,
+  EmptyState,
+  IconButton,
+  ListRow,
+  LoadingState,
+  Rating,
+  ScreenHeader,
+  SearchField,
+  SectionTitle,
+} from "@/components/ui";
 import { PageContainer } from "@/components/layout/PageContainer";
 import { PlayerFormModal } from "@/components/players/PlayerFormModal";
 import { playersService } from "@/services/playersService";
@@ -70,22 +78,12 @@ export default function PlayersPage() {
         }
       />
 
-      <label className="relative mb-2 block">
-        <span className="sr-only">Поиск</span>
-        <Search className="pointer-events-none absolute left-4 top-1/2 size-[18px] -translate-y-1/2 text-muted" />
-        <input
-          type="search"
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          placeholder="Имя, Telegram или телефон"
-          className="h-12 w-full rounded-full bg-surface-secondary pl-11 pr-4 text-base outline-none placeholder:text-muted focus-visible:ring-2 focus-visible:ring-ring/30"
-        />
-      </label>
+      <SearchField className="mb-2" value={search} onChange={setSearch} placeholder="Имя, Telegram или телефон" />
 
       {error && (
-        <div className="mb-3 rounded-2xl bg-danger-soft px-4 py-3 text-sm text-danger-soft-foreground">
+        <Banner tone="danger" className="mb-3">
           {error}
-        </div>
+        </Banner>
       )}
 
       {filtered.length === 0 ? (
@@ -126,12 +124,7 @@ function PlayerRow({ player }: { player: Player }) {
       title={player.full_name}
       subtitle={positionsText(player.positions) || "позиция не указана"}
       trailing={
-        avg != null ? (
-          <span className="inline-flex items-center gap-1 text-sm font-semibold tabular-nums">
-            <Star className="size-3.5 fill-money text-money" />
-            {avg.toFixed(1)}
-          </span>
-        ) : undefined
+        avg != null ? <Rating label="Средний рейтинг" value={avg} /> : undefined
       }
     />
   );

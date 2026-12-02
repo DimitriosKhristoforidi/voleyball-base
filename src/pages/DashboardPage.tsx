@@ -1,17 +1,22 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { ChevronRight, Ellipsis, LogOut, Moon, Sun } from "lucide-react";
-import { LoadingState } from "@/components/ui";
-import { EmptyState } from "@/components/ui";
-import { Avatar, ListRow, SectionTitle } from "@/components/ui";
-import { ScreenHeader } from "@/components/ui";
-import { PageContainer } from "@/components/layout/PageContainer";
 import {
+  Avatar,
+  Banner,
+  Card,
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+  EmptyState,
+  IconButton,
+  ListRow,
+  LoadingState,
+  ScreenHeader,
+  SectionTitle,
+} from "@/components/ui";
+import { PageContainer } from "@/components/layout/PageContainer";
 import { gameParticipantsService, gamesService } from "@/services/gamesService";
 import { calculateParticipantPayments, type CostBreakdown } from "@/lib/payments";
 import { formatDateHeadingRu, formatTimeRange } from "@/lib/date";
@@ -71,9 +76,9 @@ export default function DashboardPage() {
       <ScreenHeader title="Главная" actions={<MobileAccountMenu />} />
 
       {error && (
-        <div className="mb-3 rounded-2xl bg-danger-soft px-4 py-3 text-sm text-danger-soft-foreground">
+        <Banner tone="danger" className="mb-3">
           {error}
-        </div>
+        </Banner>
       )}
 
       {data.next && data.nextBreakdown ? (
@@ -142,10 +147,8 @@ function NextGameCard({ game, breakdown }: { game: GameDetail; breakdown: CostBr
   const currency = game.venue?.currency ?? "KGS";
   const remaining = breakdown.remaining;
   return (
-    <Link
-      to={`/games/${game.id}`}
-      className="block rounded-3xl bg-accent p-5 text-accent-foreground transition-transform active:scale-[0.99]"
-    >
+    <Link to={`/games/${game.id}`} className="block transition-[scale] duration-150 active:scale-[0.99]">
+      <Card tone="inverted" className="rounded-3xl p-5">
       <div className="text-[13px] font-medium uppercase tracking-wide opacity-70">
         Ближайшая игра
       </div>
@@ -171,6 +174,7 @@ function NextGameCard({ game, breakdown }: { game: GameDetail; breakdown: CostBr
           </span>
         ) : null}
       </div>
+      </Card>
     </Link>
   );
 }
@@ -183,13 +187,9 @@ function MobileAccountMenu() {
     <div className="md:hidden">
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <button
-            type="button"
-            aria-label="Настройки"
-            className="flex size-11 items-center justify-center rounded-full bg-surface-secondary"
-          >
-            <Ellipsis className="size-5" />
-          </button>
+          <IconButton label="Настройки">
+            <Ellipsis />
+          </IconButton>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
           <DropdownMenuItem onSelect={toggleTheme}>

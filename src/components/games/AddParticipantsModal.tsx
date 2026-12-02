@@ -1,8 +1,12 @@
 import { useEffect, useMemo, useState } from "react";
-import { Check, Search } from "lucide-react";
-import { initials } from "@/lib/roster";
+import { Check } from "lucide-react";
+import {
+  AppModal,
+  Avatar,
+  Button,
+  SearchField,
+} from "@/components/ui";
 import { cn } from "@/lib/utils";
-import { AppModal } from "@/components/ui/AppModal";
 import type { Player } from "@/types/domain";
 
 interface AddParticipantsModalProps {
@@ -77,28 +81,13 @@ export function AddParticipantsModal({
       size="md"
       title="Добавить игроков"
       footer={
-        <button
-          type="button"
-          onClick={() => void handleSubmit()}
-          disabled={selected.size === 0 || loading}
-          className="h-12 flex-1 rounded-2xl bg-accent text-base font-semibold text-accent-foreground disabled:opacity-40 md:flex-none md:px-6"
-        >
+        <Button size="lg" loading={loading} disabled={selected.size === 0} onClick={() => void handleSubmit()}>
           {loading ? "Добавляем…" : selected.size > 0 ? `Добавить ${selected.size}` : "Выберите игроков"}
-        </button>
+        </Button>
       }
     >
       <div className="flex flex-col gap-2">
-        <label className="relative block">
-          <span className="sr-only">Поиск игрока</span>
-          <Search className="pointer-events-none absolute left-4 top-1/2 size-[18px] -translate-y-1/2 text-muted" />
-          <input
-            type="search"
-            placeholder="Поиск игрока"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            className="h-12 w-full rounded-full bg-surface-secondary pl-11 pr-4 text-base outline-none placeholder:text-muted focus-visible:ring-2 focus-visible:ring-ring/30"
-          />
-        </label>
+        <SearchField value={search} onChange={setSearch} placeholder="Поиск игрока" />
         {candidates.length === 0 ? (
           <div className="py-8 text-center text-sm text-muted">
             {existingPlayerIds.size > 0
@@ -117,9 +106,7 @@ export function AddParticipantsModal({
                     onClick={() => toggle(p.id)}
                     className="flex min-h-14 w-full items-center gap-3 rounded-2xl px-1 py-1.5 text-left hover:bg-surface-secondary/60"
                   >
-                    <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-surface-secondary text-sm font-semibold text-foreground/80">
-                      {initials(p.full_name)}
-                    </span>
+                    <Avatar name={p.full_name} />
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-base font-medium">{p.full_name}</span>
                       {p.telegram_username && (

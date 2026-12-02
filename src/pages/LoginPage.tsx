@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { Volleyball } from "lucide-react";
+import { AppInput, Banner, Button } from "@/components/ui";
 import { useAuth } from "@/lib/auth";
 
 export default function LoginPage() {
@@ -32,54 +33,30 @@ export default function LoginPage() {
         <p className="mt-1 text-[15px] text-muted">Войдите, чтобы управлять играми</p>
 
         <form className="mt-8 flex flex-col gap-4" onSubmit={handleSubmit}>
-          <Field label="Email">
-            <input
-              type="email"
-              autoComplete="email"
-              placeholder="you@example.com"
-              required
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              className={inputCls}
-            />
-          </Field>
-          <Field label="Пароль">
-            <input
-              type="password"
-              autoComplete="current-password"
-              placeholder="••••••••"
-              required
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              className={inputCls}
-            />
-          </Field>
-          {error && (
-            <div role="alert" className="rounded-2xl bg-danger-soft px-4 py-3 text-sm text-danger-soft-foreground">
-              {error}
-            </div>
-          )}
-          <button
-            type="submit"
-            disabled={loading}
-            className="mt-2 h-[52px] rounded-2xl bg-accent text-base font-semibold text-accent-foreground disabled:opacity-60"
-          >
+          <AppInput
+            label="Email"
+            type="email"
+            autoComplete="email"
+            placeholder="you@example.com"
+            value={email}
+            onChange={setEmail}
+            isRequired
+          />
+          <AppInput
+            label="Пароль"
+            type="password"
+            autoComplete="current-password"
+            placeholder="••••••••"
+            value={password}
+            onChange={setPassword}
+            isRequired
+          />
+          {error && <Banner tone="danger">{error}</Banner>}
+          <Button type="submit" size="lg" className="mt-2" loading={loading}>
             {loading ? "Входим…" : "Войти"}
-          </button>
+          </Button>
         </form>
       </div>
     </div>
-  );
-}
-
-const inputCls =
-  "h-12 w-full rounded-2xl bg-surface-secondary px-4 text-base outline-none placeholder:text-muted focus-visible:ring-2 focus-visible:ring-ring/30";
-
-function Field({ label, children }: { label: string; children: React.ReactNode }) {
-  return (
-    <label className="flex flex-col gap-1.5">
-      <span className="text-sm font-medium">{label}</span>
-      {children}
-    </label>
   );
 }

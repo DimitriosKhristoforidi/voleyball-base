@@ -1,12 +1,18 @@
 import { useCallback, useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import { ChevronLeft, ExternalLink, Pencil, Star } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { LoadingState } from "@/components/ui";
-import { EmptyState } from "@/components/ui";
-import { ConfirmDialog } from "@/components/ui";
-import { Avatar, SectionTitle } from "@/components/ui";
-import { IconButton } from "@/components/ui";
+import { ChevronLeft, ExternalLink, Pencil } from "lucide-react";
+import {
+  Avatar,
+  Banner,
+  Button,
+  Card,
+  ConfirmDialog,
+  EmptyState,
+  IconButton,
+  LoadingState,
+  Rating,
+  SectionTitle,
+} from "@/components/ui";
 import { PageContainer } from "@/components/layout/PageContainer";
 import { PositionChips } from "@/components/players/PositionChips";
 import { SkillRadar } from "@/components/players/SkillRadar";
@@ -107,10 +113,9 @@ export default function PlayerDetailPage() {
               </span>
             )}
             {average != null && (
-              <span className="inline-flex items-center gap-1 font-semibold text-foreground">
-                <Star className="size-4 fill-money text-money" />
-                {average.toFixed(1)}
-                <span className="font-normal text-muted">/ {PLAYER_SKILL_MAX}</span>
+              <span className="inline-flex items-center gap-1 text-foreground">
+                <Rating label="Средний рейтинг" value={average} />
+                <span className="text-muted">/ {PLAYER_SKILL_MAX}</span>
               </span>
             )}
             {telegram && (
@@ -133,39 +138,37 @@ export default function PlayerDetailPage() {
         <PositionChips positions={player.positions} className="mt-4" />
       )}
       {player.notes && (
-        <p className="mt-4 whitespace-pre-wrap rounded-2xl bg-surface-secondary px-4 py-3 text-[15px]">
-          {player.notes}
-        </p>
+        <Card className="mt-4 whitespace-pre-wrap text-[15px]">{player.notes}</Card>
       )}
 
       {error && (
-        <div className="mt-4 rounded-2xl bg-danger-soft px-4 py-3 text-sm text-danger-soft-foreground">
+        <Banner tone="danger" className="mt-4">
           {error}
-        </div>
+        </Banner>
       )}
 
       <SectionTitle>Навыки</SectionTitle>
       {hasSkills ? (
         <div className="flex flex-col gap-4">
-          <div className="rounded-[20px] bg-surface-secondary p-4">
+          <Card>
             <SkillGroup
               title="Общие"
               radarFields={PLAYER_SKILL_RADAR_ORDER}
               barFields={PLAYER_SKILL_FIELDS}
               player={player}
             />
-          </div>
-          <div className="rounded-[20px] bg-surface-secondary p-4">
+          </Card>
+          <Card>
             <SkillGroup
               title="Волейбольные"
               radarFields={PLAYER_VOLLEY_SKILL_FIELDS}
               barFields={PLAYER_VOLLEY_SKILL_FIELDS}
               player={player}
             />
-          </div>
+          </Card>
         </div>
       ) : (
-        <div className="rounded-[20px] bg-surface-secondary px-6 py-8 text-center">
+        <Card className="px-6 py-8 text-center">
           <p className="text-[15px] font-semibold">Навыки не заданы</p>
           <p className="mt-1 text-sm text-muted">
             Оцените игрока (0–5), чтобы балансировать команды.
@@ -173,16 +176,12 @@ export default function PlayerDetailPage() {
           <Button className="mt-4" onClick={() => setEditOpen(true)}>
             Оценить навыки
           </Button>
-        </div>
+        </Card>
       )}
 
-      <button
-        type="button"
-        onClick={() => setActiveAsk(true)}
-        className="mt-8 h-12 w-full rounded-2xl bg-surface-secondary text-[15px] font-semibold"
-      >
+      <Button variant="secondary" size="lg" className="mt-8 w-full" onClick={() => setActiveAsk(true)}>
         {player.is_active ? "Сделать неактивным" : "Вернуть в активные"}
-      </button>
+      </Button>
 
       <PlayerFormModal
         isOpen={editOpen}

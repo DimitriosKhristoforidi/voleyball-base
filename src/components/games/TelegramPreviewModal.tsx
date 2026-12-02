@@ -1,5 +1,4 @@
-import { Button } from "@/components/ui/button";
-import { AppModal } from "@/components/ui/AppModal";
+import { AppModal, Button } from "@/components/ui";
 
 interface TelegramPreviewModalProps {
   isOpen: boolean;

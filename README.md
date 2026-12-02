@@ -19,8 +19,7 @@ src/
   app/         App + routing
   components/
     layout/    AppLayout, Sidebar (desktop), BottomNav (phones), Header, PageContainer
-    common/    ListRow, ScreenHeader, LoadingState, EmptyState, ConfirmDialog
-    ui/        shadcn-style primitives (button, dialog, sheet, select, …) + AppModal/AppSelect/AppField wrappers
+    ui/        UI library (see «Библиотека интерфейса»): primitives, ListRow, Pill, TapToggle, TimeField, DateField, …
     players/   PlayerFormModal, SkillRadar, PositionChips
     venues/    VenueFormModal
     games/     GameFormModal, AddParticipantsModal, TeamsBoard, GameListRow
@@ -159,3 +158,18 @@ pnpm dev:mock
   (390 и 1280 px, светлая и тёмная тема) в папку `screenshots/`. Предупреждает,
   если у страницы появился горизонтальный скролл. `/login?nosession=1` —
   страница входа.
+
+## Библиотека интерфейса
+
+Все элементы интерфейса лежат в `src/components/ui` и импортируются из одной
+точки: `import { Button, Pill, ListRow } from "@/components/ui"`.
+
+- Витрина со всеми элементами во всех состояниях: `/ui` (только `pnpm dev`
+  и `pnpm dev:mock`, в продакшен-сборку не попадает).
+- **Правило:** новый экран собирается только из `@/components/ui`. Если нужного
+  элемента нет — сначала добавить его в библиотеку и на витрину, потом
+  использовать.
+- Анимации — CSS-классы `anim-*` в `src/styles/global.css` (вход/выход по
+  `data-state` от Radix); при «уменьшить движение» в системе они отключаются.
+- `node scripts/ui-checks.mjs` — проверки в браузере (центрирование модалок,
+  видимость свитча, отключение анимаций).
