@@ -9,7 +9,7 @@ import {
   type ReactNode,
 } from "react";
 import { createPortal } from "react-dom";
-import { ConfirmDialog } from "@/components/ui";
+import { ConfirmDialog, IconButton, Pill } from "@/components/ui";
 import { gameParticipantsService, teamsService } from "@/services/gamesService";
 import { computeAutoSplit } from "@/lib/teams";
 import { cn } from "@/lib/utils";
@@ -41,9 +41,6 @@ const TEAM_COLOR: Record<string, { dot: string; accent: string }> = {
   cyan: { dot: "bg-cyan-500", accent: "before:bg-cyan-500" },
   orange: { dot: "bg-orange-500", accent: "before:bg-orange-500" },
 };
-
-const pillBtn =
-  "inline-flex h-11 items-center gap-2 rounded-full px-4 text-sm font-semibold transition-opacity disabled:opacity-40";
 
 function colorOf(color: string) {
   return TEAM_COLOR[color] ?? TEAM_COLOR.blue;
@@ -126,35 +123,27 @@ export function TeamsBoard({
   return (
     <section>
       <div className="mb-3 flex flex-wrap items-center gap-2">
-        <button
-          type="button"
+        <Pill
+          variant="primary"
           title="Отправить составы команд в Telegram-группу"
           disabled={!canSendTeams}
           onClick={onSendTeams}
-          className={cn(pillBtn, "bg-accent text-accent-foreground")}
         >
-          <Send className="size-4" />
+          <Send />
           {teamsSending ? "Отправляем…" : "Составы в чат"}
-        </button>
-        <button
-          type="button"
+        </Pill>
+        <Pill
           title="Разбить по силе игроков (или случайно, если навыки не заданы)"
           disabled={!canShuffle}
           onClick={() => setShuffleAsk(true)}
-          className={cn(pillBtn, "bg-surface-secondary text-foreground")}
         >
-          <Shuffle className="size-4" />
+          <Shuffle />
           Разбить
-        </button>
-        <button
-          type="button"
-          disabled={busy}
-          onClick={addTeam}
-          className={cn(pillBtn, "bg-surface-secondary text-foreground")}
-        >
-          <Plus className="size-4" />
+        </Pill>
+        <Pill disabled={busy} onClick={addTeam}>
+          <Plus />
           Команда
-        </button>
+        </Pill>
       </div>
 
       {error && (
@@ -169,15 +158,10 @@ export function TeamsBoard({
           <p className="mt-1 text-sm text-muted">
             Создайте команды и распределите игроков из состава игры.
           </p>
-          <button
-            type="button"
-            disabled={busy}
-            onClick={addTeam}
-            className={cn(pillBtn, "mt-4 bg-accent text-accent-foreground")}
-          >
-            <Plus className="size-4" />
+          <Pill variant="primary" className="mt-4" disabled={busy} onClick={addTeam}>
+            <Plus />
             Добавить команду
-          </button>
+          </Pill>
         </div>
       ) : (
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -268,15 +252,9 @@ function TeamColumn({
             </span>
           )}
         </div>
-        <button
-          type="button"
-          className="flex size-11 items-center justify-center rounded-full text-muted hover:text-foreground disabled:opacity-40"
-          aria-label={`Убрать ${team.name}`}
-          disabled={busy}
-          onClick={onRemove}
-        >
-          <X className="size-4" />
-        </button>
+        <IconButton variant="ghost" label={`Убрать ${team.name}`} disabled={busy} onClick={onRemove}>
+          <X />
+        </IconButton>
       </div>
       <div className="flex min-h-16 flex-col gap-1.5 px-2 pb-2">
         {members.length === 0 ? (
@@ -456,18 +434,18 @@ function MoveMenu({
 
   return (
     <>
-      <button
+      <IconButton
         ref={triggerRef}
-        type="button"
-        className="flex size-11 shrink-0 touch-manipulation items-center justify-center rounded-full text-muted hover:text-foreground disabled:opacity-40"
-        aria-label={`Переместить: ${label}`}
+        variant="ghost"
+        className="touch-manipulation"
+        label={`Переместить: ${label}`}
         aria-haspopup="menu"
         aria-expanded={open}
         disabled={disabled}
         onClick={() => setOpen((v) => !v)}
       >
-        <ArrowLeftRight className="size-4" />
-      </button>
+        <ArrowLeftRight className="!size-4" />
+      </IconButton>
 
       {open &&
         createPortal(

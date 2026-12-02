@@ -1,10 +1,11 @@
 import { Ellipsis, Link2, Pencil, QrCode, Send, Trash2 } from "lucide-react";
 import {
+  IconButton,
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+} from "@/components/ui";
 import { formatMinutesRu } from "@/lib/date";
 import { formatMoney } from "@/lib/roster";
 import type { CostBreakdown } from "@/lib/payments";
@@ -56,13 +57,9 @@ export function GameMenu({
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <button
-          type="button"
-          aria-label="Ещё"
-          className="flex size-11 items-center justify-center rounded-full bg-surface-secondary text-foreground transition-colors hover:bg-border"
-        >
-          <Ellipsis className="size-5" />
-        </button>
+        <IconButton label="Ещё">
+          <Ellipsis />
+        </IconButton>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-64">
         <DropdownMenuItem onSelect={onEdit}>

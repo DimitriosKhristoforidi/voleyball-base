@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import { Button } from "@/components/ui/button";
+import { Banner, Button, Segmented } from "@/components/ui";
 import { LoadingState } from "@/components/ui";
 import { EmptyState } from "@/components/ui";
 import { ConfirmDialog } from "@/components/ui";
@@ -35,7 +35,6 @@ import {
   rosterCounts,
   type RosterFilter,
 } from "@/lib/roster";
-import { cn } from "@/lib/utils";
 import type {
   GameDetail,
   GameInsert,
@@ -366,19 +365,19 @@ export default function GameDetailPage() {
       />
 
       {cancelled && (
-        <div className="mt-4 rounded-2xl bg-danger-soft px-4 py-3 text-sm font-medium text-danger-soft-foreground">
+        <Banner tone="danger" className="mt-4 font-medium">
           Игра отменена — напоминания и отправка составов недоступны.
-        </div>
+        </Banner>
       )}
       {error && (
-        <div role="alert" className="mt-4 rounded-2xl bg-danger-soft px-4 py-3 text-sm text-danger-soft-foreground">
+        <Banner tone="danger" className="mt-4">
           {error}
-        </div>
+        </Banner>
       )}
       {notice && (
-        <div role="status" className="mt-4 rounded-2xl bg-success-soft px-4 py-3 text-sm text-success-soft-foreground">
+        <Banner tone="success" className="mt-4">
           {notice}
-        </div>
+        </Banner>
       )}
 
       <div className="mt-4">
@@ -391,30 +390,16 @@ export default function GameDetailPage() {
         />
       </div>
 
-      <div className="mt-5 grid grid-cols-2 rounded-full bg-surface-secondary p-1" role="tablist">
-        {(
-          [
-            ["players", `Игроки · ${counts.expected}`],
-            ["teams", `Команды · ${game.teams.length}`],
-          ] as const
-        ).map(([id, label]) => (
-          <button
-            key={id}
-            type="button"
-            role="tab"
-            aria-selected={tab === id}
-            onClick={() => setTab(id)}
-            className={cn(
-              "h-10 rounded-full text-sm font-semibold transition-colors",
-              tab === id
-                ? "bg-background text-foreground shadow-sm dark:bg-neutral-700"
-                : "text-muted",
-            )}
-          >
-            {label}
-          </button>
-        ))}
-      </div>
+      <Segmented
+        label="Раздел игры"
+        className="mt-5"
+        value={tab}
+        onChange={setTab}
+        options={[
+          { value: "players", label: `Игроки · ${counts.expected}` },
+          { value: "teams", label: `Команды · ${game.teams.length}` },
+        ]}
+      />
 
       <div className="mt-4 flex-1">
         {tab === "teams" ? (

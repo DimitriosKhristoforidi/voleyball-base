@@ -1,3 +1,4 @@
+import { Button, Card, ProgressBar } from "@/components/ui";
 import { formatMoney, moneyState, type rosterCounts } from "@/lib/roster";
 import type { CostBreakdown } from "@/lib/payments";
 import type { GameDetail } from "@/types/domain";
@@ -18,7 +19,7 @@ export function MoneyCard({ game, breakdown, counts, share, onSetCost }: MoneyCa
   const state = moneyState(breakdown);
   if (state !== "ok" || total == null) {
     return (
-      <div className="rounded-[20px] bg-surface-secondary p-4">
+      <Card>
         <div className="flex items-center justify-between gap-3">
           <div>
             <div className="text-[17px] font-semibold">
@@ -30,23 +31,18 @@ export function MoneyCard({ game, breakdown, counts, share, onSetCost }: MoneyCa
                 : `Пришли ${counts.here}/${counts.expected}${limit}`}
             </div>
           </div>
-          <button
-            type="button"
-            onClick={onSetCost}
-            className="h-11 shrink-0 rounded-full bg-accent px-5 text-sm font-semibold text-accent-foreground"
-          >
+          <Button className="shrink-0" onClick={onSetCost}>
             Указать
-          </button>
+          </Button>
         </div>
-      </div>
+      </Card>
     );
   }
 
   const remaining = breakdown.remaining ?? 0;
-  const pct = total > 0 ? Math.min(100, Math.round((breakdown.collected / total) * 100)) : 0;
 
   return (
-    <div className="rounded-[20px] bg-money-soft p-4 text-money-soft-foreground">
+    <Card tone="money">
       <div className="flex flex-wrap items-baseline justify-between gap-x-3">
         {remaining > 0 ? (
           <>
@@ -59,16 +55,7 @@ export function MoneyCard({ game, breakdown, counts, share, onSetCost }: MoneyCa
           <div className="text-2xl font-bold">Всё собрано</div>
         )}
       </div>
-      <div
-        className="mt-3 h-2 overflow-hidden rounded-full bg-money-track"
-        role="progressbar"
-        aria-valuenow={pct}
-        aria-valuemin={0}
-        aria-valuemax={100}
-        aria-label="Собрано"
-      >
-        <div className="h-full rounded-full bg-money" style={{ width: `${pct}%` }} />
-      </div>
+      <ProgressBar className="mt-3" value={breakdown.collected} max={total} label="Собрано" />
       <div className="mt-2.5 flex flex-wrap gap-x-4 gap-y-1 text-sm">
         <span>
           Пришли {counts.here}/{counts.expected}
@@ -84,6 +71,6 @@ export function MoneyCard({ game, breakdown, counts, share, onSetCost }: MoneyCa
         {formatMoney(total, currency)}
         {game.cost_source === "venue_auto" && " · авто из цены площадки"}
       </div>
-    </div>
+    </Card>
   );
 }

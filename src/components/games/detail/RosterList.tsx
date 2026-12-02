@@ -1,6 +1,6 @@
 import type { ParticipantWithPlayer } from "@/types/domain";
 import type { RosterFilter, RosterRow as Row, rosterCounts } from "@/lib/roster";
-import { cn } from "@/lib/utils";
+import { Pill } from "@/components/ui";
 import { RosterRow } from "./RosterRow";
 
 interface RosterListProps {
@@ -35,20 +35,9 @@ export function RosterList({
     <div>
       <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-2 [scrollbar-width:none]">
         {pills.map((p) => (
-          <button
-            key={p.id}
-            type="button"
-            onClick={() => onFilter(p.id)}
-            aria-pressed={filter === p.id}
-            className={cn(
-              "h-9 shrink-0 rounded-full px-3.5 text-sm font-medium transition-colors",
-              filter === p.id
-                ? "bg-accent text-accent-foreground"
-                : "border border-border text-foreground/80 hover:bg-surface-secondary",
-            )}
-          >
+          <Pill key={p.id} variant="filter" size="sm" active={filter === p.id} onClick={() => onFilter(p.id)}>
             {p.label}
-          </button>
+          </Pill>
         ))}
       </div>
       {rows.length === 0 ? (

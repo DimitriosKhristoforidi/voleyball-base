@@ -2,17 +2,19 @@ import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { ExternalLink, UserMinus } from "lucide-react";
 import {
+  AppSwitch,
+  Avatar,
+  Button,
+  PillGroup,
   Sheet,
   SheetContent,
   SheetDescription,
   SheetTitle,
-} from "@/components/ui/sheet";
-import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
-import { AppSwitch } from "@/components/ui/AppSwitch";
+} from "@/components/ui";
 import { PositionChips } from "@/components/players/PositionChips";
 import { formatMinutesRu } from "@/lib/date";
 import { minutesToHoursString, type ParticipantPayment } from "@/lib/payments";
-import { currencyLabel, formatMoney, initials } from "@/lib/roster";
+import { currencyLabel, formatMoney } from "@/lib/roster";
 import { telegramHref } from "@/lib/players";
 import {
   PARTICIPANT_STATUS_LABEL_RU,
@@ -41,8 +43,6 @@ interface ParticipantSheetProps {
   onRemove: () => void;
 }
 
-const pill =
-  "h-10 rounded-full px-4 text-sm data-[state=on]:border-accent data-[state=on]:bg-accent data-[state=on]:text-accent-foreground";
 
 export function ParticipantSheet({
   participant: p,
@@ -66,9 +66,7 @@ export function ParticipantSheet({
           <div className="flex min-h-0 flex-1 flex-col overflow-y-auto px-5 pb-6 pt-5">
             <div className="mx-auto mb-4 h-1 w-10 rounded-full bg-border md:hidden" />
             <div className="flex items-center gap-3 pr-12">
-              <span className="flex size-12 shrink-0 items-center justify-center rounded-full bg-surface-secondary text-base font-semibold">
-                {initials(p.player.full_name)}
-              </span>
+              <Avatar name={p.player.full_name} className="size-12 text-base" />
               <div className="min-w-0">
                 <SheetTitle className="truncate text-lg font-bold">
                   {p.player.full_name}
@@ -96,18 +94,13 @@ export function ParticipantSheet({
             )}
 
             <Section title="Статус">
-              <ToggleGroup
-                type="single"
+              <PillGroup
+                label="Статус"
                 value={p.status}
                 disabled={pending}
-                onValueChange={(v) => v && onStatus(v as ParticipantStatus)}
-              >
-                {PARTICIPANT_STATUSES.map((s) => (
-                  <ToggleGroupItem key={s} value={s} className={pill}>
-                    {PARTICIPANT_STATUS_LABEL_RU[s]}
-                  </ToggleGroupItem>
-                ))}
-              </ToggleGroup>
+                onChange={(v) => v && onStatus(v)}
+                options={PARTICIPANT_STATUSES.map((s) => ({ value: s, label: PARTICIPANT_STATUS_LABEL_RU[s] }))}
+              />
             </Section>
 
             <Section title="Время">
@@ -128,18 +121,18 @@ export function ParticipantSheet({
                   onCommit={onHoursBlur}
                 />
                 {gameDurationMinutes != null && (
-                  <button
-                    type="button"
+                  <Button
+                    variant="secondary"
+                    className="h-11 shrink-0 rounded-xl px-3 font-medium"
                     onClick={onFullTime}
                     disabled={
                       pending ||
                       p.played_minutes == null ||
                       p.played_minutes === gameDurationMinutes
                     }
-                    className="h-11 shrink-0 rounded-xl bg-surface-secondary px-3 text-sm font-medium disabled:opacity-50"
                   >
                     Вся игра · {formatMinutesRu(gameDurationMinutes)}
-                  </button>
+                  </Button>
                 )}
               </div>
               <div className="mt-3">
@@ -167,29 +160,21 @@ export function ParticipantSheet({
                 value={p.paid_amount != null ? String(p.paid_amount) : ""}
                 onCommit={onAmountBlur}
               />
-              <ToggleGroup
-                type="single"
+              <PillGroup
+                label="Способ оплаты"
                 className="mt-3"
-                value={p.payment_method ?? ""}
+                value={p.payment_method}
                 disabled={pending}
-                onValueChange={(v) => onMethod(v ? (v as PaymentMethod) : null)}
-              >
-                {PAYMENT_METHODS.map((m) => (
-                  <ToggleGroupItem key={m} value={m} className={pill}>
-                    {PAYMENT_METHOD_LABEL_RU[m]}
-                  </ToggleGroupItem>
-                ))}
-              </ToggleGroup>
+                allowEmpty
+                onChange={onMethod}
+                options={PAYMENT_METHODS.map((m) => ({ value: m, label: PAYMENT_METHOD_LABEL_RU[m] }))}
+              />
             </Section>
 
-            <button
-              type="button"
-              onClick={onRemove}
-              className="mt-8 flex h-12 items-center justify-center gap-2 rounded-2xl bg-danger-soft text-[15px] font-semibold text-danger-soft-foreground"
-            >
-              <UserMinus className="size-4" />
+            <Button variant="danger-soft" size="lg" className="mt-8" onClick={onRemove}>
+              <UserMinus />
               Убрать из игры
-            </button>
+            </Button>
           </div>
         )}
       </SheetContent>

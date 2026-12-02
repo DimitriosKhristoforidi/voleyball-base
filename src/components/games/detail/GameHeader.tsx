@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { ChevronLeft, MapPin } from "lucide-react";
+import { IconButton } from "@/components/ui";
 import { formatDateHeadingRu, formatTimeRange } from "@/lib/date";
 import { GAME_STATUS_LABEL_RU, type GameDetail } from "@/types/domain";
 import { cn } from "@/lib/utils";
@@ -15,14 +16,9 @@ export function GameHeader({ game, onBack, menu }: GameHeaderProps) {
   return (
     <div className="flex flex-col gap-3">
       <div className="flex items-center justify-between">
-        <button
-          type="button"
-          onClick={onBack}
-          aria-label="Назад"
-          className="flex size-11 items-center justify-center rounded-full bg-surface-secondary text-foreground transition-colors hover:bg-border"
-        >
-          <ChevronLeft className="size-5" />
-        </button>
+        <IconButton label="Назад" onClick={onBack}>
+          <ChevronLeft />
+        </IconButton>
         {menu}
       </div>
       <div>
