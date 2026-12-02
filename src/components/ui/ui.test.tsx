@@ -203,3 +203,36 @@ describe("DateField", () => {
     expect(onChange).toHaveBeenCalledWith("2026-11-15");
   });
 });
+
+describe("picker sheets — review fixes", () => {
+  it("TimeField returns focus to the field after closing", async () => {
+    render(<TimeField label="Окончание" value="22:00" onChange={() => {}} />);
+    const field = screen.getByRole("button", { name: /Окончание/ });
+    field.focus();
+    fireEvent.click(field);
+    fireEvent.click(await screen.findByRole("button", { name: "Готово" }));
+    await new Promise((r) => setTimeout(r, 50));
+    expect(document.activeElement).toBe(field);
+  });
+
+  it("DateField returns focus to the field after picking", async () => {
+    render(<DateField label="Дата" value="2026-12-04" onChange={() => {}} required />);
+    const field = screen.getByRole("button", { name: /Дата/ });
+    field.focus();
+    fireEvent.click(field);
+    fireEvent.click(await screen.findByRole("button", { name: "15 декабря 2026" }));
+    await new Promise((r) => setTimeout(r, 50));
+    expect(document.activeElement).toBe(field);
+  });
+
+  it("Done right after scrolling the wheel saves the centred row", async () => {
+    const onChange = vi.fn();
+    render(<TimeField label="Начало" value="20:00" onChange={onChange} required />);
+    fireEvent.click(screen.getByRole("button", { name: /Начало/ }));
+    const hours = await screen.findByRole("listbox", { name: "Часы" });
+    hours.scrollTop = 44 * 21;
+    fireEvent.scroll(hours);
+    fireEvent.click(screen.getByRole("button", { name: "Готово" }));
+    expect(onChange).toHaveBeenCalledWith("21:00");
+  });
+});

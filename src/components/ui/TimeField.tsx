@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type KeyboardEvent } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent, type MutableRefObject } from "react";
 import { Clock } from "lucide-react";
 import { Sheet, SheetContent, SheetTitle } from "./sheet";
 import { Pill } from "./Pill";
@@ -25,6 +25,11 @@ export function TimeField({ label, value, onChange, required, placeholder = "—
   const [open, setOpen] = useState(false);
   const [hh, setHh] = useState("20");
   const [mm, setMm] = useState("00");
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  // Each wheel registers a flush that returns its centred row immediately,
+  // so «Готово» right after a flick saves what the user sees.
+  const hourFlush = useRef<() => string>(() => hh);
+  const minuteFlush = useRef<() => string>(() => mm);
 
   function openPicker() {
     const v = current || "20:00";
@@ -45,6 +50,7 @@ export function TimeField({ label, value, onChange, required, placeholder = "—
         {required && <span className="ml-0.5 text-danger">*</span>}
       </span>
       <button
+        ref={triggerRef}
         type="button"
         onClick={openPicker}
         aria-label={`${label}: ${current || "не задано"}`}
@@ -55,7 +61,16 @@ export function TimeField({ label, value, onChange, required, placeholder = "—
       </button>
 
       <Sheet open={open} onOpenChange={setOpen}>
-        <SheetContent side="auto" aria-describedby={undefined} className="md:w-[380px]">
+        <SheetContent
+          side="auto"
+          aria-describedby={undefined}
+          className="md:w-[380px]"
+          onCloseAutoFocus={(e) => {
+            // No SheetTrigger here (controlled open), so return focus by hand.
+            e.preventDefault();
+            triggerRef.current?.focus();
+          }}
+        >
           <div className="flex min-h-0 flex-1 flex-col overflow-y-auto px-5 pb-5 pt-5">
             <SheetTitle className="pr-12 text-lg font-bold">{label}</SheetTitle>
             <div className="mt-4 flex flex-wrap gap-2">
@@ -66,8 +81,15 @@ export function TimeField({ label, value, onChange, required, placeholder = "—
               ))}
             </div>
             <div className="mt-5 grid grid-cols-2 gap-3">
-              <Wheel label="Часы" unit="ч" options={hourOptions()} value={hh} onChange={setHh} />
-              <Wheel label="Минуты" unit="мин" options={minuteOptions(`${hh}:${mm}`)} value={mm} onChange={setMm} />
+              <Wheel label="Часы" unit="ч" options={hourOptions()} value={hh} onChange={setHh} flushRef={hourFlush} />
+              <Wheel
+                label="Минуты"
+                unit="мин"
+                options={minuteOptions(`${hh}:${mm}`)}
+                value={mm}
+                onChange={setMm}
+                flushRef={minuteFlush}
+              />
             </div>
             <div className="mt-5 flex gap-2">
               {!required && (
@@ -75,7 +97,7 @@ export function TimeField({ label, value, onChange, required, placeholder = "—
                   Очистить
                 </Button>
               )}
-              <Button size="lg" className="flex-1" onClick={() => commit(`${hh}:${mm}`)}>
+              <Button size="lg" className="flex-1" onClick={() => commit(`${hourFlush.current()}:${minuteFlush.current()}`)}>
                 Готово
               </Button>
             </div>
@@ -94,31 +116,50 @@ function Wheel({
   options,
   value,
   onChange,
+  flushRef,
 }: {
   label: string;
   unit: string;
   options: string[];
   value: string;
   onChange: (v: string) => void;
+  flushRef: MutableRefObject<() => string>;
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const settle = useRef<number | undefined>(undefined);
+  const scrolling = useRef(false);
+
+  function centred(): string {
+    const el = ref.current;
+    if (!el) return value;
+    return options[Math.min(options.length - 1, Math.max(0, Math.round(el.scrollTop / ROW)))];
+  }
+
+  // A scroll still settling means the centred row is the user's choice.
+  flushRef.current = () => {
+    if (!scrolling.current) return value;
+    window.clearTimeout(settle.current);
+    scrolling.current = false;
+    return centred();
+  };
 
   // Scrolling the wheel selects the row that settles in the middle.
   function onScroll() {
+    scrolling.current = true;
     window.clearTimeout(settle.current);
     settle.current = window.setTimeout(() => {
-      const el = ref.current;
-      if (!el) return;
-      const i = Math.min(options.length - 1, Math.max(0, Math.round(el.scrollTop / ROW)));
-      if (options[i] !== value) onChange(options[i]);
+      scrolling.current = false;
+      const v = centred();
+      if (v !== value) onChange(v);
     }, 140);
   }
 
   // Keep the selected row centred (on open and after keyboard moves).
   useEffect(() => {
     const el = ref.current?.querySelector<HTMLElement>(`[data-value="${value}"]`);
-    el?.scrollIntoView?.({ block: "center", behavior: "smooth" });
+    // Instant (not smooth): no motion to disable, and no in-flight scroll
+    // position for «Готово» to misread.
+    el?.scrollIntoView?.({ block: "center" });
   }, [value]);
 
   function onKey(e: KeyboardEvent) {

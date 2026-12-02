@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { CalendarDays, ChevronLeft, ChevronRight } from "lucide-react";
 import { Sheet, SheetContent, SheetTitle } from "./sheet";
 import { Pill } from "./Pill";
@@ -29,6 +29,7 @@ export function DateField({ label, value, onChange, required, placeholder = "В�
   const today = todayISO();
   const [open, setOpen] = useState(false);
   const [view, setView] = useState({ year: 0, month0: 0 });
+  const triggerRef = useRef<HTMLButtonElement>(null);
 
   function openPicker() {
     const d = fromIso(value) ?? fromIso(today)!;
@@ -50,6 +51,7 @@ export function DateField({ label, value, onChange, required, placeholder = "В�
         {required && <span className="ml-0.5 text-danger">*</span>}
       </span>
       <button
+        ref={triggerRef}
         type="button"
         onClick={openPicker}
         aria-label={`${label}: ${shown || "не задано"}`}
@@ -60,7 +62,16 @@ export function DateField({ label, value, onChange, required, placeholder = "В�
       </button>
 
       <Sheet open={open} onOpenChange={setOpen}>
-        <SheetContent side="auto" aria-describedby={undefined} className="md:w-[400px]">
+        <SheetContent
+          side="auto"
+          aria-describedby={undefined}
+          className="md:w-[400px]"
+          onCloseAutoFocus={(e) => {
+            // No SheetTrigger here (controlled open), so return focus by hand.
+            e.preventDefault();
+            triggerRef.current?.focus();
+          }}
+        >
           <div className="flex min-h-0 flex-1 flex-col overflow-y-auto pb-5 pt-5">
             <SheetTitle className="px-5 pr-16 text-lg font-bold">{label}</SheetTitle>
 
