@@ -475,7 +475,7 @@ function MoveMenu({
             ref={menuRef}
             role="menu"
             style={{ position: "fixed", top: pos.top, left: pos.left }}
-            className="z-50 min-w-48 overflow-hidden rounded-2xl border border-border bg-popover p-1 text-popover-foreground shadow-lg animate-popover"
+            className="z-50 min-w-48 overflow-hidden rounded-2xl border border-border bg-popover p-1 text-popover-foreground shadow-lg anim-pop-in"
           >
             <div className="px-2.5 py-1.5 text-xs font-medium text-muted">
               Переместить в

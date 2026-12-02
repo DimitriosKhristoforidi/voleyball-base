@@ -168,83 +168,88 @@
   }
 }
 
-/* Radix open/close animations (no plugin dependency). */
-@keyframes overlay-show {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
-}
-@keyframes content-show {
-  from {
-    opacity: 0;
-    transform: translate(-50%, -50%) scale(0.96);
-  }
-  to {
-    opacity: 1;
-    transform: translate(-50%, -50%) scale(1);
-  }
-}
-@keyframes sheet-in-left {
-  from {
-    transform: translateX(-100%);
-  }
-  to {
-    transform: translateX(0);
-  }
-}
-@keyframes sheet-in-right {
-  from {
-    transform: translateX(100%);
-  }
-  to {
-    transform: translateX(0);
-  }
-}
-@keyframes sheet-in-bottom {
-  from {
-    transform: translateY(100%);
-  }
-  to {
-    transform: translateY(0);
-  }
-}
-@keyframes popover-show {
-  from {
-    opacity: 0;
-    transform: translateY(-4px) scale(0.98);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
+/*
+ * Radix open/close animations. Enter on [data-state=open], exit on
+ * [data-state=closed] (Radix keeps the node mounted until the exit animation
+ * ends). Only opacity / scale / translate are animated — never `transform`,
+ * because Tailwind v4 centres dialogs with the separate `translate` property
+ * and a `transform: translate()` keyframe would add a second offset.
+ */
+:root {
+  --ease-out-soft: cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-.animate-overlay {
-  animation: overlay-show 160ms ease-out;
+@keyframes fade-in {
+  from { opacity: 0; }
 }
-.animate-dialog {
-  animation: content-show 170ms cubic-bezier(0.16, 1, 0.3, 1);
+@keyframes fade-out {
+  to { opacity: 0; }
 }
-.animate-sheet-left {
-  animation: sheet-in-left 220ms cubic-bezier(0.16, 1, 0.3, 1);
+@keyframes zoom-in {
+  from { opacity: 0; scale: 0.96; }
 }
-.animate-sheet-right {
-  animation: sheet-in-right 240ms cubic-bezier(0.16, 1, 0.3, 1);
+@keyframes zoom-out {
+  to { opacity: 0; scale: 0.96; }
 }
-.animate-sheet-bottom {
-  animation: sheet-in-bottom 260ms cubic-bezier(0.16, 1, 0.3, 1);
+@keyframes slide-in-bottom {
+  from { translate: 0 100%; }
 }
+@keyframes slide-out-bottom {
+  to { translate: 0 100%; }
+}
+@keyframes slide-in-right {
+  from { translate: 100% 0; }
+}
+@keyframes slide-out-right {
+  to { translate: 100% 0; }
+}
+@keyframes slide-in-left {
+  from { translate: -100% 0; }
+}
+@keyframes slide-out-left {
+  to { translate: -100% 0; }
+}
+@keyframes pop-in {
+  from { opacity: 0; scale: 0.97; translate: 0 -4px; }
+}
+@keyframes pop-out {
+  to { opacity: 0; scale: 0.97; }
+}
+
+.anim-overlay[data-state="open"] { animation: fade-in 200ms ease-out; }
+.anim-overlay[data-state="closed"] { animation: fade-out 160ms ease-in forwards; }
+
+.anim-dialog[data-state="open"] { animation: zoom-in 200ms var(--ease-out-soft); }
+.anim-dialog[data-state="closed"] { animation: zoom-out 140ms ease-in forwards; }
+
+.anim-sheet-bottom[data-state="open"] { animation: slide-in-bottom 280ms var(--ease-out-soft); }
+.anim-sheet-bottom[data-state="closed"] { animation: slide-out-bottom 200ms ease-in forwards; }
+
+.anim-sheet-right[data-state="open"] { animation: slide-in-right 260ms var(--ease-out-soft); }
+.anim-sheet-right[data-state="closed"] { animation: slide-out-right 180ms ease-in forwards; }
+
+.anim-sheet-left[data-state="open"] { animation: slide-in-left 260ms var(--ease-out-soft); }
+.anim-sheet-left[data-state="closed"] { animation: slide-out-left 180ms ease-in forwards; }
+
+.anim-popover[data-state="open"] { animation: pop-in 160ms var(--ease-out-soft); }
+.anim-popover[data-state="closed"] { animation: pop-out 110ms ease-in forwards; }
+
+/* For hand-rolled popovers without Radix data-state. */
+.anim-pop-in { animation: pop-in 160ms var(--ease-out-soft); }
+
+/* Phone = bottom sheet, desktop = centred dialog / right panel. */
 @media (min-width: 48rem) {
-  .md\:animate-dialog {
-    animation: content-show 170ms cubic-bezier(0.16, 1, 0.3, 1);
-  }
-  .md\:animate-sheet-right {
-    animation: sheet-in-right 240ms cubic-bezier(0.16, 1, 0.3, 1);
-  }
+  .md\:anim-dialog[data-state="open"] { animation: zoom-in 200ms var(--ease-out-soft); }
+  .md\:anim-dialog[data-state="closed"] { animation: zoom-out 140ms ease-in forwards; }
+  .md\:anim-sheet-right[data-state="open"] { animation: slide-in-right 260ms var(--ease-out-soft); }
+  .md\:anim-sheet-right[data-state="closed"] { animation: slide-out-right 180ms ease-in forwards; }
 }
-.animate-popover {
-  animation: popover-show 130ms ease-out;
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation: none !important;
+    transition: none !important;
+  }
 }

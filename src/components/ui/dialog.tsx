@@ -19,7 +19,7 @@ export const DialogOverlay = forwardRef<
   <DialogPrimitive.Overlay
     ref={ref}
     className={cn(
-      "fixed inset-0 z-50 bg-black/50 backdrop-blur-sm animate-overlay",
+      "fixed inset-0 z-50 bg-black/50 backdrop-blur-sm anim-overlay",
       className,
     )}
     {...props}
@@ -42,8 +42,8 @@ export const DialogContent = forwardRef<
       ref={ref}
       className={cn(
         // Phones: bottom sheet. md+: centered dialog.
-        "fixed inset-x-0 bottom-0 z-50 flex max-h-[92dvh] w-full flex-col overflow-hidden rounded-t-3xl bg-card pb-[env(safe-area-inset-bottom)] text-card-foreground shadow-2xl outline-none animate-sheet-bottom",
-        "md:inset-x-auto md:bottom-auto md:left-1/2 md:top-1/2 md:max-h-[90vh] md:w-[calc(100%-2rem)] md:max-w-lg md:-translate-x-1/2 md:-translate-y-1/2 md:rounded-3xl md:border md:border-border md:pb-0 md:animate-dialog",
+        "fixed inset-x-0 bottom-0 z-50 flex max-h-[92dvh] w-full flex-col overflow-hidden rounded-t-3xl bg-card pb-[env(safe-area-inset-bottom)] text-card-foreground shadow-2xl outline-none anim-sheet-bottom",
+        "md:inset-x-auto md:bottom-auto md:left-1/2 md:top-1/2 md:max-h-[90vh] md:w-[calc(100%-2rem)] md:max-w-lg md:-translate-x-1/2 md:-translate-y-1/2 md:rounded-3xl md:border md:border-border md:pb-0 md:anim-dialog",
         className,
       )}
       {...props}
