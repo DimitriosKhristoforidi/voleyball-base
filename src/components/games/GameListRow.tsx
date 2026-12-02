@@ -1,4 +1,4 @@
-import { ListRow } from "@/components/common/ListRow";
+import { ListRow } from "@/components/ui";
 import { calculateParticipantPayments } from "@/lib/payments";
 import { formatDateHeadingRu, formatTimeRange } from "@/lib/date";
 import { formatMoney, rosterCounts } from "@/lib/roster";

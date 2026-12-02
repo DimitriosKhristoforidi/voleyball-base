@@ -1,0 +1,143 @@
+// @vitest-environment jsdom
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import {
+  Avatar,
+  Banner,
+  Pill,
+  PillGroup,
+  ProgressBar,
+  Rating,
+  Segmented,
+  TapToggle,
+} from "./index";
+
+afterEach(cleanup);
+
+describe("TapToggle", () => {
+  it("reflects pressed state and calls onToggle once per click", () => {
+    const onToggle = vi.fn();
+    render(
+      <TapToggle label="Пришёл" pressed={false} tone="accent" onToggle={onToggle}>
+        ✓
+      </TapToggle>,
+    );
+    const btn = screen.getByRole("button", { name: "Пришёл" });
+    expect(btn.getAttribute("aria-pressed")).toBe("false");
+    fireEvent.click(btn);
+    expect(onToggle).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not fire when disabled", () => {
+    const onToggle = vi.fn();
+    render(
+      <TapToggle label="Оплатил" pressed tone="money" onToggle={onToggle} disabled>
+        ₸
+      </TapToggle>,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Оплатил" }));
+    expect(onToggle).not.toHaveBeenCalled();
+  });
+});
+
+describe("Pill", () => {
+  it("filter pill exposes aria-pressed", () => {
+    render(
+      <Pill variant="filter" active>
+        Все
+      </Pill>,
+    );
+    expect(screen.getByRole("button", { name: "Все" }).getAttribute("aria-pressed")).toBe("true");
+  });
+});
+
+describe("PillGroup", () => {
+  const options = [
+    { value: "cash", label: "Наличные" },
+    { value: "bank_transfer", label: "Перевод" },
+  ] as const;
+
+  it("selects an option", () => {
+    const onChange = vi.fn();
+    render(<PillGroup label="Способ" value="cash" options={[...options]} onChange={onChange} />);
+    fireEvent.click(screen.getByRole("radio", { name: "Перевод" }));
+    expect(onChange).toHaveBeenCalledWith("bank_transfer");
+  });
+
+  it("clears the selection only when allowEmpty", () => {
+    const onChange = vi.fn();
+    const { rerender } = render(
+      <PillGroup label="Способ" value="cash" options={[...options]} onChange={onChange} allowEmpty />,
+    );
+    fireEvent.click(screen.getByRole("radio", { name: "Наличные" }));
+    expect(onChange).toHaveBeenCalledWith(null);
+    onChange.mockClear();
+    rerender(<PillGroup label="Способ" value="cash" options={[...options]} onChange={onChange} />);
+    fireEvent.click(screen.getByRole("radio", { name: "Наличные" }));
+    expect(onChange).not.toHaveBeenCalled();
+  });
+});
+
+describe("Segmented", () => {
+  it("marks the active tab and switches", () => {
+    const onChange = vi.fn();
+    render(
+      <Segmented
+        label="Раздел"
+        value="players"
+        options={[
+          { value: "players", label: "Игроки" },
+          { value: "teams", label: "Команды" },
+        ]}
+        onChange={onChange}
+      />,
+    );
+    expect(screen.getByRole("tab", { name: "Игроки" }).getAttribute("aria-selected")).toBe("true");
+    fireEvent.click(screen.getByRole("tab", { name: "Команды" }));
+    expect(onChange).toHaveBeenCalledWith("teams");
+  });
+});
+
+describe("Avatar", () => {
+  it("shows initials", () => {
+    render(<Avatar name="Алексей Ким" />);
+    expect(screen.getByText("АК")).toBeTruthy();
+  });
+});
+
+describe("Banner", () => {
+  it("uses role=alert for danger", () => {
+    render(<Banner tone="danger">Ошибка</Banner>);
+    expect(screen.getByRole("alert").textContent).toBe("Ошибка");
+  });
+});
+
+describe("ProgressBar", () => {
+  it("reports percentage", () => {
+    render(<ProgressBar value={30} max={120} label="Собрано" />);
+    expect(screen.getByRole("progressbar").getAttribute("aria-valuenow")).toBe("25");
+  });
+});
+
+describe("Rating", () => {
+  it("renders max buttons and reports the clicked value", () => {
+    const onChange = vi.fn();
+    render(<Rating label="Сила" value={3} onChange={onChange} />);
+    const buttons = screen.getAllByRole("button");
+    expect(buttons).toHaveLength(5);
+    fireEvent.click(buttons[3]);
+    expect(onChange).toHaveBeenCalledWith(4);
+  });
+
+  it("clicking the current value clears it", () => {
+    const onChange = vi.fn();
+    render(<Rating label="Сила" value={3} onChange={onChange} />);
+    fireEvent.click(screen.getAllByRole("button")[2]);
+    expect(onChange).toHaveBeenCalledWith(null);
+  });
+
+  it("allowZero adds a 0 button", () => {
+    render(<Rating label="Сила" value={0} onChange={() => {}} allowZero />);
+    expect(screen.getAllByRole("button")).toHaveLength(6);
+  });
+});

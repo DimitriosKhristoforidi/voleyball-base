@@ -9,7 +9,7 @@ import {
   type ReactNode,
 } from "react";
 import { createPortal } from "react-dom";
-import { ConfirmDialog } from "@/components/common/ConfirmDialog";
+import { ConfirmDialog } from "@/components/ui";
 import { gameParticipantsService, teamsService } from "@/services/gamesService";
 import { computeAutoSplit } from "@/lib/teams";
 import { cn } from "@/lib/utils";

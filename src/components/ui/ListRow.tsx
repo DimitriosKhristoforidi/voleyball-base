@@ -47,20 +47,6 @@ export function ListRow({ to, onClick, leading, title, subtitle, trailing, muted
   return <div className={cls}>{body}</div>;
 }
 
-/** Round initials avatar used in lists. */
-export function Avatar({ text, className }: { text: string; className?: string }) {
-  return (
-    <span
-      className={cn(
-        "flex size-10 shrink-0 items-center justify-center rounded-full bg-surface-secondary text-sm font-semibold text-foreground/80",
-        className,
-      )}
-    >
-      {text}
-    </span>
-  );
-}
-
 /** Small section heading for list screens. */
 export function SectionTitle({ children, action }: { children: ReactNode; action?: ReactNode }) {
   return (

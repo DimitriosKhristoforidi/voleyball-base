@@ -2,7 +2,7 @@ import { Navigate, Route, Routes } from "react-router-dom";
 
 import { useAuth } from "@/lib/auth";
 import { AppLayout } from "@/components/layout/AppLayout";
-import { LoadingStateScreen } from "@/components/common/LoadingState";
+import { LoadingStateScreen } from "@/components/ui";
 import { lazy } from "react";
 
 const DashboardPage = lazy(() => import("@/pages/DashboardPage"));

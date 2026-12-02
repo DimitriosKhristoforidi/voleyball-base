@@ -1,13 +1,12 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Plus, Search, Star } from "lucide-react";
-import { LoadingState } from "@/components/common/LoadingState";
-import { EmptyState } from "@/components/common/EmptyState";
-import { Avatar, ListRow, SectionTitle } from "@/components/common/ListRow";
-import { RoundButton, ScreenHeader } from "@/components/common/ScreenHeader";
+import { LoadingState } from "@/components/ui";
+import { EmptyState } from "@/components/ui";
+import { Avatar, ListRow, SectionTitle } from "@/components/ui";
+import { IconButton, ScreenHeader } from "@/components/ui";
 import { PageContainer } from "@/components/layout/PageContainer";
 import { PlayerFormModal } from "@/components/players/PlayerFormModal";
 import { playersService } from "@/services/playersService";
-import { initials } from "@/lib/roster";
 import { positionsText } from "@/lib/players";
 import {
   playerSkillAverage,
@@ -65,9 +64,9 @@ export default function PlayersPage() {
         title="Игроки"
         subtitle={`${players.filter((p) => p.is_active).length} активных`}
         actions={
-          <RoundButton label="Добавить игрока" primary onClick={() => setFormOpen(true)}>
+          <IconButton label="Добавить игрока" variant="primary" onClick={() => setFormOpen(true)}>
             <Plus className="size-5" />
-          </RoundButton>
+          </IconButton>
         }
       />
 
@@ -123,7 +122,7 @@ function PlayerRow({ player }: { player: Player }) {
     <ListRow
       to={`/players/${player.id}`}
       muted={!player.is_active}
-      leading={<Avatar text={initials(player.full_name)} />}
+      leading={<Avatar name={player.full_name} />}
       title={player.full_name}
       subtitle={positionsText(player.positions) || "позиция не указана"}
       trailing={

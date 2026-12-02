@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useState } from "react";
 import { ChevronDown, Plus } from "lucide-react";
-import { LoadingState } from "@/components/common/LoadingState";
-import { EmptyState } from "@/components/common/EmptyState";
-import { SectionTitle } from "@/components/common/ListRow";
-import { RoundButton, ScreenHeader } from "@/components/common/ScreenHeader";
+import { LoadingState } from "@/components/ui";
+import { EmptyState } from "@/components/ui";
+import { SectionTitle } from "@/components/ui";
+import { IconButton, ScreenHeader } from "@/components/ui";
 import { PageContainer } from "@/components/layout/PageContainer";
 import { GameFormModal } from "@/components/games/GameFormModal";
 import { GameListRow } from "@/components/games/GameListRow";
@@ -63,9 +63,9 @@ export default function GamesPage() {
       <ScreenHeader
         title="Игры"
         actions={
-          <RoundButton label="Новая игра" primary onClick={() => setFormOpen(true)}>
+          <IconButton label="Новая игра" variant="primary" onClick={() => setFormOpen(true)}>
             <Plus className="size-5" />
-          </RoundButton>
+          </IconButton>
         }
       />
 

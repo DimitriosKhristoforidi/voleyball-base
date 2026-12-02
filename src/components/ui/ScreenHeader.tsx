@@ -18,32 +18,3 @@ export function ScreenHeader({ title, subtitle, actions }: ScreenHeaderProps) {
     </div>
   );
 }
-
-/** 44px round icon button used in screen headers. */
-export function RoundButton({
-  label,
-  onClick,
-  children,
-  primary,
-}: {
-  label: string;
-  onClick?: () => void;
-  children: ReactNode;
-  primary?: boolean;
-}) {
-  return (
-    <button
-      type="button"
-      aria-label={label}
-      title={label}
-      onClick={onClick}
-      className={
-        primary
-          ? "flex size-11 items-center justify-center rounded-full bg-accent text-accent-foreground"
-          : "flex size-11 items-center justify-center rounded-full bg-surface-secondary text-foreground transition-colors hover:bg-border"
-      }
-    >
-      {children}
-    </button>
-  );
-}

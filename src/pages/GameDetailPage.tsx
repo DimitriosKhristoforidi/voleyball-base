@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { Button } from "@/components/ui/button";
-import { LoadingState } from "@/components/common/LoadingState";
-import { EmptyState } from "@/components/common/EmptyState";
-import { ConfirmDialog } from "@/components/common/ConfirmDialog";
+import { LoadingState } from "@/components/ui";
+import { EmptyState } from "@/components/ui";
+import { ConfirmDialog } from "@/components/ui";
 import { PageContainer } from "@/components/layout/PageContainer";
 import { AddParticipantsModal } from "@/components/games/AddParticipantsModal";
 import { GameFormModal } from "@/components/games/GameFormModal";

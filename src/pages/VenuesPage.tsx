@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useState } from "react";
 import { MapPin, Plus } from "lucide-react";
-import { LoadingState } from "@/components/common/LoadingState";
-import { EmptyState } from "@/components/common/EmptyState";
-import { ConfirmDialog } from "@/components/common/ConfirmDialog";
-import { ListRow } from "@/components/common/ListRow";
-import { RoundButton, ScreenHeader } from "@/components/common/ScreenHeader";
+import { LoadingState } from "@/components/ui";
+import { EmptyState } from "@/components/ui";
+import { ConfirmDialog } from "@/components/ui";
+import { ListRow } from "@/components/ui";
+import { IconButton, ScreenHeader } from "@/components/ui";
 import { PageContainer } from "@/components/layout/PageContainer";
 import { VenueFormModal } from "@/components/venues/VenueFormModal";
 import { venuesService } from "@/services/venuesService";
@@ -63,9 +63,9 @@ export default function VenuesPage() {
       <ScreenHeader
         title="Площадки"
         actions={
-          <RoundButton label="Новая площадка" primary onClick={() => openForm(null)}>
+          <IconButton label="Новая площадка" variant="primary" onClick={() => openForm(null)}>
             <Plus className="size-5" />
-          </RoundButton>
+          </IconButton>
         }
       />
 

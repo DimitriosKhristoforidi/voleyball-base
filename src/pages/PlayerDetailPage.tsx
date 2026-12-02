@@ -2,18 +2,17 @@ import { useCallback, useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { ChevronLeft, ExternalLink, Pencil, Star } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { LoadingState } from "@/components/common/LoadingState";
-import { EmptyState } from "@/components/common/EmptyState";
-import { ConfirmDialog } from "@/components/common/ConfirmDialog";
-import { Avatar, SectionTitle } from "@/components/common/ListRow";
-import { RoundButton } from "@/components/common/ScreenHeader";
+import { LoadingState } from "@/components/ui";
+import { EmptyState } from "@/components/ui";
+import { ConfirmDialog } from "@/components/ui";
+import { Avatar, SectionTitle } from "@/components/ui";
+import { IconButton } from "@/components/ui";
 import { PageContainer } from "@/components/layout/PageContainer";
 import { PositionChips } from "@/components/players/PositionChips";
 import { SkillRadar } from "@/components/players/SkillRadar";
 import { PlayerFormModal } from "@/components/players/PlayerFormModal";
 import { playersService } from "@/services/playersService";
 import { telegramHref } from "@/lib/players";
-import { initials } from "@/lib/roster";
 import { cn } from "@/lib/utils";
 import {
   PLAYER_SKILL_FIELDS,
@@ -87,16 +86,16 @@ export default function PlayerDetailPage() {
   return (
     <PageContainer narrow>
       <div className="flex items-center justify-between">
-        <RoundButton label="Назад" onClick={() => navigate("/players")}>
+        <IconButton label="Назад" onClick={() => navigate("/players")}>
           <ChevronLeft className="size-5" />
-        </RoundButton>
-        <RoundButton label="Редактировать" onClick={() => setEditOpen(true)}>
+        </IconButton>
+        <IconButton label="Редактировать" onClick={() => setEditOpen(true)}>
           <Pencil className="size-[18px]" />
-        </RoundButton>
+        </IconButton>
       </div>
 
       <div className="mt-4 flex items-center gap-4">
-        <Avatar text={initials(player.full_name)} className="size-16 text-xl" />
+        <Avatar name={player.full_name} size="lg" />
         <div className="min-w-0">
           <h1 className="text-[26px] font-bold leading-tight tracking-tight">
             {player.full_name}

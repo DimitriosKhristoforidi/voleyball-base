@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { ChevronRight, Ellipsis, LogOut, Moon, Sun } from "lucide-react";
-import { LoadingState } from "@/components/common/LoadingState";
-import { EmptyState } from "@/components/common/EmptyState";
-import { Avatar, ListRow, SectionTitle } from "@/components/common/ListRow";
-import { ScreenHeader } from "@/components/common/ScreenHeader";
+import { LoadingState } from "@/components/ui";
+import { EmptyState } from "@/components/ui";
+import { Avatar, ListRow, SectionTitle } from "@/components/ui";
+import { ScreenHeader } from "@/components/ui";
 import { PageContainer } from "@/components/layout/PageContainer";
 import {
   DropdownMenu,
@@ -15,7 +15,7 @@ import {
 import { gameParticipantsService, gamesService } from "@/services/gamesService";
 import { calculateParticipantPayments, type CostBreakdown } from "@/lib/payments";
 import { formatDateHeadingRu, formatTimeRange } from "@/lib/date";
-import { formatMoney, initials, rosterCounts } from "@/lib/roster";
+import { formatMoney, rosterCounts } from "@/lib/roster";
 import { useAuth } from "@/lib/auth";
 import { useTheme } from "@/lib/theme";
 import type { GameDetail, GameWithVenue, ParticipantWithPlayer } from "@/types/domain";
@@ -97,7 +97,7 @@ export default function DashboardPage() {
               <ListRow
                 key={p.id}
                 to={`/games/${p.game_id}`}
-                leading={<Avatar text={initials(p.player.full_name)} />}
+                leading={<Avatar name={p.player.full_name} />}
                 title={p.player.full_name}
                 subtitle={`${formatDateHeadingRu(g!.game_date)} · ${g!.venue?.name ?? "игра"}`}
                 trailing={<ChevronRight className="size-5 text-muted" />}
