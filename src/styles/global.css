@@ -10,88 +10,82 @@
  * so both shadcn primitives and legacy className usages resolve.
  */
 :root {
-  --radius: 0.7rem;
-
-  --background: oklch(0.995 0.002 260);
-  --foreground: oklch(0.21 0.024 264);
-
-  --surface: oklch(1 0 0);
-  --surface-foreground: oklch(0.21 0.024 264);
-  --surface-secondary: oklch(0.967 0.006 264);
-
-  --muted: oklch(0.55 0.02 264);
-
-  --border: oklch(0.918 0.008 264);
-  --input: oklch(0.9 0.01 264);
-  --ring: oklch(0.55 0.2 277);
-
-  /* Brand / accent */
-  --accent: oklch(0.55 0.2 277);
-  --accent-foreground: oklch(0.99 0.01 277);
-  --accent-soft: oklch(0.95 0.035 277);
-  --accent-soft-foreground: oklch(0.44 0.17 277);
-
+  --radius: 1rem;
+  --background: #ffffff;
+  --foreground: #171717;
+  --surface: #ffffff;
+  --surface-foreground: #171717;
+  --surface-secondary: #f5f5f5;
+  --muted: #737373;
+  --border: #ebebeb;
+  --input: #e5e5e5;
+  --ring: #171717;
+  --accent: #171717;
+  --accent-foreground: #ffffff;
+  --accent-soft: #f5f5f5;
+  --accent-soft-foreground: #171717;
+  --secondary: #f5f5f5;
+  --secondary-foreground: #171717;
+  --destructive: #dc2626;
+  --destructive-foreground: #ffffff;
+  --danger-soft: #fef2f2;
+  --danger-soft-foreground: #b91c1c;
+  --warning: #ea580c;
+  --warning-soft: #fff4ed;
+  --warning-soft-foreground: #c2410c;
+  --success: #16a34a;
+  --success-soft: #f0fdf4;
+  --success-soft-foreground: #15803d;
+  --money: #ea580c;
+  --money-foreground: #ffffff;
+  --money-soft: #fff4ed;
+  --money-soft-foreground: #c2410c;
+  --money-track: #fed7aa;
   --primary: var(--accent);
   --primary-foreground: var(--accent-foreground);
-  --secondary: oklch(0.967 0.006 264);
-  --secondary-foreground: oklch(0.28 0.02 264);
-
-  --destructive: oklch(0.585 0.22 25);
-  --destructive-foreground: oklch(0.99 0.01 25);
   --danger: var(--destructive);
   --danger-foreground: var(--destructive-foreground);
-  --danger-soft: oklch(0.955 0.035 25);
-  --danger-soft-foreground: oklch(0.5 0.19 25);
-
-  --warning: oklch(0.68 0.16 62);
-  --warning-soft: oklch(0.96 0.05 75);
-  --warning-soft-foreground: oklch(0.48 0.12 62);
-
-  --success: oklch(0.62 0.15 155);
-  --success-soft: oklch(0.95 0.05 155);
-  --success-soft-foreground: oklch(0.42 0.12 155);
-
   --card: var(--surface);
-  --card-foreground: var(--foreground);
+  --card-foreground: var(--surface-foreground);
   --popover: var(--surface);
-  --popover-foreground: var(--foreground);
+  --popover-foreground: var(--surface-foreground);
 }
 
 .dark {
-  --background: oklch(0.17 0.012 264);
-  --foreground: oklch(0.965 0.005 264);
-
-  --surface: oklch(0.216 0.014 264);
-  --surface-foreground: oklch(0.965 0.005 264);
-  --surface-secondary: oklch(0.27 0.016 264);
-
-  --muted: oklch(0.7 0.02 264);
-
-  --border: oklch(0.32 0.016 264);
-  --input: oklch(0.36 0.016 264);
-  --ring: oklch(0.68 0.17 277);
-
-  --accent: oklch(0.7 0.16 277);
-  --accent-foreground: oklch(0.16 0.02 277);
-  --accent-soft: oklch(0.33 0.07 277);
-  --accent-soft-foreground: oklch(0.88 0.07 277);
-
-  --secondary: oklch(0.28 0.016 264);
-  --secondary-foreground: oklch(0.95 0.006 264);
-
-  --destructive: oklch(0.65 0.2 25);
-  --destructive-foreground: oklch(0.99 0.01 25);
-  --danger-soft: oklch(0.33 0.09 25);
-  --danger-soft-foreground: oklch(0.87 0.09 25);
-
-  --warning: oklch(0.8 0.14 75);
-  --warning-soft: oklch(0.34 0.08 75);
-  --warning-soft-foreground: oklch(0.88 0.09 75);
-
-  --success: oklch(0.72 0.14 155);
-  --success-soft: oklch(0.32 0.07 155);
-  --success-soft-foreground: oklch(0.86 0.09 155);
-
+  --background: #0a0a0a;
+  --foreground: #fafafa;
+  --surface: #141414;
+  --surface-foreground: #fafafa;
+  --surface-secondary: #1f1f1f;
+  --muted: #a3a3a3;
+  --border: #262626;
+  --input: #2e2e2e;
+  --ring: #fafafa;
+  --accent: #fafafa;
+  --accent-foreground: #0a0a0a;
+  --accent-soft: #1f1f1f;
+  --accent-soft-foreground: #fafafa;
+  --secondary: #1f1f1f;
+  --secondary-foreground: #fafafa;
+  --destructive: #ef4444;
+  --destructive-foreground: #ffffff;
+  --danger-soft: #2a1212;
+  --danger-soft-foreground: #fca5a5;
+  --warning: #fb923c;
+  --warning-soft: #2a1709;
+  --warning-soft-foreground: #fdba74;
+  --success: #22c55e;
+  --success-soft: #0f2417;
+  --success-soft-foreground: #86efac;
+  --money: #fb923c;
+  --money-foreground: #0a0a0a;
+  --money-soft: #2a1709;
+  --money-soft-foreground: #fdba74;
+  --money-track: #4a2a12;
+  --primary: var(--accent);
+  --primary-foreground: var(--accent-foreground);
+  --danger: var(--destructive);
+  --danger-foreground: var(--destructive-foreground);
   --card: var(--surface);
   --card-foreground: var(--surface-foreground);
   --popover: var(--surface);
@@ -142,6 +136,13 @@
   --color-success: var(--success);
   --color-success-soft: var(--success-soft);
   --color-success-soft-foreground: var(--success-soft-foreground);
+
+  --color-money: var(--money);
+  --color-money-foreground: var(--money-foreground);
+  --color-money-soft: var(--money-soft);
+  --color-money-soft-foreground: var(--money-soft-foreground);
+  --color-money-track: var(--money-track);
+  --font-sans: "Onest", system-ui, -apple-system, "Segoe UI", sans-serif;
 
   --color-card: var(--card);
   --color-card-foreground: var(--card-foreground);

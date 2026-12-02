@@ -1,25 +1,29 @@
-import { useState } from "react";
-import { Outlet } from "react-router-dom";
+import { Outlet, useMatch } from "react-router-dom";
+import { cn } from "@/lib/utils";
+import { BottomNav } from "./BottomNav";
 import { Header } from "./Header";
-import { MobileNavDrawer } from "./MobileNavDrawer";
 import { Sidebar } from "./Sidebar";
 
 export function AppLayout() {
-  const [isMobileNavOpen, setMobileNavOpen] = useState(false);
+  // The game screen has its own sticky action bar instead of the tab bar.
+  const onGame = useMatch("/games/:id");
+  const showBottomNav = !onGame;
 
   return (
     <div className="flex min-h-screen bg-background">
       <Sidebar />
       <div className="flex min-w-0 flex-1 flex-col">
-        <Header onOpenMobileNav={() => setMobileNavOpen(true)} />
-        <main className="flex-1 overflow-x-hidden p-4 sm:p-6">
+        <Header />
+        <main
+          className={cn(
+            "flex-1 overflow-x-hidden px-4 pt-4 sm:px-6 md:pb-8",
+            showBottomNav ? "pb-24" : "pb-4",
+          )}
+        >
           <Outlet />
         </main>
       </div>
-      <MobileNavDrawer
-        isOpen={isMobileNavOpen}
-        onOpenChange={setMobileNavOpen}
-      />
+      {showBottomNav && <BottomNav />}
     </div>
   );
 }
