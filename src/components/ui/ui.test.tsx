@@ -10,6 +10,7 @@ import {
   Rating,
   Segmented,
   TapToggle,
+  TimeField,
 } from "./index";
 
 afterEach(cleanup);
@@ -139,5 +140,50 @@ describe("Rating", () => {
   it("allowZero adds a 0 button", () => {
     render(<Rating label="Сила" value={0} onChange={() => {}} allowZero />);
     expect(screen.getAllByRole("button")).toHaveLength(6);
+  });
+});
+
+describe("TimeField", () => {
+  it("shows an off-grid value and keeps it on Done", async () => {
+    const onChange = vi.fn();
+    render(<TimeField label="Начало" value="20:10" onChange={onChange} required />);
+    const field = screen.getByRole("button", { name: /Начало/ });
+    expect(field.textContent).toContain("20:10");
+    fireEvent.click(field);
+    fireEvent.click(await screen.findByRole("button", { name: "Готово" }));
+    expect(onChange).toHaveBeenCalledWith("20:10");
+  });
+
+  it("quick time picks and closes", async () => {
+    const onChange = vi.fn();
+    render(<TimeField label="Начало" value="20:00" onChange={onChange} required />);
+    fireEvent.click(screen.getByRole("button", { name: /Начало/ }));
+    fireEvent.click(await screen.findByRole("button", { name: "19:30" }));
+    expect(onChange).toHaveBeenCalledWith("19:30");
+  });
+
+  it("optional field can be cleared", async () => {
+    const onChange = vi.fn();
+    render(<TimeField label="Окончание" value="22:00" onChange={onChange} />);
+    fireEvent.click(screen.getByRole("button", { name: /Окончание/ }));
+    fireEvent.click(await screen.findByRole("button", { name: "Очистить" }));
+    expect(onChange).toHaveBeenCalledWith("");
+  });
+
+  it("required field has no clear button", async () => {
+    render(<TimeField label="Начало" value="20:00" onChange={() => {}} required />);
+    fireEvent.click(screen.getByRole("button", { name: /Начало/ }));
+    await screen.findByRole("button", { name: "Готово" });
+    expect(screen.queryByRole("button", { name: "Очистить" })).toBeNull();
+  });
+
+  it("wheel tap changes hour, Done reports it", async () => {
+    const onChange = vi.fn();
+    render(<TimeField label="Начало" value="20:00" onChange={onChange} required />);
+    fireEvent.click(screen.getByRole("button", { name: /Начало/ }));
+    fireEvent.click(await screen.findByRole("option", { name: "18 ч" }));
+    fireEvent.click(screen.getByRole("option", { name: "45 мин" }));
+    fireEvent.click(screen.getByRole("button", { name: "Готово" }));
+    expect(onChange).toHaveBeenCalledWith("18:45");
   });
 });
