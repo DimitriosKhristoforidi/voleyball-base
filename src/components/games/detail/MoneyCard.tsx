@@ -1,4 +1,4 @@
-import { formatMoney, type rosterCounts } from "@/lib/roster";
+import { formatMoney, moneyState, type rosterCounts } from "@/lib/roster";
 import type { CostBreakdown } from "@/lib/payments";
 import type { GameDetail } from "@/types/domain";
 
@@ -15,15 +15,19 @@ export function MoneyCard({ game, breakdown, counts, share, onSetCost }: MoneyCa
   const total = breakdown.total_cost;
   const limit = game.max_players != null ? ` · лимит ${game.max_players}` : "";
 
-  if (total == null) {
+  const state = moneyState(breakdown);
+  if (state !== "ok" || total == null) {
     return (
       <div className="rounded-[20px] bg-surface-secondary p-4">
         <div className="flex items-center justify-between gap-3">
           <div>
-            <div className="text-[17px] font-semibold">Стоимость не задана</div>
+            <div className="text-[17px] font-semibold">
+              {state === "no_time" ? "Не задано время окончания" : "Стоимость не задана"}
+            </div>
             <div className="mt-0.5 text-sm text-muted">
-              Пришли {counts.here}/{counts.expected}
-              {limit}
+              {state === "no_time"
+                ? "Укажите время окончания, чтобы посчитать доли"
+                : `Пришли ${counts.here}/${counts.expected}${limit}`}
             </div>
           </div>
           <button

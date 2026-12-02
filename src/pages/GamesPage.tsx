@@ -43,7 +43,7 @@ export default function GamesPage() {
   async function loadPast() {
     setPastLoading(true);
     try {
-      setPast(await gamesService.listWithParticipants({ range: "past", limit: 50 }));
+      setPast(await gamesService.listWithParticipants({ range: "past" }));
     } catch (err) {
       setError(err instanceof Error ? err.message : "Ошибка загрузки");
     } finally {

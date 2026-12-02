@@ -140,6 +140,7 @@ const games: Game[] = [
   game("game-past", -7, { status: "completed" }),
   game("game-cancelled", 3, { status: "cancelled" }),
   game("game-nocost", 10, { total_cost: null, end_time: null, cost_source: "manual" }),
+  game("game-noend", 14, { end_time: null, total_cost: 3000, cost_source: "manual" }),
 ];
 
 const teams: GameTeam[] = [
@@ -189,6 +190,7 @@ const participants: GameParticipant[] = [
   ...["p1", "p2", "p3", "p4", "p5", "p8"].map((p) => part("game-past", p, "attended", true)),
   ...["p1", "p2"].map((p) => part("game-cancelled", p, "confirmed", false)),
   ...["p3", "p5", "p9"].map((p) => part("game-nocost", p, "invited", false)),
+  ...["p1", "p4", "p8"].map((p) => part("game-noend", p, "confirmed", false)),
 ];
 
 export const db = { players, venues, games, teams, participants };

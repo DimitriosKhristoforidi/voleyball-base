@@ -16,7 +16,7 @@ export function AppLayout() {
         <Header />
         <main
           className={cn(
-            "flex-1 overflow-x-hidden px-4 pt-4 sm:px-6 md:pb-8",
+            "min-w-0 flex-1 overflow-x-clip px-4 pt-4 sm:px-6 md:pb-8",
             showBottomNav ? "pb-24" : "pb-4",
           )}
         >

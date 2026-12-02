@@ -5,6 +5,7 @@ import {
   currencyLabel,
   equalShare,
   formatMoney,
+  moneyState,
   initials,
   nextAttendPatch,
   nextPaidPatch,
@@ -146,7 +147,7 @@ describe("buildRoster", () => {
     const rows = buildRoster(g, calculateParticipantPayments(g), "all");
     const cap = (name: string) =>
       rows.find((r) => r.participant.player.full_name === name)!.caption;
-    expect(cap("Алексей Ким")).toBe("A · оплатил");
+    expect(cap("Алексей Ким")).toBe("оплатил · A");
     expect(cap("Марина Ли")).toBe("должен 2\u00a0000 сом");
     expect(cap("Олег Нет")).toBe("не учитывается");
   });
@@ -244,5 +245,40 @@ describe("formatMoney", () => {
   it("groups thousands with a non-breaking space and adds the label", () => {
     expect(formatMoney(1200, "KGS")).toBe("1 200 сом");
     expect(formatMoney(400.5, "USD")).toBe("400,5 USD");
+  });
+});
+
+describe("equalShare without end time", () => {
+  it("returns null when every share is zero", () => {
+    const g = gameWith([part("А", "attended"), part("Б", "attended")], { end_time: null });
+    expect(equalShare(calculateParticipantPayments(g))).toBeNull();
+  });
+});
+
+describe("moneyState", () => {
+  it("is no_cost without total cost", () => {
+    const g = gameWith([part("А", "attended")], { total_cost: null });
+    expect(moneyState(calculateParticipantPayments(g))).toBe("no_cost");
+  });
+  it("is no_time when cost is set but the game has no end time", () => {
+    const g = gameWith([part("А", "attended")], { end_time: null });
+    expect(moneyState(calculateParticipantPayments(g))).toBe("no_time");
+  });
+  it("is ok with cost and time", () => {
+    const g = gameWith([part("А", "attended")]);
+    expect(moneyState(calculateParticipantPayments(g))).toBe("ok");
+  });
+  it("is ok with cost and time but nobody billable yet", () => {
+    const g = gameWith([]);
+    expect(moneyState(calculateParticipantPayments(g))).toBe("ok");
+  });
+});
+
+describe("caption order", () => {
+  it("puts the debt before the team name so it survives truncation", () => {
+    const owing = part("Марина Ли", "attended", { team_id: "tA" });
+    const g = gameWith([owing]);
+    const [row] = buildRoster(g, calculateParticipantPayments(g), "all");
+    expect(row.caption).toBe("должен 4\u00a0000 сом · A");
   });
 });

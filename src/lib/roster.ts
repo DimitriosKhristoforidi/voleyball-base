@@ -92,7 +92,7 @@ export function buildRoster(
         isPaid: p.has_paid,
         isCancelled: p.status === "cancelled",
         owed,
-        caption: [team, payPart].filter(Boolean).join(" · "),
+        caption: [payPart, team].filter(Boolean).join(" · "),
       };
     });
 }
@@ -123,7 +123,7 @@ export function equalShare(breakdown: CostBreakdown): number | null {
   const owed = breakdown.participants
     .filter((r) => r.is_billable)
     .map((r) => r.owed_amount);
-  if (owed.length === 0) return null;
+  if (owed.length === 0 || owed[0] <= 0) return null;
   return owed.every((v) => v === owed[0]) ? owed[0] : null;
 }
 
@@ -143,4 +143,15 @@ export function nextPaidPatch(
   if (p.paid_amount == null && owed > 0) patch.paid_amount = owed;
   if (p.payment_method == null) patch.payment_method = "cash";
   return patch;
+}
+
+/**
+ * Whether the money card can show real numbers:
+ * - no_cost: total cost not set
+ * - no_time: cost set but the game has no end time, so nobody owes anything yet
+ */
+export function moneyState(breakdown: CostBreakdown): "ok" | "no_cost" | "no_time" {
+  if (breakdown.total_cost == null) return "no_cost";
+  if (breakdown.game_duration_minutes == null) return "no_time";
+  return "ok";
 }
