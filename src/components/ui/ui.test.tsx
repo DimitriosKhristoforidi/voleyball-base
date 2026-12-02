@@ -11,6 +11,7 @@ import {
   Segmented,
   TapToggle,
   TimeField,
+  DateField,
 } from "./index";
 
 afterEach(cleanup);
@@ -185,5 +186,20 @@ describe("TimeField", () => {
     fireEvent.click(screen.getByRole("option", { name: "45 мин" }));
     fireEvent.click(screen.getByRole("button", { name: "Готово" }));
     expect(onChange).toHaveBeenCalledWith("18:45");
+  });
+});
+
+describe("DateField", () => {
+  it("shows the date, navigates months and picks a day", async () => {
+    const onChange = vi.fn();
+    render(<DateField label="Дата" value="2026-12-04" onChange={onChange} required />);
+    const field = screen.getByRole("button", { name: /Дата/ });
+    expect(field.textContent).toContain("Пт, 4 декабря");
+    fireEvent.click(field);
+    expect(await screen.findByText("Декабрь 2026")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Предыдущий месяц" }));
+    expect(screen.getByText("Ноябрь 2026")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "15 ноября 2026" }));
+    expect(onChange).toHaveBeenCalledWith("2026-11-15");
   });
 });
