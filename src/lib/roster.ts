@@ -92,7 +92,7 @@ export function buildRoster(
         isPaid: p.has_paid,
         isCancelled: p.status === "cancelled",
         owed,
-        caption: [team && `Команда ${team}`, payPart].filter(Boolean).join(" · "),
+        caption: [team, payPart].filter(Boolean).join(" · "),
       };
     });
 }

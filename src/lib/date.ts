@@ -123,3 +123,14 @@ export function formatMinutesRu(minutes: number | null | undefined): string {
   if (h > 0) return `${h} ч`;
   return `${m} мин`;
 }
+
+const DAYS_SHORT_RU = ["Вс", "Пн", "Вт", "Ср", "Чт", "Пт", "Сб"];
+
+/** "Чт, 4 декабря" — compact heading for a game date. */
+export function formatDateHeadingRu(isoDate: string | null | undefined): string {
+  if (!isoDate) return "-";
+  const [y, m, d] = isoDate.split("-").map(Number);
+  if (!y || !m || !d) return isoDate;
+  const weekday = DAYS_SHORT_RU[new Date(y, m - 1, d).getDay()];
+  return `${weekday}, ${d} ${MONTHS_RU[m - 1]}`;
+}

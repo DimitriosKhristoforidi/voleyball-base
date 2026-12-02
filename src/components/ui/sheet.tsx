@@ -28,7 +28,8 @@ SheetOverlay.displayName = "SheetOverlay";
 
 interface SheetContentProps
   extends ComponentPropsWithoutRef<typeof DialogPrimitive.Content> {
-  side?: "left" | "right";
+  /** "auto" = bottom sheet on phones, right panel from md up. */
+  side?: "left" | "right" | "bottom" | "auto";
 }
 
 export const SheetContent = forwardRef<
@@ -40,15 +41,22 @@ export const SheetContent = forwardRef<
     <DialogPrimitive.Content
       ref={ref}
       className={cn(
-        "fixed inset-y-0 z-50 flex w-72 max-w-[85vw] flex-col border-border bg-card shadow-2xl outline-none animate-sheet-left",
-        side === "left" ? "left-0 border-r" : "right-0 border-l",
+        "fixed z-50 flex flex-col border-border bg-card shadow-2xl outline-none",
+        side === "left" &&
+          "inset-y-0 left-0 w-72 max-w-[85vw] border-r animate-sheet-left",
+        side === "right" &&
+          "inset-y-0 right-0 w-96 max-w-[90vw] border-l animate-sheet-right",
+        side === "bottom" &&
+          "inset-x-0 bottom-0 max-h-[90dvh] rounded-t-3xl pb-[env(safe-area-inset-bottom)] animate-sheet-bottom",
+        side === "auto" &&
+          "inset-x-0 bottom-0 max-h-[90dvh] rounded-t-3xl pb-[env(safe-area-inset-bottom)] animate-sheet-bottom md:inset-x-auto md:inset-y-0 md:right-0 md:max-h-none md:w-[420px] md:rounded-none md:border-l md:pb-0 md:animate-sheet-right",
         className,
       )}
       {...props}
     >
       {children}
-      <DialogPrimitive.Close className="absolute right-4 top-4 rounded-md p-1 text-muted opacity-80 outline-none transition-opacity hover:opacity-100 focus-visible:ring-2 focus-visible:ring-ring/60">
-        <X className="size-4" />
+      <DialogPrimitive.Close className="absolute right-3 top-3 flex size-11 items-center justify-center rounded-full text-muted opacity-80 outline-none transition-opacity hover:opacity-100 focus-visible:ring-2 focus-visible:ring-ring/60">
+        <X className="size-5" />
         <span className="sr-only">Закрыть</span>
       </DialogPrimitive.Close>
     </DialogPrimitive.Content>

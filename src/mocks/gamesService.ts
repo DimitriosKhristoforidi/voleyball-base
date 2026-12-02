@@ -1,5 +1,6 @@
 import type * as Real from "../services/gamesService";
 import { todayISO } from "@/lib/date";
+import { defaultBillableForStatus } from "@/lib/payments";
 import type {
   Game,
   GameDetail,
@@ -198,7 +199,7 @@ function makeParticipant(
     has_paid: false,
     paid_amount: null,
     payment_method: null,
-    is_billable: status === "attended" || status === "confirmed",
+    is_billable: defaultBillableForStatus(status),
     played_minutes: null,
     team_id: null,
     attendance_note: null,

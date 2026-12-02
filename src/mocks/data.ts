@@ -2,6 +2,7 @@
  * In-memory demo data for `vite --mode mock`. Never bundled in production:
  * only reachable through the mock-mode aliases in vite.config.ts.
  */
+import { defaultBillableForStatus } from "@/lib/payments";
 import type {
   Game,
   GameParticipant,
@@ -162,7 +163,7 @@ function part(
     has_paid,
     paid_amount: has_paid ? 400 : null,
     payment_method: method,
-    is_billable: status === "attended" || status === "confirmed",
+    is_billable: defaultBillableForStatus(status),
     played_minutes: null,
     team_id,
     attendance_note: null,

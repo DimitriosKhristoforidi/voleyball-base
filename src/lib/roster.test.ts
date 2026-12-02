@@ -146,7 +146,7 @@ describe("buildRoster", () => {
     const rows = buildRoster(g, calculateParticipantPayments(g), "all");
     const cap = (name: string) =>
       rows.find((r) => r.participant.player.full_name === name)!.caption;
-    expect(cap("Алексей Ким")).toBe("Команда A · оплатил");
+    expect(cap("Алексей Ким")).toBe("A · оплатил");
     expect(cap("Марина Ли")).toBe("должен 2\u00a0000 сом");
     expect(cap("Олег Нет")).toBe("не учитывается");
   });
