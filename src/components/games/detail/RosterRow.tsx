@@ -1,5 +1,5 @@
 import { Banknote, Check, RotateCcw } from "lucide-react";
-import { Avatar, TapToggle } from "@/components/ui";
+import { Avatar, Button, TapToggle } from "@/components/ui";
 import type { RosterRow as Row } from "@/lib/roster";
 import { cn } from "@/lib/utils";
 
@@ -58,14 +58,10 @@ export function RosterRow({ row, pending, error, onToggleHere, onTogglePaid, onO
       {error && (
         <div className="mb-2 flex items-center justify-between gap-2 rounded-xl bg-danger-soft px-3 py-1.5 text-[13px] text-danger-soft-foreground">
           <span className="truncate">{error.message}</span>
-          <button
-            type="button"
-            onClick={error.retry}
-            className="flex h-8 shrink-0 items-center gap-1 rounded-full px-2 font-medium"
-          >
-            <RotateCcw className="size-3.5" />
+          <Button variant="ghost" size="sm" className="shrink-0 text-danger-soft-foreground" onClick={error.retry}>
+            <RotateCcw />
             Повторить
-          </button>
+          </Button>
         </div>
       )}
     </li>
