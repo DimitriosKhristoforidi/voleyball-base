@@ -141,3 +141,19 @@ create policy players_admin_only on public.players
   referencing `game_participants.id`.
 - `game_participants_unique (game_id, player_id)` prevents
   duplicate participations at the DB level.
+
+## Мок-режим (без Supabase)
+
+```bash
+pnpm dev:mock
+```
+
+Запускает приложение на фейковых данных из `src/mocks/` (14 игроков, 2 площадки,
+5 игр, вход не нужен). Изменения живут до перезагрузки страницы. Алиасы
+подключаются только при `--mode mock`, в продакшен-сборку моки не попадают.
+
+- `pnpm test` — юнит-тесты (vitest).
+- `node scripts/screenshots.mjs [маршрут ...]` — скриншоты экранов в мок-режиме
+  (390 и 1280 px, светлая и тёмная тема) в папку `screenshots/`. Предупреждает,
+  если у страницы появился горизонтальный скролл. `/login?nosession=1` —
+  страница входа.
