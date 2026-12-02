@@ -13,6 +13,7 @@ import { PositionChips } from "@/components/players/PositionChips";
 import { formatMinutesRu } from "@/lib/date";
 import { minutesToHoursString, type ParticipantPayment } from "@/lib/payments";
 import { currencyLabel, formatMoney, initials } from "@/lib/roster";
+import { telegramHref } from "@/lib/players";
 import {
   PARTICIPANT_STATUS_LABEL_RU,
   PARTICIPANT_STATUSES,
@@ -21,7 +22,6 @@ import {
   type ParticipantStatus,
   type ParticipantWithPlayer,
   type PaymentMethod,
-  type Player,
 } from "@/types/domain";
 import { CommitField } from "./CommitField";
 
@@ -206,10 +206,4 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
       {children}
     </section>
   );
-}
-
-function telegramHref(player: Player): string | null {
-  if (player.telegram_url) return player.telegram_url;
-  const h = player.telegram_username?.replace(/^@/, "");
-  return h ? `https://t.me/${h}` : null;
 }

@@ -58,6 +58,10 @@ export const gamesService: typeof Real.gamesService = {
     await sleep();
     return filterGames(filter).map(withVenue);
   },
+  async listWithParticipants(filter = {}) {
+    await sleep();
+    return filterGames(filter).map((g) => ({ ...detail(g), teams: [] }));
+  },
   async listUpcoming(limit = 10) {
     await sleep();
     const today = todayISO();

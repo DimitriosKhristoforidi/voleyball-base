@@ -25,4 +25,11 @@ describe("mock data store", () => {
     expect(g!.participants.every((p) => p.player?.full_name)).toBe(true);
     expect(g!.teams).toHaveLength(2);
   });
+
+  it("lists games with their participants for money summaries", async () => {
+    const games = await gamesService.listWithParticipants({ range: "upcoming" });
+    const today = games.find((g) => g.id === "game-today")!;
+    expect(today.participants).toHaveLength(12);
+    expect(today.participants[0].player.full_name).toBeTruthy();
+  });
 });

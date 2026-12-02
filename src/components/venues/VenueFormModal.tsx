@@ -9,6 +9,8 @@ interface VenueFormModalProps {
   initialValue: Venue | null;
   onClose: () => void;
   onSubmit: (payload: VenueInsert) => Promise<void>;
+  /** When set (editing), shows a "Удалить" button in the footer. */
+  onDelete?: () => void;
 }
 
 interface FormState {
@@ -46,6 +48,7 @@ export function VenueFormModal({
   initialValue,
   onClose,
   onSubmit,
+  onDelete,
 }: VenueFormModalProps) {
   const [form, setForm] = useState<FormState>(EMPTY);
   const [loading, setLoading] = useState(false);
@@ -90,6 +93,16 @@ export function VenueFormModal({
       title={initialValue ? "Редактировать площадку" : "Новая площадка"}
       footer={
         <>
+          {onDelete && (
+            <Button
+              variant="danger-soft"
+              className="mr-auto"
+              onClick={onDelete}
+              disabled={loading}
+            >
+              Удалить
+            </Button>
+          )}
           <Button variant="secondary" onPress={onClose} isDisabled={loading}>
             Отмена
           </Button>
