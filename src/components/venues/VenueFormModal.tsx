@@ -1,4 +1,4 @@
-import { Button } from "@/components/ui/hero";
+import { Button } from "@/components/ui/button";
 import { useEffect, useState, type FormEvent } from "react";
 import type { Venue, VenueInsert } from "@/types/domain";
 import { AppModal } from "@/components/ui/AppModal";
@@ -103,13 +103,13 @@ export function VenueFormModal({
               Удалить
             </Button>
           )}
-          <Button variant="secondary" onPress={onClose} isDisabled={loading}>
+          <Button variant="secondary" onClick={onClose} disabled={loading}>
             Отмена
           </Button>
           <Button
             variant="primary"
-            isPending={loading}
-            onPress={() =>
+            loading={loading}
+            onClick={() =>
               (
                 document.getElementById("venue-form") as HTMLFormElement
               )?.requestSubmit()

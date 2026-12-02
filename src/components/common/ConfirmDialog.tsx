@@ -75,13 +75,13 @@ export function ConfirmDialog({
           </div>
         </AlertDialogHeader>
         <AlertDialogFooter>
-          <Button variant="secondary" isDisabled={loading} onPress={onClose}>
+          <Button variant="secondary" disabled={loading} onClick={onClose}>
             {cancelLabel}
           </Button>
           <Button
             variant={destructive ? "danger" : "primary"}
-            isPending={loading}
-            onPress={handleConfirm}
+            loading={loading}
+            onClick={handleConfirm}
           >
             {confirmLabel}
           </Button>

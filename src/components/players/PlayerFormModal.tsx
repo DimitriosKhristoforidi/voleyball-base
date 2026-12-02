@@ -1,4 +1,4 @@
-import { Button } from "@/components/ui/hero";
+import { Button } from "@/components/ui/button";
 import { useEffect, useState, type FormEvent } from "react";
 import {
   isPlayerPosition,
@@ -126,13 +126,13 @@ export function PlayerFormModal({
       title={initialValue ? "Редактировать игрока" : "Новый игрок"}
       footer={
         <>
-          <Button variant="secondary" onPress={onClose} isDisabled={loading}>
+          <Button variant="secondary" onClick={onClose} disabled={loading}>
             Отмена
           </Button>
           <Button
             variant="primary"
-            isPending={loading}
-            onPress={() =>
+            loading={loading}
+            onClick={() =>
               (document.getElementById("player-form") as HTMLFormElement)?.requestSubmit()
             }
           >

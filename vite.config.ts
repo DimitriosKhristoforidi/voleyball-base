@@ -36,7 +36,6 @@ export default defineConfig(({ mode }) => ({
             "@radix-ui/react-dialog",
             "@radix-ui/react-alert-dialog",
             "@radix-ui/react-select",
-            "@radix-ui/react-checkbox",
             "@radix-ui/react-switch",
             "@radix-ui/react-toggle-group",
             "@radix-ui/react-label",

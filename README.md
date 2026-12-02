@@ -18,16 +18,18 @@ copy-ready Telegram message in Russian.
 src/
   app/         App + routing
   components/
-    layout/    AppLayout, Sidebar, Header
-    common/    LoadingState, EmptyState, ConfirmDialog (AlertDialog), StatusChips, PageHeader
-    ui/        Thin compound-API wrappers: AppModal, AppSelect, AppCheckbox, AppSwitch, AppField
-    players/   PlayerFormModal
+    layout/    AppLayout, Sidebar (desktop), BottomNav (phones), Header, PageContainer
+    common/    ListRow, ScreenHeader, LoadingState, EmptyState, ConfirmDialog
+    ui/        shadcn-style primitives (button, dialog, sheet, select, …) + AppModal/AppSelect/AppField wrappers
+    players/   PlayerFormModal, SkillRadar, PositionChips
     venues/    VenueFormModal
-    games/     GameFormModal, AddParticipantsModal, TeamsBoard
-  lib/         supabase client, date helpers, auth context
-  pages/       Dashboard, Players, Venues, Games, GameDetail, Login
-  services/    playersService, venuesService, gamesService
-  styles/      Tailwind v4 entry (@import "tailwindcss"; @import "@heroui/styles";)
+    games/     GameFormModal, AddParticipantsModal, TeamsBoard, GameListRow
+      detail/  game screen parts: GameHeader, MoneyCard, RosterList/Row, ParticipantSheet, GameMenu, GameActionBar
+  lib/         supabase client, dates, payments, roster (tap-list logic), auth, theme
+  mocks/       in-memory data for `pnpm dev:mock`
+  pages/       Dashboard, Players, PlayerDetail, Venues, Games, GameDetail, PublicGame, Login
+  services/    playersService, venuesService, gamesService, telegramService
+  styles/      Tailwind v4 entry + design tokens (Onest, light/dark)
   types/       database (Supabase) + domain types
 ```
 

@@ -1,4 +1,4 @@
-import { Button } from "@/components/ui/hero";
+import { Button } from "@/components/ui/button";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import type {
   CostSource,
@@ -192,13 +192,13 @@ export function GameFormModal({
       title={initialValue ? "Редактировать игру" : "Новая игра"}
       footer={
         <>
-          <Button variant="secondary" onPress={onClose} isDisabled={loading}>
+          <Button variant="secondary" onClick={onClose} disabled={loading}>
             Отмена
           </Button>
           <Button
             variant="primary"
-            isPending={loading}
-            onPress={() =>
+            loading={loading}
+            onClick={() =>
               (document.getElementById("game-form") as HTMLFormElement)?.requestSubmit()
             }
           >
@@ -265,8 +265,8 @@ export function GameFormModal({
               <Button
                 size="sm"
                 variant="ghost"
-                onPress={handleRecalculate}
-                isDisabled={
+                onClick={handleRecalculate}
+                disabled={
                   form.cost_source === "venue_auto" &&
                   parseNumber(form.total_cost) === autoCost
                 }

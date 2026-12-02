@@ -38,9 +38,21 @@ function waitPort(port, timeout = 30000) {
   });
 }
 
-const vite = spawn("npx", ["vite", "--mode", "mock", "--port", String(PORT), "--strictPort"], {
-  stdio: "ignore",
-});
+// Spawn vite directly in its own process group so we can kill the whole tree
+// (killing an `npx` wrapper leaves a stale server holding the port).
+const vite = spawn(
+  process.execPath,
+  ["node_modules/vite/bin/vite.js", "--mode", "mock", "--port", String(PORT), "--strictPort"],
+  { stdio: "ignore", detached: true },
+);
+const stopVite = () => {
+  try {
+    process.kill(-vite.pid);
+  } catch {
+    /* already gone */
+  }
+};
+process.on("exit", stopVite);
 let failed = false;
 try {
   await waitPort(PORT);
@@ -78,6 +90,6 @@ try {
   }
   await browser.close();
 } finally {
-  vite.kill();
+  stopVite();
 }
 process.exit(failed ? 1 : 0);

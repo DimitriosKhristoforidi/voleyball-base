@@ -1,4 +1,4 @@
-import { Button } from "@/components/ui/hero";
+import { Button } from "@/components/ui/button";
 import { AppModal } from "@/components/ui/AppModal";
 
 interface TelegramPreviewModalProps {
@@ -30,10 +30,10 @@ export function TelegramPreviewModal({
       isDismissable={!pending}
       footer={
         <>
-          <Button variant="secondary" onPress={onClose} isDisabled={pending}>
+          <Button variant="secondary" onClick={onClose} disabled={pending}>
             Отмена
           </Button>
-          <Button variant="primary" isPending={pending} onPress={onConfirm}>
+          <Button variant="primary" loading={pending} onClick={onConfirm}>
             Отправить в группу
           </Button>
         </>

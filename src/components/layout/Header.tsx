@@ -13,19 +13,19 @@ export function Header() {
     <header className="hidden h-14 items-center justify-end gap-2 px-6 md:flex">
       {email && <span className="truncate text-sm text-muted">{email}</span>}
       <Button
-        isIconOnly
-        variant="ghost"
+                variant="ghost"
+        size="icon"
         aria-label={theme === "dark" ? "Светлая тема" : "Тёмная тема"}
-        onPress={toggleTheme}
+        onClick={toggleTheme}
       >
         {theme === "dark" ? <Sun className="size-5" /> : <Moon className="size-5" />}
       </Button>
       <Button
-        isIconOnly
-        variant="ghost"
+                variant="ghost"
+        size="icon"
         aria-label="Выйти"
         title="Выйти"
-        onPress={() => void signOut()}
+        onClick={() => void signOut()}
       >
         <LogOut className="size-5" />
       </Button>
