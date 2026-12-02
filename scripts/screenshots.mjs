@@ -4,7 +4,7 @@
  * Usage: node scripts/screenshots.mjs [route ...]
  * Output: screenshots/<route>-<width>-<theme>.png
  * Warns when a page scrolls horizontally.
- * Per-route actions: append "#click=<text>" to click a button by its text first.
+ * Per-route actions: append "#click=<text>" to click an element by its exact text first.
  */
 import { spawn } from "node:child_process";
 import { mkdirSync } from "node:fs";
@@ -61,7 +61,7 @@ try {
         await page.waitForLoadState("networkidle");
         await page.waitForTimeout(600);
         if (action?.startsWith("click=")) {
-          await page.getByRole("button", { name: action.slice(6) }).first().click();
+          await page.getByText(action.slice(6), { exact: true }).first().click();
           await page.waitForTimeout(500);
         }
         const sw = await page.evaluate(() => document.documentElement.scrollWidth);

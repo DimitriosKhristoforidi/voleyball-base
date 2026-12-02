@@ -218,7 +218,7 @@ export const teamsService: typeof Real.teamsService = {
     await sleep();
     const t: GameTeam = {
       id: uid("team"),
-      color: "#A3A3A3",
+      color: "blue",
       sort_order: 0,
       created_at: NOW(),
       updated_at: NOW(),

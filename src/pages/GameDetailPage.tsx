@@ -423,7 +423,7 @@ export default function GameDetailPage() {
             teams={game.teams}
             participants={game.participants}
             onChanged={refresh}
-            onSendTeams={openTeamsPreview}
+            onSendTeams={cancelled ? undefined : openTeamsPreview}
             teamsSending={teamsSending}
           />
         ) : game.participants.length === 0 ? (

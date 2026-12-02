@@ -143,8 +143,8 @@ const games: Game[] = [
 ];
 
 const teams: GameTeam[] = [
-  { id: "t1", game_id: "game-today", name: "Синие", color: "#2563EB", sort_order: 0, created_at: NOW, updated_at: NOW },
-  { id: "t2", game_id: "game-today", name: "Белые", color: "#A3A3A3", sort_order: 1, created_at: NOW, updated_at: NOW },
+  { id: "t1", game_id: "game-today", name: "Синие", color: "blue", sort_order: 0, created_at: NOW, updated_at: NOW },
+  { id: "t2", game_id: "game-today", name: "Белые", color: "amber", sort_order: 1, created_at: NOW, updated_at: NOW },
 ];
 
 function part(
