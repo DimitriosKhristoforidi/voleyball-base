@@ -14,6 +14,9 @@ const GameDetailPage = lazy(() => import("@/pages/GameDetailPage"));
 const PublicGamePage = lazy(() => import("@/pages/PublicGamePage"));
 const LoginPage = lazy(() => import("@/pages/LoginPage"));
 const RateGamePage = lazy(() => import("@/pages/RateGamePage"));
+const StatsPage = lazy(() => import("@/pages/StatsPage"));
+const PublicPlayerPage = lazy(() => import("@/pages/PublicPlayerPage"));
+const ComparePage = lazy(() => import("@/pages/ComparePage"));
 
 /** The /ui showcase exists only in dev and mock mode; production builds drop it. */
 const SHOWCASE = import.meta.env.DEV || import.meta.env.MODE === "mock";
@@ -26,6 +29,9 @@ export function App() {
     <Routes>
       <Route path="/games/:id/view" element={<PublicGamePage />} />
       <Route path="/games/:id/rate" element={<RateGamePage />} />
+      <Route path="/stats" element={<StatsPage />} />
+      <Route path="/stats/compare" element={<ComparePage />} />
+      <Route path="/stats/:id" element={<PublicPlayerPage />} />
       {UiShowcasePage && <Route path="/ui" element={<UiShowcasePage />} />}
 
       {loading ? (
