@@ -2,6 +2,7 @@ import {
   playerHasSkills,
   playerSkillTotal,
   type ParticipantWithPlayer,
+  type SkillValues,
 } from "@/types/domain";
 
 export interface TeamAssignment {
@@ -39,7 +40,10 @@ interface Bucket {
 export function computeAutoSplit(
   participants: ParticipantWithPlayer[],
   teamIds: string[],
+  /** Effective skills per player id (peer average or manual); falls back to the player row. */
+  skillsByPlayer?: ReadonlyMap<string, SkillValues>,
 ): TeamAssignment[] {
+  const skillsOf = (p: ParticipantWithPlayer) => skillsByPlayer?.get(p.player_id) ?? p.player;
   if (teamIds.length === 0) return [];
 
   const assignments: TeamAssignment[] = [];
@@ -59,7 +63,7 @@ export function computeAutoSplit(
     count: 0,
   }));
 
-  const anyRated = playing.some((p) => playerHasSkills(p.player));
+  const anyRated = playing.some((p) => playerHasSkills(skillsOf(p)));
 
   if (!anyRated) {
     // Pure random round-robin.
@@ -72,10 +76,10 @@ export function computeAutoSplit(
   }
 
   const rated = playing
-    .filter((p) => playerHasSkills(p.player))
-    .map((p) => ({ p, score: playerSkillTotal(p.player) }))
+    .filter((p) => playerHasSkills(skillsOf(p)))
+    .map((p) => ({ p, score: playerSkillTotal(skillsOf(p)) }))
     .sort((a, b) => b.score - a.score);
-  const unrated = shuffle(playing.filter((p) => !playerHasSkills(p.player)));
+  const unrated = shuffle(playing.filter((p) => !playerHasSkills(skillsOf(p))));
 
   // Strongest players first, each into the currently weakest team.
   for (const { p, score } of rated) {

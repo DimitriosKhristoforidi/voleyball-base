@@ -19,10 +19,13 @@ import {
   playerSkillTotal,
   type GameTeam,
   type ParticipantWithPlayer,
+  type SkillValues,
 } from "@/types/domain";
 
 interface TeamsBoardProps {
   gameId: string;
+  /** Effective skills per player id; used for balancing and team strength. */
+  skillsByPlayer?: ReadonlyMap<string, SkillValues>;
   teams: GameTeam[];
   participants: ParticipantWithPlayer[];
   onChanged: () => Promise<void> | void;
@@ -53,6 +56,7 @@ export function TeamsBoard({
   onChanged,
   onSendTeams,
   teamsSending = false,
+  skillsByPlayer,
 }: TeamsBoardProps) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -107,6 +111,7 @@ export function TeamsBoard({
     const assignments = computeAutoSplit(
       participants,
       teams.map((t) => t.id),
+      skillsByPlayer,
     );
     if (assignments.length === 0) return;
     void run(() => gameParticipantsService.assignTeamMany(assignments));
@@ -170,6 +175,7 @@ export function TeamsBoard({
               key={team.id}
               team={team}
               members={membersByTeam.map.get(team.id) ?? []}
+              skillsByPlayer={skillsByPlayer}
               teams={teams}
               busy={busy}
               onMove={move}
@@ -213,6 +219,7 @@ export function TeamsBoard({
 }
 
 interface TeamColumnProps {
+  skillsByPlayer?: ReadonlyMap<string, SkillValues>;
   team: GameTeam;
   members: ParticipantWithPlayer[];
   teams: GameTeam[];
@@ -224,6 +231,7 @@ interface TeamColumnProps {
 function TeamColumn({
   team,
   members,
+  skillsByPlayer,
   teams,
   busy,
   onMove,
@@ -231,7 +239,7 @@ function TeamColumn({
 }: TeamColumnProps) {
   const c = colorOf(team.color);
   const skillTotal = members.reduce(
-    (acc, m) => acc + playerSkillTotal(m.player),
+    (acc, m) => acc + playerSkillTotal(skillsByPlayer?.get(m.player_id) ?? m.player),
     0,
   );
   return (

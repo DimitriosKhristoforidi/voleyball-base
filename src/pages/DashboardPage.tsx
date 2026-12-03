@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { ChevronRight, Ellipsis, LogOut, Moon, Sun } from "lucide-react";
+import { BarChart3, Check, ChevronRight, Ellipsis, LogOut, Moon, Sun } from "lucide-react";
 import {
   Avatar,
   Banner,
@@ -23,6 +23,7 @@ import { formatDateHeadingRu, formatTimeRange } from "@/lib/date";
 import { formatMoney, rosterCounts } from "@/lib/roster";
 import { useAuth } from "@/lib/auth";
 import { useTheme } from "@/lib/theme";
+import { getStatsUrl } from "@/lib/publicGameUrl";
 import type { GameDetail, GameWithVenue, ParticipantWithPlayer } from "@/types/domain";
 
 interface DashboardData {
@@ -73,7 +74,15 @@ export default function DashboardPage() {
 
   return (
     <PageContainer narrow>
-      <ScreenHeader title="Главная" actions={<MobileAccountMenu />} />
+      <ScreenHeader
+        title="Главная"
+        actions={
+          <>
+            <StatsLinkButton />
+            <MobileAccountMenu />
+          </>
+        }
+      />
 
       {error && (
         <Banner tone="danger" className="mb-3">
@@ -180,6 +189,27 @@ function NextGameCard({ game, breakdown }: { game: GameDetail; breakdown: CostBr
 }
 
 /** Theme + sign out for phones (the desktop header has them). */
+/** Copies the public stats link (for pinning in the group chat). */
+function StatsLinkButton() {
+  const [copied, setCopied] = useState(false);
+  return (
+    <IconButton
+      label={copied ? "Ссылка на статистику скопирована" : "Скопировать ссылку на статистику"}
+      onClick={async () => {
+        try {
+          await navigator.clipboard.writeText(getStatsUrl());
+          setCopied(true);
+          window.setTimeout(() => setCopied(false), 1500);
+        } catch {
+          window.open(getStatsUrl(), "_blank", "noopener");
+        }
+      }}
+    >
+      {copied ? <Check /> : <BarChart3 />}
+    </IconButton>
+  );
+}
+
 function MobileAccountMenu() {
   const { signOut } = useAuth();
   const { theme, toggleTheme } = useTheme();

@@ -29,8 +29,10 @@ import {
   playerHasSkills,
   playerSkillAverage,
   type PlayerSkillField,
+  type EffectiveSkillsRow,
   type Player,
   type PlayerInsert,
+  type SkillValues,
 } from "@/types/domain";
 
 export default function PlayerDetailPage() {
@@ -42,15 +44,20 @@ export default function PlayerDetailPage() {
   const [error, setError] = useState<string | null>(null);
   const [editOpen, setEditOpen] = useState(false);
   const [activeAsk, setActiveAsk] = useState(false);
+  const [effective, setEffective] = useState<EffectiveSkillsRow | null>(null);
 
   const refresh = useCallback(async () => {
     if (!id) return;
     setLoading(true);
     setError(null);
     try {
-      const data = await playersService.getById(id);
+      const [data, eff] = await Promise.all([
+        playersService.getById(id),
+        playersService.listEffectiveSkills().catch(() => [] as EffectiveSkillsRow[]),
+      ]);
       if (!data) setError("Игрок не найден");
       setPlayer(data);
+      setEffective(eff.find((r) => r.player_id === id) ?? null);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Ошибка загрузки");
     } finally {
@@ -85,8 +92,10 @@ export default function PlayerDetailPage() {
     );
   }
 
-  const average = playerSkillAverage(player);
-  const hasSkills = playerHasSkills(player);
+  // Effective skills: peer average when there are enough ratings, else manual.
+  const skills: SkillValues = effective?.skills ?? player;
+  const average = playerSkillAverage(skills);
+  const hasSkills = playerHasSkills(skills);
   const telegram = telegramHref(player);
 
   return (
@@ -118,6 +127,11 @@ export default function PlayerDetailPage() {
                 <span className="text-muted">/ {PLAYER_SKILL_MAX}</span>
               </span>
             )}
+            <span>
+              {effective?.source === "peers"
+                ? `оценки ребят · ${effective.peer_count}`
+                : "стартовые навыки"}
+            </span>
             {telegram && (
               <a
                 href={telegram}
@@ -155,7 +169,7 @@ export default function PlayerDetailPage() {
               title="Общие"
               radarFields={PLAYER_SKILL_RADAR_ORDER}
               barFields={PLAYER_SKILL_FIELDS}
-              player={player}
+              player={skills}
             />
           </Card>
           <Card>
@@ -163,7 +177,7 @@ export default function PlayerDetailPage() {
               title="Волейбольные"
               radarFields={PLAYER_VOLLEY_SKILL_FIELDS}
               barFields={PLAYER_VOLLEY_SKILL_FIELDS}
-              player={player}
+              player={skills}
             />
           </Card>
         </div>
@@ -215,7 +229,7 @@ function SkillGroup({
   title: string;
   radarFields: readonly PlayerSkillField[];
   barFields: readonly PlayerSkillField[];
-  player: Player;
+  player: SkillValues | Player;
 }) {
   return (
     <div>

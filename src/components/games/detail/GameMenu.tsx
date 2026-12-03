@@ -1,4 +1,4 @@
-import { Ellipsis, Link2, Pencil, QrCode, Send, Trash2 } from "lucide-react";
+import { Ellipsis, Link2, Pencil, QrCode, Send, Star, Trash2 } from "lucide-react";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -19,6 +19,10 @@ interface GameMenuProps {
   onCopyLink: () => void;
   onDelete: () => void;
   disabled: boolean;
+  /** null = rating invite available; otherwise why it is not. */
+  ratingBlockedReason: string | null;
+  onRatingInvite: () => void;
+  onCopyRateLink: () => void;
 }
 
 export function GameMenu({
@@ -29,6 +33,9 @@ export function GameMenu({
   onCopyLink,
   onDelete,
   disabled,
+  ratingBlockedReason,
+  onRatingInvite,
+  onCopyRateLink,
 }: GameMenuProps) {
   const currency = game.venue?.currency ?? "KGS";
   const info: [string, string][] = [
@@ -77,6 +84,17 @@ export function GameMenu({
         <DropdownMenuItem onSelect={onCopyLink}>
           <Link2 />
           Ссылка для игроков
+        </DropdownMenuItem>
+        <DropdownMenuItem disabled={ratingBlockedReason != null} onSelect={onRatingInvite}>
+          <Star />
+          <span className="flex flex-col">
+            Позвать оценить
+            {ratingBlockedReason && <span className="text-xs text-muted">{ratingBlockedReason}</span>}
+          </span>
+        </DropdownMenuItem>
+        <DropdownMenuItem onSelect={onCopyRateLink}>
+          <Link2 />
+          Ссылка на оценку
         </DropdownMenuItem>
         <DropdownMenuItem
           onSelect={onDelete}

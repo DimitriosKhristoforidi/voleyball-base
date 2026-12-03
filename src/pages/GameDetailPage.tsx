@@ -23,8 +23,10 @@ import { gameParticipantsService, gamesService } from "@/services/gamesService";
 import { playersService } from "@/services/playersService";
 import { venuesService } from "@/services/venuesService";
 import { telegramService } from "@/services/telegramService";
-import { getPublicGameUrl } from "@/lib/publicGameUrl";
-import { buildReminderPreview, buildTeamsPreview } from "@/lib/telegramPreview";
+import { getPublicGameUrl, getRateGameUrl } from "@/lib/publicGameUrl";
+import { ratingWindow } from "@/lib/ratingWindow";
+import { todayInBishkek } from "@/lib/date";
+import { buildRatingPreview, buildReminderPreview, buildTeamsPreview } from "@/lib/telegramPreview";
 import {
   calculateParticipantPayments,
   defaultBillableForStatus,
@@ -40,6 +42,8 @@ import {
   type RosterFilter,
 } from "@/lib/roster";
 import type {
+  EffectiveSkillsRow,
+  SkillValues,
   GameDetail,
   GameInsert,
   GameParticipantUpdate,
@@ -56,6 +60,7 @@ export default function GameDetailPage() {
 
   const [game, setGame] = useState<GameDetail | null>(null);
   const [activePlayers, setActivePlayers] = useState<Player[]>([]);
+  const [skillsByPlayer, setSkillsByPlayer] = useState<Map<string, SkillValues>>(new Map());
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -92,10 +97,12 @@ export default function GameDetailPage() {
       setError(null);
     }
     try {
-      const [detail, players] = await Promise.all([
+      const [detail, players, effective] = await Promise.all([
         gamesService.getDetail(id),
         playersService.list({ onlyActive: true }),
+        playersService.listEffectiveSkills().catch(() => [] as EffectiveSkillsRow[]),
       ]);
+      setSkillsByPlayer(new Map(effective.map((r) => [r.player_id, r.skills])));
       if (!detail) {
         setError("Игра не найдена");
         setGame(null);
@@ -325,6 +332,40 @@ export default function GameDetailPage() {
     });
   }
 
+  async function handleSendRatingInvite() {
+    if (!game) return;
+    setTeamsSending(true);
+    setError(null);
+    try {
+      await telegramService.sendRatingInvite(game.id);
+      setPreview(null);
+      setNotice("Ссылка на оценку отправлена в Telegram");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Не удалось отправить ссылку на оценку");
+    } finally {
+      setTeamsSending(false);
+    }
+  }
+
+  function openRatingPreview() {
+    if (!game) return;
+    setPreview({
+      title: "Позвать оценить",
+      text: buildRatingPreview(game),
+      run: handleSendRatingInvite,
+    });
+  }
+
+  async function copyText(text: string, done: string) {
+    try {
+      await navigator.clipboard.writeText(text);
+      setNotice(done);
+      window.setTimeout(() => setNotice(null), 2000);
+    } catch {
+      setError("Не удалось скопировать ссылку");
+    }
+  }
+
   function openTeamsPreview() {
     if (!game) return;
     setPreview({
@@ -346,6 +387,17 @@ export default function GameDetailPage() {
   }
 
   const cancelled = game.status === "cancelled";
+  const window_ = ratingWindow(game, todayInBishkek());
+  const ratingBlockedReason =
+    window_ === "cancelled"
+      ? "игра отменена"
+      : window_ === "not_yet"
+        ? "откроется в день игры"
+        : window_ === "closed"
+          ? "оценка уже закрыта"
+          : !game.participants.some((p) => p.status === "attended")
+            ? "сначала отметьте пришедших"
+            : null;
   const counts = rosterCounts(game);
   const rows = buildRoster(game, breakdown, filter);
   const sheetParticipant = game.participants.find((p) => p.id === sheetId) ?? null;
@@ -364,6 +416,9 @@ export default function GameDetailPage() {
             onReminder={openReminderPreview}
             onCopyLink={() => void copyPublicLink()}
             onDelete={() => setDeleteOpen(true)}
+            ratingBlockedReason={ratingBlockedReason}
+            onRatingInvite={openRatingPreview}
+            onCopyRateLink={() => void copyText(getRateGameUrl(game.id), "Ссылка на оценку скопирована")}
           />
         }
       />
@@ -414,6 +469,7 @@ export default function GameDetailPage() {
             onChanged={refresh}
             onSendTeams={cancelled ? undefined : openTeamsPreview}
             teamsSending={teamsSending}
+            skillsByPlayer={skillsByPlayer}
           />
         ) : game.participants.length === 0 ? (
           <EmptyState

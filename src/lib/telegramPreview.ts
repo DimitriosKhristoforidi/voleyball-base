@@ -1,10 +1,10 @@
-import { formatDateRu, formatTimeRange } from "@/lib/date";
+import { formatDateHeadingRu, formatDateRu, formatTimeRange } from "@/lib/date";
 import {
   effectivePlayedMinutes,
   getGameDurationMinutes,
   isParticipantBillable,
 } from "@/lib/payments";
-import { getPublicGameUrl } from "@/lib/publicGameUrl";
+import { getPublicGameUrl, getRateGameUrl, getStatsUrl } from "@/lib/publicGameUrl";
 import type { GameDetail } from "@/types/domain";
 
 const TEAM_COLOR_EMOJI: Record<string, string> = {
@@ -144,5 +144,21 @@ export function buildTeamsPreview(game: GameDetail): string {
   }
 
   lines.push("", `🔗 ${getPublicGameUrl(game.id)}`);
+  return lines.join("\n");
+}
+
+/** Post-game rating invite. Same copy as buildRatingMessage in the edge function. */
+export function buildRatingPreview(game: Pick<GameDetail, "id" | "game_date" | "title">): string {
+  const lines: string[] = [];
+  const title = game.title?.trim();
+  if (title) lines.push(title, "");
+  lines.push(
+    `🏐 Оценим игру ${formatDateHeadingRu(game.game_date)}!`,
+    "Выбери себя и поставь оценки ребятам — займёт пару минут.",
+    "Ссылка работает 2 дня.",
+    "",
+    `👉 ${getRateGameUrl(game.id)}`,
+    `📊 Статистика: ${getStatsUrl()}`,
+  );
   return lines.join("\n");
 }

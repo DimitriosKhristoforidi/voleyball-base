@@ -1,11 +1,23 @@
 /**
- * Absolute URL for the public (unauthenticated) game view.
+ * Absolute URLs for the public (unauthenticated) pages.
  * Set VITE_PUBLIC_APP_URL in production if the app is served from a fixed domain.
  */
-export function getPublicGameUrl(gameId: string): string {
+function base(): string {
   const configured = import.meta.env.VITE_PUBLIC_APP_URL as string | undefined;
-  const base =
+  return (
     configured?.replace(/\/$/, "") ??
-    (typeof window !== "undefined" ? window.location.origin : "");
-  return `${base}/games/${gameId}/view`;
+    (typeof window !== "undefined" ? window.location.origin : "")
+  );
+}
+
+export function getPublicGameUrl(gameId: string): string {
+  return `${base()}/games/${gameId}/view`;
+}
+
+export function getRateGameUrl(gameId: string): string {
+  return `${base()}/games/${gameId}/rate`;
+}
+
+export function getStatsUrl(): string {
+  return `${base()}/stats`;
 }

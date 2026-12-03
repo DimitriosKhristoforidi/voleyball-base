@@ -15,4 +15,8 @@ export const telegramService: typeof Real.telegramService = {
     await sleep(400);
     return { ok: true, sent_at: new Date().toISOString() };
   },
+  async sendRatingInvite() {
+    await sleep(400);
+    return { ok: true, sent_at: new Date().toISOString() };
+  },
 };
