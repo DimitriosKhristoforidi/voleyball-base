@@ -300,6 +300,41 @@ export type Database = {
         Args: { p_game_id: string };
         Returns: Json;
       };
+      get_rating_session: {
+        Args: { p_game_id: string };
+        Returns: Json;
+      };
+      submit_ratings: {
+        Args: { p_game_id: string; p_rater_id: string; p_ratings: Json };
+        Returns: Json;
+      };
+      get_public_stats: {
+        Args: Record<string, never>;
+        Returns: Json;
+      };
+      get_public_player: {
+        Args: { p_player_id: string };
+        Returns: Json;
+      };
+      player_effective_skills: {
+        Args: Record<string, never>;
+        Returns: {
+          player_id: string;
+          skill_power: number | null;
+          skill_speed: number | null;
+          skill_jumping: number | null;
+          skill_technique: number | null;
+          skill_stamina: number | null;
+          skill_intelligence: number | null;
+          skill_serve: number | null;
+          skill_block: number | null;
+          skill_set: number | null;
+          skill_attack: number | null;
+          skill_reception: number | null;
+          peer_count: number;
+          source: string;
+        }[];
+      };
     };
     // NOTE: `cost_source` is a CHECK-constrained text column in Postgres,
     // not a real Postgres enum. We model it as a TS literal type here for safety.

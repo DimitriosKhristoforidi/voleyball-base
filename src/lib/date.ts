@@ -134,3 +134,8 @@ export function formatDateHeadingRu(isoDate: string | null | undefined): string 
   const weekday = DAYS_SHORT_RU[new Date(y, m - 1, d).getDay()];
   return `${weekday}, ${d} ${MONTHS_RU[m - 1]}`;
 }
+
+/** Today's date (YYYY-MM-DD) in the group's time zone, as the SQL side uses. */
+export function todayInBishkek(now: Date = new Date()): string {
+  return now.toLocaleDateString("en-CA", { timeZone: "Asia/Bishkek" });
+}
