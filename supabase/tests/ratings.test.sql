@@ -143,6 +143,10 @@ do $$ begin
   assert get_public_stats() is not null;
   assert get_rating_session('10000000-0000-0000-0000-000000000001') is not null;
 end $$;
+-- internal helpers are not callable by anon (Supabase grants new functions to anon by default)
+select pg_temp.expect_error('select * from player_effective_skills()', 'permission denied for function player_effective_skills');
+select pg_temp.expect_error('select * from public_player_stats()', 'permission denied for function public_player_stats');
+select pg_temp.expect_error('select public_group_avg()', 'permission denied for function public_group_avg');
 -- anon can submit (empty list = "rated nobody", still counts as rated)
 do $$ begin
   perform submit_ratings('10000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-000000000003', '[]');

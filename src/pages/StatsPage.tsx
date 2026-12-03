@@ -84,7 +84,7 @@ export default function StatsPage() {
                   <span className="flex flex-col items-end gap-0.5">
                     <Rating label="Рейтинг" value={p.rating} />
                     <span className="text-xs tabular-nums text-muted">
-                      {p.attended_90}/{p.games_90} игр
+                      {p.attended_90}/{p.games_90} · {p.games_total} всего
                     </span>
                   </span>
                 }

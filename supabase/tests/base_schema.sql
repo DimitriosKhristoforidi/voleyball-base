@@ -65,3 +65,7 @@ alter table games enable row level security;
 alter table game_participants enable row level security;
 alter table venues enable row level security;
 grant usage on schema public to anon, authenticated;
+
+-- Supabase's default privileges: every new function in public is executable
+-- by anon and authenticated directly (revoking from PUBLIC is not enough).
+alter default privileges in schema public grant execute on functions to anon, authenticated;

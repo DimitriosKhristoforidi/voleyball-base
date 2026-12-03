@@ -130,7 +130,9 @@ language sql stable security definer set search_path = public as $$
   left join agg a on a.ratee_id = p.id
 $$;
 
-revoke all on function public.player_effective_skills() from public;
+-- Supabase grants EXECUTE on new functions to anon directly, so revoke from
+-- anon explicitly (revoking from PUBLIC alone does not remove that grant).
+revoke all on function public.player_effective_skills() from public, anon;
 grant execute on function public.player_effective_skills() to authenticated;
 
 -- Prefill for the rating card: rounded, clamped to 1..5, unknown -> 3.
@@ -302,7 +304,7 @@ language sql stable security definer set search_path = public as $$
   left join att a on a.player_id = p.id
 $$;
 
-revoke all on function public.public_player_stats() from public;
+revoke all on function public.public_player_stats() from public, anon, authenticated;
 
 create or replace function public.public_group_avg()
 returns json language sql stable security definer set search_path = public as $$
@@ -324,7 +326,7 @@ returns json language sql stable security definer set search_path = public as $$
   where p.is_active
 $$;
 
-revoke all on function public.public_group_avg() from public;
+revoke all on function public.public_group_avg() from public, anon, authenticated;
 
 create or replace function public.get_public_stats()
 returns json language sql stable security definer set search_path = public as $$
@@ -363,3 +365,7 @@ revoke all on function public.get_rating_session(uuid), public.submit_ratings(uu
   public.get_public_stats(), public.get_public_player(uuid) from public;
 grant execute on function public.get_rating_session(uuid), public.submit_ratings(uuid, uuid, jsonb),
   public.get_public_stats(), public.get_public_player(uuid) to anon, authenticated;
+
+-- Small helpers: only used inside the functions above.
+revoke all on function public.bishkek_today(), public.rating_window(date, game_status),
+  public.rating_prefill(numeric) from public, anon;
