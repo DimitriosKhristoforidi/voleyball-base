@@ -1,7 +1,28 @@
 import { supabase } from "@/lib/supabase";
-import type { Player, PlayerInsert, PlayerUpdate } from "@/types/domain";
+import {
+  PLAYER_ALL_SKILL_FIELDS,
+  type EffectiveSkillsRow,
+  type Player,
+  type PlayerInsert,
+  type PlayerUpdate,
+  type SkillValues,
+} from "@/types/domain";
 
 export const playersService = {
+  /** Effective skills (peer average or manual) for every player. */
+  async listEffectiveSkills(): Promise<EffectiveSkillsRow[]> {
+    const { data, error } = await supabase.rpc("player_effective_skills");
+    if (error) throw error;
+    return (data ?? []).map((r) => ({
+      player_id: r.player_id,
+      skills: Object.fromEntries(
+        PLAYER_ALL_SKILL_FIELDS.map((f) => [f, r[f] == null ? null : Number(r[f])]),
+      ) as SkillValues,
+      peer_count: r.peer_count,
+      source: r.source === "peers" ? "peers" : "manual",
+    }));
+  },
+
   async list(options?: {
     onlyActive?: boolean;
     search?: string;

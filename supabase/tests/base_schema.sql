@@ -1,0 +1,71 @@
+-- Minimal stand-in for the production schema (created outside migrations).
+-- Mirrors src/types/database.ts; used only by scripts/sql-test.sh.
+create extension if not exists pgcrypto;
+
+do $$ begin
+  create role anon nologin;
+exception when duplicate_object then null; end $$;
+do $$ begin
+  create role authenticated nologin;
+exception when duplicate_object then null; end $$;
+
+create type game_status as enum ('planned', 'completed', 'cancelled');
+create type participant_status as enum ('invited', 'confirmed', 'attended', 'absent', 'cancelled');
+create type payment_method as enum ('cash', 'bank_transfer', 'other');
+create or replace function public.set_updated_at() returns trigger
+language plpgsql as $$ begin new.updated_at = now(); return new; end $$;
+
+create type cost_source as enum ('manual', 'venue_auto');
+
+create table players (
+  id uuid primary key default gen_random_uuid(),
+  full_name text not null,
+  is_active boolean not null default true,
+  notes text, phone text, positions text[],
+  telegram_url text, telegram_username text,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+create table venues (
+  id uuid primary key default gen_random_uuid(),
+  name text not null, address text, map_url text,
+  hourly_price numeric, currency text not null default 'KGS', notes text,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+create table games (
+  id uuid primary key default gen_random_uuid(),
+  title text, game_date date not null,
+  start_time time not null, end_time time,
+  status game_status not null default 'planned',
+  venue_id uuid references venues(id),
+  total_cost numeric, cost_source cost_source not null default 'manual',
+  max_players int, notes text, price_per_player numeric,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+create table game_participants (
+  id uuid primary key default gen_random_uuid(),
+  game_id uuid not null references games(id) on delete cascade,
+  player_id uuid not null references players(id) on delete cascade,
+  status participant_status not null default 'invited',
+  has_paid boolean not null default false,
+  paid_amount numeric, payment_method payment_method, payment_note text,
+  is_billable boolean not null default true,
+  played_minutes int, attendance_note text,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+alter table players enable row level security;
+alter table games enable row level security;
+alter table game_participants enable row level security;
+alter table venues enable row level security;
+grant usage on schema public to anon, authenticated;
+
+-- Supabase's default privileges: every new function in public is executable
+-- by anon and authenticated directly (revoking from PUBLIC is not enough).
+alter default privileges in schema public grant execute on functions to anon, authenticated;

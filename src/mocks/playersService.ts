@@ -1,8 +1,13 @@
 import type * as Real from "../services/playersService";
 import type { Player } from "@/types/domain";
 import { db, sleep, uid } from "./data";
+import { effectiveFor } from "./derived";
 
 export const playersService: typeof Real.playersService = {
+  async listEffectiveSkills() {
+    await sleep();
+    return db.players.map(effectiveFor);
+  },
   async list(options) {
     await sleep();
     const term = options?.search?.trim().toLowerCase();

@@ -11,6 +11,8 @@ interface SkillRadarProps {
   player: Skills;
   /** Skills to plot, in clockwise order starting from the top vertex. */
   fields: readonly PlayerSkillField[];
+  /** Extra shapes drawn under/over the main one (group average, a second player). */
+  overlays?: { values: Skills; tone: "muted" | "money" }[];
   className?: string;
 }
 
@@ -28,7 +30,7 @@ function point(angleDeg: number, radius: number): [number, number] {
 }
 
 /** Radar chart of the given player skills (0-5), one axis per field. */
-export function SkillRadar({ player, fields, className }: SkillRadarProps) {
+export function SkillRadar({ player, fields, overlays = [], className }: SkillRadarProps) {
   const n = fields.length;
   const angleAt = (i: number) => -90 + (360 / n) * i;
   const values = fields.map((f) => player[f] ?? 0);
@@ -76,6 +78,22 @@ export function SkillRadar({ player, fields, className }: SkillRadarProps) {
           />
         );
       })}
+
+      {/* Overlays: group average (muted, under) and comparisons (money) */}
+      {overlays.map((o, k) => (
+        <polygon
+          key={k}
+          points={polygon((i) => (R * (o.values[fields[i]] ?? 0)) / PLAYER_SKILL_MAX)}
+          className={
+            o.tone === "muted"
+              ? "fill-muted/10 stroke-muted/60"
+              : "fill-money/20 stroke-money"
+          }
+          strokeWidth={o.tone === "muted" ? 1.5 : 2}
+          strokeDasharray={o.tone === "muted" ? "4 3" : undefined}
+          strokeLinejoin="round"
+        />
+      ))}
 
       {/* Value shape */}
       <polygon

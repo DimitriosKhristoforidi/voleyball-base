@@ -128,6 +128,13 @@ TELEGRAM_REMINDER_IMAGE_PATH=photo_2026-06-04 22.21.47.jpeg
 
 There is **no automatic sending** — you decide when to send from the admin panel.
 
+### Post-game rating invite
+
+Game screen → «⋯» → «Позвать оценить» sends a message with the link to
+`/games/<id>/rate` and to `/stats` (`send-game-reminder` with
+`mode: "rating"`). Requires the `PUBLIC_APP_URL` secret and at least one
+participant marked «Пришёл». Available from game day until two days after.
+
 ## Functions
 
 | Function | Auth | Purpose |

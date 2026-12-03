@@ -10,3 +10,11 @@ describe("formatDateHeadingRu", () => {
     expect(formatDateHeadingRu(null)).toBe("-");
   });
 });
+
+describe("todayInBishkek", () => {
+  it("uses the Asia/Bishkek date (UTC+6)", async () => {
+    const { todayInBishkek } = await import("./date");
+    expect(todayInBishkek(new Date("2026-12-02T19:30:00Z"))).toBe("2026-12-03");
+    expect(todayInBishkek(new Date("2026-12-02T17:00:00Z"))).toBe("2026-12-02");
+  });
+});

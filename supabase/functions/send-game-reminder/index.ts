@@ -3,6 +3,7 @@ import { createClient } from "jsr:@supabase/supabase-js@2";
 import { Bot } from "npm:grammy@^1.34.0";
 import { createAdminClient, fetchGameForTelegram } from "./_shared/game-data.ts";
 import {
+  buildRatingMessage,
   buildReminderMessage,
   buildTeamsMessage,
 } from "./_shared/telegram-message.ts";
@@ -46,7 +47,8 @@ Deno.serve(async (req) => {
     const body = await req.json();
     const gameId = body?.game_id as string | undefined;
     const withImage = body?.with_image === true;
-    const mode = body?.mode === "teams" ? "teams" : "reminder";
+    const mode =
+      body?.mode === "teams" ? "teams" : body?.mode === "rating" ? "rating" : "reminder";
     if (!gameId) {
       return jsonResponse({ error: "game_id is required" }, 400);
     }
@@ -77,6 +79,17 @@ Deno.serve(async (req) => {
     }
 
     const bot = new Bot(botToken);
+
+    if (mode === "rating") {
+      if (!publicAppUrl) {
+        return jsonResponse({ error: "Set PUBLIC_APP_URL to send rating links" }, 503);
+      }
+      if (!game.roster.some((r) => r.status === "attended")) {
+        return jsonResponse({ error: "Сначала отметьте, кто пришёл" }, 400);
+      }
+      await sendTelegramReminder(bot, chatId, buildRatingMessage(game, publicAppUrl), null);
+      return jsonResponse({ ok: true, sent_at: new Date().toISOString(), mode });
+    }
 
     if (mode === "teams") {
       if (!game.teams || game.teams.length === 0) {

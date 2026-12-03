@@ -3,6 +3,10 @@
  * only reachable through the mock-mode aliases in vite.config.ts.
  */
 import { defaultBillableForStatus } from "@/lib/payments";
+import {
+  PLAYER_ALL_SKILL_FIELDS,
+  type SkillScores,
+} from "@/types/domain";
 import type {
   Game,
   GameParticipant,
@@ -139,6 +143,8 @@ const games: Game[] = [
   game("game-next", 7, { title: "Тренировка", venue_id: "v2", total_cost: 3000, cost_source: "manual" }),
   game("game-past", -7, { status: "completed" }),
   game("game-cancelled", 3, { status: "cancelled" }),
+  game("game-rated-closed", -5, { status: "completed" }),
+  game("game-past-2", -14, { status: "completed", venue_id: "v2", total_cost: 3000 }),
   game("game-nocost", 10, { total_cost: null, end_time: null, cost_source: "manual" }),
   game("game-noend", 14, { end_time: null, total_cost: 3000, cost_source: "manual" }),
 ];
@@ -191,7 +197,38 @@ const participants: GameParticipant[] = [
   ...["p1", "p2"].map((p) => part("game-cancelled", p, "confirmed", false)),
   ...["p3", "p5", "p9"].map((p) => part("game-nocost", p, "invited", false)),
   ...["p1", "p4", "p8"].map((p) => part("game-noend", p, "confirmed", false)),
+  ...["p1", "p2", "p3", "p5", "p6", "p9"].map((p) => part("game-rated-closed", p, "attended", true)),
+  ...["p1", "p2", "p5", "p7", "p8", "p12"].map((p) => part("game-past-2", p, "attended", true)),
 ];
 
-export const db = { players, venues, games, teams, participants };
+export interface MockSubmission {
+  id: string;
+  game_id: string;
+  rater_id: string;
+}
+export type MockRating = { submission_id: string; game_id: string; ratee_id: string } & SkillScores;
+
+function scores(base: number, serve = base): SkillScores {
+  const out = {} as SkillScores;
+  for (const f of PLAYER_ALL_SKILL_FIELDS) out[f] = base;
+  out.skill_serve = serve;
+  return out;
+}
+
+const submissions: MockSubmission[] = [];
+const ratings: MockRating[] = [];
+function seedRating(game_id: string, rater_id: string, rated: [string, number, number?][]) {
+  const id = uid("rs");
+  submissions.push({ id, game_id, rater_id });
+  for (const [ratee_id, base, serve] of rated) {
+    ratings.push({ submission_id: id, game_id, ratee_id, ...scores(base, serve) });
+  }
+}
+// Тимур (p5) and Марина (p2) end up with ≥ 3 ratings → peer skills; others stay manual.
+seedRating("game-past", "p1", [["p5", 5, 4], ["p2", 4]]);
+seedRating("game-past", "p3", [["p5", 5], ["p2", 3]]);
+seedRating("game-rated-closed", "p6", [["p5", 4], ["p2", 4, 5]]);
+seedRating("game-past-2", "p8", [["p5", 5], ["p2", 4]]);
+
+export const db = { players, venues, games, teams, participants, submissions, ratings };
 export type MockDb = typeof db;

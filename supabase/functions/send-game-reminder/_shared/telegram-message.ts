@@ -162,6 +162,31 @@ export function buildTeamsMessage(game: GameRow, publicAppUrl: string): string {
   return lines.join("\n");
 }
 
+const DAYS_SHORT_RU = ["Вс", "Пн", "Вт", "Ср", "Чт", "Пт", "Сб"];
+
+function formatDateHeading(isoDate: string): string {
+  const [y, m, d] = isoDate.split("-").map(Number);
+  if (!y || !m || !d) return isoDate;
+  return `${DAYS_SHORT_RU[new Date(y, m - 1, d).getDay()]}, ${d} ${MONTHS_RU[m - 1]}`;
+}
+
+/** Post-game rating invite. Same copy as buildRatingPreview in the web app. */
+export function buildRatingMessage(game: GameRow, publicAppUrl: string): string {
+  const base = publicAppUrl.replace(/\/$/, "");
+  const lines: string[] = [];
+  const title = game.title?.trim();
+  if (title) lines.push(title, "");
+  lines.push(
+    `🏐 Оценим игру ${formatDateHeading(game.game_date)}!`,
+    "Выбери себя и поставь оценки ребятам — займёт пару минут.",
+    "Ссылка работает 2 дня.",
+    "",
+    `👉 ${base}/games/${game.id}/rate`,
+    `📊 Статистика: ${base}/stats`,
+  );
+  return lines.join("\n");
+}
+
 function displayName(p: {
   full_name: string;
   telegram_username: string | null;

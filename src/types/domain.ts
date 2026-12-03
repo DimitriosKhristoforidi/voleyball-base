@@ -299,3 +299,66 @@ export const PAYMENT_STATUS_LABEL_RU: Record<PaymentStatus, string> = {
   overpaid: "Переплата",
   not_billable: "Без оплаты",
 };
+
+// ---------- Peer ratings & public stats ----------
+
+/** Skill value per field; null = not rated. */
+export type SkillValues = Record<PlayerSkillField, number | null>;
+/** A full 1..5 score per field (a submitted rating). */
+export type SkillScores = Record<PlayerSkillField, number>;
+
+export type SkillSource = "peers" | "manual";
+export type RatingWindow = "open" | "not_yet" | "closed" | "cancelled";
+
+export interface EffectiveSkillsRow {
+  player_id: string;
+  skills: SkillValues;
+  peer_count: number;
+  source: SkillSource;
+}
+
+export interface RatingSessionPlayer {
+  id: string;
+  full_name: string;
+  already_rated: boolean;
+  /** Prefill for the rating card (rounded effective skill, 1..5). */
+  skills: SkillScores;
+}
+
+export interface RatingSession {
+  game: {
+    id: string;
+    game_date: string;
+    start_time: string;
+    end_time: string | null;
+    status: GameStatus;
+    venue_name: string | null;
+  };
+  window: RatingWindow;
+  players: RatingSessionPlayer[];
+}
+
+export type RatingInput = { ratee_id: string } & SkillScores;
+
+export interface PublicPlayerStats {
+  id: string;
+  full_name: string;
+  positions: string[];
+  skills: SkillValues;
+  rating: number | null;
+  peer_count: number;
+  source: SkillSource;
+  attended_90: number;
+  games_90: number;
+  games_total: number;
+}
+
+export interface PublicStats {
+  players: PublicPlayerStats[];
+  group_avg: SkillValues;
+}
+
+export type PublicPlayer = PublicPlayerStats & {
+  recent: { game_date: string; attended: boolean }[];
+  group_avg: SkillValues;
+};

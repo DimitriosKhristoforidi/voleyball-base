@@ -180,8 +180,8 @@ export function PlayerFormModal({
           onChange={(v) => setForm((s) => ({ ...s, positions: v }))}
         />
         <SkillSection
-          title="Навыки"
-          subtitle="0–5 · для баланса команд"
+          title="Стартовые навыки"
+          subtitle="0–5 · пока у игрока меньше 3 оценок от ребят"
           radarFields={PLAYER_SKILL_RADAR_ORDER}
           sliderFields={PLAYER_SKILL_FIELDS}
           labels={PLAYER_SKILL_LABEL_RU}

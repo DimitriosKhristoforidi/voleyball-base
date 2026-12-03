@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { gameParticipantsService, gamesService } from "./gamesService";
+import { RatingError, ratingsService } from "./ratingsService";
+import { publicStatsService } from "./publicStatsService";
+import { playersService } from "./playersService";
 
 describe("mock data store", () => {
   it("persists a participant update so getDetail sees it", async () => {
@@ -31,5 +34,51 @@ describe("mock data store", () => {
     const today = games.find((g) => g.id === "game-today")!;
     expect(today.participants).toHaveLength(12);
     expect(today.participants[0].player.full_name).toBeTruthy();
+  });
+});
+
+describe("mock ratings and public stats", () => {
+  it("game-today is open; a rater can submit once", async () => {
+    const s = await ratingsService.getSession("game-today");
+    expect(s!.window).toBe("open");
+    const rater = s!.players.find((p) => !p.already_rated)!;
+    const other = s!.players.find((p) => p.id !== rater.id)!;
+    await ratingsService.submit("game-today", rater.id, [{ ratee_id: other.id, ...other.skills }]);
+    const after = await ratingsService.getSession("game-today");
+    expect(after!.players.find((p) => p.id === rater.id)!.already_rated).toBe(true);
+    await expect(ratingsService.submit("game-today", rater.id, [])).rejects.toMatchObject({
+      code: "already_rated",
+    });
+    await expect(ratingsService.submit("game-today", rater.id, [])).rejects.toBeInstanceOf(RatingError);
+  });
+
+  it("a closed game rejects ratings", async () => {
+    const s = await ratingsService.getSession("game-rated-closed");
+    expect(s!.window).toBe("closed");
+    await expect(ratingsService.submit("game-rated-closed", "p1", [])).rejects.toMatchObject({
+      code: "rating_closed",
+    });
+  });
+
+  it("public stats hide private fields; someone has peer skills", async () => {
+    const stats = await publicStatsService.getStats();
+    const json = JSON.stringify(stats);
+    expect(json).not.toMatch(/phone|notes|telegram|paid/);
+    expect(stats.players.some((p) => p.source === "peers")).toBe(true);
+    expect(stats.players.every((p) => p.games_90 >= p.attended_90)).toBe(true);
+  });
+
+  it("public player has recent games and group average", async () => {
+    const p = await publicStatsService.getPlayer("p1");
+    expect(p!.recent.length).toBeGreaterThan(0);
+    expect(p!.group_avg.skill_serve).not.toBeNull();
+    expect(await publicStatsService.getPlayer("nope")).toBeNull();
+  });
+
+  it("admin effective skills match public stats", async () => {
+    const rows = await playersService.listEffectiveSkills();
+    const stats = await publicStatsService.getStats();
+    const peer = stats.players.find((p) => p.source === "peers")!;
+    expect(rows.find((r) => r.player_id === peer.id)!.skills).toEqual(peer.skills);
   });
 });

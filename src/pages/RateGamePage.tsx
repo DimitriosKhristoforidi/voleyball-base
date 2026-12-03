@@ -1,0 +1,337 @@
+/**
+ * /games/:id/rate — public post-game rating (no login).
+ * Steps: who are you → one card per other player → summary → thanks.
+ * One submission per (game, rater) is enforced by the server.
+ */
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { Link, useParams } from "react-router-dom";
+import { ArrowLeft, ArrowRight, Check, Volleyball } from "lucide-react";
+import {
+  ActionBar,
+  Avatar,
+  Banner,
+  Button,
+  EmptyState,
+  ListRow,
+  LoadingState,
+  ProgressBar,
+  Rating,
+  SectionTitle,
+} from "@/components/ui";
+import { ratingsService } from "@/services/ratingsService";
+import { RatingError } from "@/services/ratingErrors";
+import { formatDateHeadingRu, formatTimeRange } from "@/lib/date";
+import { buildSubmission, clearDraft, loadDraft, loadMe, saveDraft, saveMe, type Draft } from "@/lib/ratingDraft";
+import {
+  PLAYER_SKILL_FIELDS,
+  PLAYER_SKILL_LABEL_ALL,
+  PLAYER_VOLLEY_SKILL_FIELDS,
+  type PlayerSkillField,
+  type RatingSession,
+  type SkillScores,
+} from "@/types/domain";
+
+type Step = "who" | "card" | "summary" | "done";
+
+const CLOSED_TEXT = {
+  not_yet: { title: "Оценка откроется в день игры", icon: "⏳" },
+  closed: { title: "Оценка закрыта", icon: "🔒" },
+  cancelled: { title: "Игра отменена", icon: "🚫" },
+} as const;
+
+export default function RateGamePage() {
+  const { id = "" } = useParams<{ id: string }>();
+  const [session, setSession] = useState<RatingSession | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [step, setStep] = useState<Step>("who");
+  const [draft, setDraft] = useState<Draft | null>(null);
+  const [sending, setSending] = useState(false);
+
+  const load = useCallback(async () => {
+    try {
+      const s = await ratingsService.getSession(id);
+      setSession(s);
+      const saved = loadDraft(id);
+      const rater = s?.players.find((p) => p.id === saved?.raterId);
+      if (saved && rater && !rater.already_rated) {
+        setDraft(saved);
+        setStep("card");
+      }
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Не удалось загрузить игру");
+    } finally {
+      setLoading(false);
+    }
+  }, [id]);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  const others = useMemo(
+    () => (session && draft ? session.players.filter((p) => p.id !== draft.raterId) : []),
+    [session, draft],
+  );
+
+  function update(next: Draft) {
+    setDraft(next);
+    saveDraft(id, next);
+  }
+
+  function pickMe(playerId: string) {
+    saveMe(playerId);
+    setError(null);
+    update({ raterId: playerId, index: 0, scores: {} });
+    setStep("card");
+  }
+
+  async function send() {
+    if (!draft) return;
+    setSending(true);
+    setError(null);
+    try {
+      await ratingsService.submit(id, draft.raterId, buildSubmission(others.map((p) => p.id), draft.scores));
+      clearDraft(id);
+      setStep("done");
+    } catch (e) {
+      if (e instanceof RatingError && e.code === "already_rated") {
+        clearDraft(id);
+        setDraft(null);
+        setStep("who");
+        setError("С этого имени уже оценили эту игру");
+        await load();
+      } else if (e instanceof RatingError && e.code === "rating_closed") {
+        setError("Оценка уже закрыта");
+      } else {
+        setError("Не удалось отправить. Проверьте интернет и попробуйте ещё раз");
+      }
+    } finally {
+      setSending(false);
+    }
+  }
+
+  if (loading) return <Shell><LoadingState /></Shell>;
+  if (!session) {
+    return (
+      <Shell>
+        <EmptyState title="Игра не найдена" description={error ?? "Проверьте ссылку"} icon="🏐" />
+      </Shell>
+    );
+  }
+
+  const header = (
+    <div className="mb-5">
+      <div className="flex items-center gap-2 text-[15px] font-semibold text-muted">
+        <span className="flex size-8 items-center justify-center rounded-full bg-accent text-accent-foreground">
+          <Volleyball className="size-4" />
+        </span>
+        Оценка игры
+      </div>
+      <h1 className="mt-3 text-[28px] font-bold leading-tight tracking-tight">
+        {formatDateHeadingRu(session.game.game_date)}
+      </h1>
+      <p className="mt-1 text-[15px] text-muted">
+        {[formatTimeRange(session.game.start_time, session.game.end_time), session.game.venue_name]
+          .filter(Boolean)
+          .join(" · ")}
+      </p>
+    </div>
+  );
+
+  if (session.window !== "open") {
+    const t = CLOSED_TEXT[session.window];
+    return (
+      <Shell>
+        {header}
+        <EmptyState
+          title={t.title}
+          icon={t.icon}
+          action={
+            <Button asChild variant="secondary">
+              <Link to="/stats">Статистика игроков</Link>
+            </Button>
+          }
+        />
+      </Shell>
+    );
+  }
+
+  if (step === "done") {
+    return (
+      <Shell>
+        {header}
+        <EmptyState
+          title="Спасибо!"
+          description="Оценки сохранены. Средние обновятся в статистике."
+          icon="🙌"
+          action={
+            <Button asChild>
+              <Link to="/stats">Открыть статистику</Link>
+            </Button>
+          }
+        />
+      </Shell>
+    );
+  }
+
+  if (step === "who" || !draft) {
+    const remembered = loadMe();
+    const list = [...session.players].sort((a, b) =>
+      a.id === remembered ? -1 : b.id === remembered ? 1 : 0,
+    );
+    return (
+      <Shell>
+        {header}
+        {error && <Banner tone="danger" className="mb-3">{error}</Banner>}
+        <SectionTitle>Кто ты?</SectionTitle>
+        {list.length === 0 ? (
+          <p className="py-6 text-[15px] text-muted">На этой игре ещё никого не отметили как пришедших.</p>
+        ) : (
+          <div>
+            {list.map((p) => (
+              <ListRow
+                key={p.id}
+                onClick={p.already_rated ? undefined : () => pickMe(p.id)}
+                muted={p.already_rated}
+                leading={<Avatar name={p.full_name} />}
+                title={p.full_name}
+                subtitle={p.already_rated ? "✓ уже оценил" : p.id === remembered ? "это ты в прошлый раз" : undefined}
+              />
+            ))}
+          </div>
+        )}
+      </Shell>
+    );
+  }
+
+  if (step === "summary") {
+    const rated = others.filter((p) => typeof draft.scores[p.id] === "object").length;
+    return (
+      <Shell>
+        {header}
+        {error && <Banner tone="danger" className="mb-3">{error}</Banner>}
+        <div className="rounded-[20px] bg-surface-secondary p-5 text-center">
+          <div className="text-[22px] font-bold">Готово!</div>
+          <div className="mt-1 text-[15px] text-muted">
+            Оценено {rated} из {others.length}
+            {others.length - rated > 0 && `, пропущено ${others.length - rated}`}
+          </div>
+        </div>
+        <ActionBar>
+          <Button variant="secondary" size="lg" onClick={() => setStep("card")} disabled={sending}>
+            <ArrowLeft />
+            Назад
+          </Button>
+          <Button size="lg" className="flex-1" loading={sending} onClick={() => void send()}>
+            <Check />
+            Отправить
+          </Button>
+        </ActionBar>
+      </Shell>
+    );
+  }
+
+  // step === "card"
+  const index = Math.min(draft.index, Math.max(0, others.length - 1));
+  const ratee = others[index];
+  if (!ratee) {
+    // Nobody else came: go straight to the summary.
+    return (
+      <Shell>
+        {header}
+        <p className="py-6 text-[15px] text-muted">Оценивать некого — кроме тебя никто не отмечен.</p>
+        <Button onClick={() => setStep("summary")}>Дальше</Button>
+      </Shell>
+    );
+  }
+  const current = draft.scores[ratee.id];
+  const values: SkillScores = current && current !== "skip" ? current : ratee.skills;
+
+  function setScore(field: PlayerSkillField, v: number | null) {
+    if (v == null || !draft) return;
+    update({ ...draft, scores: { ...draft.scores, [ratee.id]: { ...values, [field]: v } } });
+  }
+  function go(nextIndex: number, mark: SkillScores | "skip") {
+    if (!draft) return;
+    const scores = { ...draft.scores, [ratee.id]: mark };
+    if (nextIndex >= others.length) {
+      update({ ...draft, scores, index: others.length - 1 });
+      setStep("summary");
+    } else {
+      update({ ...draft, scores, index: nextIndex });
+    }
+    window.scrollTo({ top: 0 });
+  }
+
+  return (
+    <Shell>
+      {header}
+      <div className="mb-2 flex items-center justify-between text-sm text-muted">
+        <span>
+          Игрок {index + 1} из {others.length}
+        </span>
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={() => {
+            setDraft(null);
+            clearDraft(id);
+            setStep("who");
+          }}
+        >
+          Это не я
+        </Button>
+      </div>
+      <ProgressBar value={index} max={others.length} label="Прогресс оценки" tone="accent" />
+
+      <div key={ratee.id} className="anim-pop-in mt-5 flex items-center gap-3">
+        <Avatar name={ratee.full_name} size="lg" />
+        <div className="min-w-0">
+          <div className="truncate text-[22px] font-bold leading-tight">{ratee.full_name}</div>
+          <div className="text-sm text-muted">Поменяй то, что сегодня бросилось в глаза</div>
+        </div>
+      </div>
+
+      {[
+        { title: "Общие", fields: PLAYER_SKILL_FIELDS },
+        { title: "Волейбольные", fields: PLAYER_VOLLEY_SKILL_FIELDS },
+      ].map((group) => (
+        <section key={group.title}>
+          <SectionTitle>{group.title}</SectionTitle>
+          <div className="flex flex-col gap-1">
+            {group.fields.map((f) => (
+              <div key={f} className="flex min-h-11 items-center justify-between gap-2">
+                <span className="min-w-0 flex-1 truncate text-[15px]">{PLAYER_SKILL_LABEL_ALL[f]}</span>
+                <Rating label={`${ratee.full_name}: ${PLAYER_SKILL_LABEL_ALL[f]}`} value={values[f]} onChange={(v) => setScore(f, v)} />
+              </div>
+            ))}
+          </div>
+        </section>
+      ))}
+
+      <ActionBar>
+        {index > 0 && (
+          <Button variant="secondary" size="lg" onClick={() => update({ ...draft, index: index - 1 })} aria-label="Назад">
+            <ArrowLeft />
+          </Button>
+        )}
+        <Button variant="secondary" size="lg" className="flex-1" onClick={() => go(index + 1, "skip")}>
+          Пропустить
+        </Button>
+        <Button size="lg" className="flex-1" onClick={() => go(index + 1, values)}>
+          Дальше
+          <ArrowRight />
+        </Button>
+      </ActionBar>
+    </Shell>
+  );
+}
+
+function Shell({ children }: { children: React.ReactNode }) {
+  return (
+    <div className="min-h-full bg-background px-4 pt-6">
+      <div className="mx-auto flex min-h-[calc(100dvh-1.5rem)] w-full max-w-lg flex-col">{children}</div>
+    </div>
+  );
+}
