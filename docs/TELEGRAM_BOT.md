@@ -138,6 +138,21 @@ going, the limit, and the reserve. Under the message there are buttons
   nothing.
 - The message is updated in place with the new list.
 
+**One pinned message per game.** Sending the reminder again deletes the
+previous one of that game, pins the new one silently and removes the
+«бот закрепил сообщение» notice. Any change in the admin app (time, place,
+cost, players, reserve, cancellation) redraws the pinned message within a
+minute (`scheduled-tasks`). A cancelled game shows «⚠️ Игра отменена» without
+buttons; cancelled and finished games are unpinned automatically.
+The bot must be a **group admin** with «Pin messages» and «Delete messages»;
+without them the reminder is still sent and the admin app says what to grant.
+
+A game may have no time yet («время уточняется»): the message says
+«время уточним», sign-up stays open until the end of the game day, and the
+rating invite waits until a time is set. After changing date, time or place
+(or cancelling) the admin app offers «Сообщить в чат?» — a short reply to the
+pinned message; it is sent only if the admin confirms.
+
 Your project already has a public bucket `Image` with an uploaded photo — set:
 
 ```
@@ -175,12 +190,13 @@ before sending) does two things on every call:
 2. Next day from 10:00 (Bishkek) → «Ещё не оценили игру …» with the list of
    those who came but haven't rated. If everyone rated, nothing is sent.
 
-Run it every 10 minutes with pg_cron (SQL editor, once, on the project):
+It also redraws outdated pinned reminders and unpins finished/cancelled
+games. Run it **every minute** with pg_cron (SQL editor, once, on the project):
 
 ```sql
 select cron.schedule(
   'scheduled-tasks',
-  '*/10 * * * *',
+  '* * * * *',
   $$select net.http_post(
       url := 'https://<PROJECT_REF>.supabase.co/functions/v1/scheduled-tasks',
       headers := '{"Content-Type": "application/json"}'::jsonb,
@@ -189,6 +205,7 @@ select cron.schedule(
 );
 -- check: select * from cron.job; select * from cron.job_run_details order by start_time desc limit 5;
 -- stop:  select cron.unschedule('scheduled-tasks');
+-- change: select cron.alter_job((select jobid from cron.job where jobname = 'scheduled-tasks'), schedule := '* * * * *');
 ```
 
 ## Functions
@@ -197,6 +214,6 @@ select cron.schedule(
 |----------|------|---------|
 | `telegram-bot` | Webhook secret | `/start`, `/chatid`, «Иду / Не иду» buttons |
 | `send-game-reminder` | User JWT | Manual send from admin UI: reminder, teams, rating, debts |
-| `scheduled-tasks` | none (idempotent) | Rating invite + nudge, called by pg_cron |
+| `scheduled-tasks` | none (idempotent) | Pinned reminder refresh/unpin, rating invite + nudge, called by pg_cron every minute |
 
 Shared code lives in `supabase/functions/_shared/`.

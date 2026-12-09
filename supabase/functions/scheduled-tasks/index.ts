@@ -1,6 +1,7 @@
 /**
- * Runs every 10 minutes from pg_cron (see docs/TELEGRAM_BOT.md). Sends only what
- * is due: the post-game rating invite and the next-morning nudge. Each game is
+ * Runs every minute from pg_cron (see docs/TELEGRAM_BOT.md). Does only what is
+ * due: redraws outdated pinned reminders, unpins finished or cancelled games,
+ * sends the post-game rating invite and the next-morning nudge. Each game is
  * claimed in the database before sending, so a repeated or parallel call never
  * sends twice; a failed send releases the claim for the next run. Safe to call
  * by anyone, so no secret is needed.
@@ -11,6 +12,7 @@ import { createAdminClient, fetchGameForTelegram } from "../_shared/game-data.ts
 import { buildRatingMessage } from "../_shared/telegram-message.ts";
 import { buildNudgeMessage } from "../_shared/bot-messages.ts";
 import { sendTelegramReminder } from "../_shared/telegram-send.ts";
+import { editReminder, reminderContent } from "../_shared/pinned-reminder.ts";
 
 const env = (n: string) => Deno.env.get(n)?.trim() || undefined;
 
@@ -23,7 +25,47 @@ Deno.serve(async () => {
   }
   const admin = createAdminClient();
   const bot = new Bot(token);
-  const done = { invites: 0, nudges: 0, skipped: 0, failed: 0 };
+  const done = { refreshed: 0, unpinned: 0, invites: 0, nudges: 0, skipped: 0, failed: 0 };
+
+  // Pinned reminders: redraw what changed since the last run.
+  const { data: refresh, error: rErr } = await admin.rpc("claim_reminder_refreshes");
+  if (rErr) return Response.json({ error: rErr.message }, { status: 500 });
+  for (const r of (refresh ?? []) as { game_id: string; message_id: number; photo: boolean; with_payment: boolean }[]) {
+    try {
+      const game = await fetchGameForTelegram(admin, r.game_id);
+      if (!game) continue;
+      const content = reminderContent(game, appUrl, { photo: r.photo, withPayment: r.with_payment });
+      const outcome = await editReminder(bot.api, chatId, Number(r.message_id), r.photo, content);
+      if (outcome === "gone") {
+        // Deleted in the chat by hand: stop tracking it.
+        await admin.from("games").update({ tg_message_id: null, tg_pinned: false })
+          .eq("id", r.game_id).eq("tg_message_id", r.message_id);
+      }
+      done.refreshed++;
+    } catch (err) {
+      console.error("scheduled-tasks refresh", r.game_id, err);
+      done.failed++;
+      await admin.from("games").update({ tg_dirty_at: new Date().toISOString() }).eq("id", r.game_id);
+    }
+  }
+
+  const { data: unpins, error: uErr } = await admin.rpc("claim_reminder_unpins");
+  if (uErr) return Response.json({ error: uErr.message }, { status: 500 });
+  for (const u of (unpins ?? []) as { game_id: string; message_id: number }[]) {
+    try {
+      await bot.api.unpinChatMessage(chatId, Number(u.message_id));
+      done.unpinned++;
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      console.warn("scheduled-tasks unpin", u.game_id, msg);
+      // Not pinned any more / message gone: nothing to retry. Otherwise next run.
+      if (!/not found|not pinned|MESSAGE_ID_INVALID/i.test(msg)) {
+        done.failed++;
+        await admin.from("games").update({ tg_pinned: true })
+          .eq("id", u.game_id).eq("tg_message_id", u.message_id);
+      }
+    }
+  }
 
   const { data: invites, error: iErr } = await admin.rpc("claim_rating_invites");
   if (iErr) return Response.json({ error: iErr.message }, { status: 500 });

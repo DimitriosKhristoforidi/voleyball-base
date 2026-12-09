@@ -63,7 +63,7 @@ export interface PublicGameView {
   id: string;
   title: string | null;
   game_date: string;
-  start_time: string;
+  start_time: string | null;
   end_time: string | null;
   status: GameStatus;
   max_players: number | null;
@@ -337,7 +337,7 @@ export interface RatingSession {
   game: {
     id: string;
     game_date: string;
-    start_time: string;
+    start_time: string | null;
     end_time: string | null;
     status: GameStatus;
     venue_name: string | null;
@@ -395,7 +395,7 @@ export interface RatingAccessRow extends RatingAccess {
 export interface RatingLogGame {
   game_id: string;
   game_date: string;
-  start_time: string;
+  start_time: string | null;
   venue_name: string | null;
   /** How many players submitted ratings for this game. */
   raters: number;

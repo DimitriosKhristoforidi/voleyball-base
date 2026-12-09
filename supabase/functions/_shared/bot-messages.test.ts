@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  buildChangeMessage,
   buildDebtsMessage,
   buildNudgeMessage,
   buildPromotedMessage,
@@ -88,5 +89,35 @@ describe("splitMessage", () => {
     expect(parts.length).toBeGreaterThan(1);
     expect(parts.every((p) => p.length <= 4000)).toBe(true);
     expect(parts.join("\n")).toBe(lines.join("\n"));
+  });
+});
+
+describe("buildChangeMessage", () => {
+  it("lists only what changed, with the old value", () => {
+    expect(
+      buildChangeMessage(
+        { game_date: "2026-12-12", time: "21:00 – 23:00", venue: "СК «Динамо»" },
+        { game_date: "2026-12-12", time: "", venue: null },
+      ),
+    ).toBe(
+      [
+        "📌 Изменения в игре Сб, 12 декабря:",
+        "🕘 21:00 – 23:00 (было: время уточним)",
+        "📍 СК «Динамо» (было: место уточним)",
+      ].join("\n"),
+    );
+    expect(
+      buildChangeMessage(
+        { game_date: "2026-12-13", time: "20:00", venue: "Зал" },
+        { game_date: "2026-12-12", time: "20:00", venue: "Зал" },
+      ),
+    ).toBe("📌 Изменения в игре Вс, 13 декабря:\n📅 Вс, 13 декабря (было: Сб, 12 декабря)");
+    expect(buildChangeMessage({ game_date: "2026-12-12", time: "", venue: null }, { game_date: "2026-12-12", time: "", venue: null })).toBeNull();
+    expect(
+      buildChangeMessage(
+        { game_date: "2026-12-12", time: "20:00", venue: "Зал", cancelled: true },
+        { game_date: "2026-12-12", time: "20:00", venue: "Зал" },
+      ),
+    ).toBe("❌ Игра Сб, 12 декабря отменена");
   });
 });

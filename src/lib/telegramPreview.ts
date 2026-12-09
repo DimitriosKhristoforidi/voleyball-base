@@ -92,10 +92,12 @@ export function buildReminderPreview(
   }
   lines.push(`📅 ${formatDateRu(game.game_date)}`);
   const time = formatTimeRange(game.start_time, game.end_time);
-  if (time) lines.push(`🕘 ${time}`);
+  lines.push(`🕘 ${time || "время уточним"}`);
   if (game.venue?.name) {
     const addr = game.venue.address ? `, ${game.venue.address}` : "";
     lines.push(`📍 ${game.venue.name}${addr}`);
+  } else {
+    lines.push("📍 место уточним");
   }
   if (game.venue?.map_url) lines.push(`🗺 ${game.venue.map_url}`);
   if (withPayment) {
@@ -246,4 +248,31 @@ export function buildDebtsPreview(items: DebtItem[]): string {
       return `${mention(d.full_name, d.telegram_username)} — ${amount} ${currencyLabel(d.currency)} (${day} ${MONTHS_SHORT[m - 1]})`;
     }),
   ].join("\n");
+}
+
+export interface GameFactsPreview {
+  game_date: string;
+  start_time: string | null;
+  end_time: string | null;
+  venue: string | null;
+  cancelled: boolean;
+}
+
+/** Reply to the pinned reminder after date/time/place changed (or the game was cancelled). Same copy as buildChangeMessage. Null when nothing to tell. */
+export function buildChangePreview(after: GameFactsPreview, before: GameFactsPreview): string | null {
+  if (after.cancelled && !before.cancelled) {
+    return `❌ Игра ${formatDateHeadingRu(after.game_date)} отменена`;
+  }
+  const lines: string[] = [];
+  if (after.game_date !== before.game_date) {
+    lines.push(`📅 ${formatDateHeadingRu(after.game_date)} (было: ${formatDateHeadingRu(before.game_date)})`);
+  }
+  const ta = formatTimeRange(after.start_time, after.end_time);
+  const tb = formatTimeRange(before.start_time, before.end_time);
+  if (ta !== tb) lines.push(`🕘 ${ta || "время уточним"} (было: ${tb || "время уточним"})`);
+  if ((after.venue ?? "") !== (before.venue ?? "")) {
+    lines.push(`📍 ${after.venue || "место уточним"} (было: ${before.venue || "место уточним"})`);
+  }
+  if (lines.length === 0) return null;
+  return [`📌 Изменения в игре ${formatDateHeadingRu(after.game_date)}:`, ...lines].join("\n");
 }

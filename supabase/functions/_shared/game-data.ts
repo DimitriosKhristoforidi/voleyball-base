@@ -24,7 +24,7 @@ export interface GameRow {
   id: string;
   title: string | null;
   game_date: string;
-  start_time: string;
+  start_time: string | null;
   end_time: string | null;
   status: string;
   max_players: number | null;
@@ -109,7 +109,7 @@ export async function fetchGameForTelegram(
         ? Number(row.played_minutes)
         : null,
     });
-    const p = row.player as {
+    const p = row.player as unknown as {
       full_name: string;
       telegram_username: string | null;
     };

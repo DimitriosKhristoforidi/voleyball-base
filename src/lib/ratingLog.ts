@@ -21,7 +21,7 @@ export interface RawSubmission {
 
 export interface RawGameSubmission {
   game_id: string;
-  game: { game_date: string; start_time: string; venue: { name: string } | null } | null;
+  game: { game_date: string; start_time: string | null; venue: { name: string } | null } | null;
 }
 
 /** Mean of the 11 skill scores, rounded to one decimal. */
@@ -65,6 +65,6 @@ export function toLogGames(rows: RawGameSubmission[]): RatingLogGame[] {
       });
   }
   return [...byGame.values()].sort(
-    (a, b) => b.game_date.localeCompare(a.game_date) || b.start_time.localeCompare(a.start_time),
+    (a, b) => b.game_date.localeCompare(a.game_date) || (b.start_time ?? "").localeCompare(a.start_time ?? ""),
   );
 }

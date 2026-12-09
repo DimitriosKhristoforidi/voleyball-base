@@ -66,8 +66,17 @@ export function formatTimeRange(
 ): string {
   const s = formatTime(start);
   const e = formatTime(end);
-  if (s && e) return `${s} – ${e}`;
+  if (!s) return "";
+  if (e) return `${s} – ${e}`;
   return s;
+}
+
+/** Time range, or «время уточняется» for a game without a time yet. */
+export function formatTimeOrTbd(
+  start: string | null | undefined,
+  end: string | null | undefined,
+): string {
+  return formatTimeRange(start, end) || "время уточняется";
 }
 
 /** Compare ISO date strings (YYYY-MM-DD). */
