@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { RatingLogSkeleton } from "@/components/skeletons/ScreenSkeletons";
 import { useNavigate, useParams } from "react-router-dom";
-import { ChevronLeft } from "lucide-react";
+import { ChevronLeft, Star } from "lucide-react";
 import { Banner, EmptyState, IconButton } from "@/components/ui";
 import { PageContainer } from "@/components/layout/PageContainer";
 import { RatingLogCard } from "@/components/ratings/RatingLogCard";
@@ -52,7 +52,7 @@ export default function RatingLogPage() {
       </div>
       {error && <Banner tone="danger">{error}</Banner>}
       {log?.length === 0 ? (
-        <EmptyState icon="⭐" title="Пока никто не оценил" />
+        <EmptyState icon={Star} title="Пока никто не оценил" />
       ) : (
         log?.map((s) => <RatingLogCard key={s.id} submission={s} />)
       )}

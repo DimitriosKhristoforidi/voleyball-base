@@ -89,6 +89,9 @@ React Router 6, Supabase. Пакетный менеджер — **pnpm**.
   - поле времени `TimeField`: пилюли + барабан;
   - поле даты `DateField`;
   - `Rating`, `TapToggle`, `Pill`, `Segmented` и др.
+- **Иконки — только SVG из `lucide-react`**, эмодзи в интерфейсе не используем
+  (в т. ч. `EmptyState`: проп `icon` принимает компонент lucide). Эмодзи
+  остаются только в текстах Telegram и в их превью (`telegramPreview.ts`).
 - **Загрузка экрана — только скелетон**, не крутилка: блоки `Skeleton*` из
   `@/components/ui`, готовые скелетоны экранов в
   `src/components/skeletons/ScreenSkeletons.tsx`. Скелетон повторяет отступы

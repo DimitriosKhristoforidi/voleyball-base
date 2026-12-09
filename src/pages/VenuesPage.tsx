@@ -81,7 +81,7 @@ export default function VenuesPage() {
       )}
 
       {venues.length === 0 ? (
-        <EmptyState title="Площадок ещё нет" description="Добавьте первую кнопкой «+»" icon="📍" />
+        <EmptyState title="Площадок ещё нет" description="Добавьте первую кнопкой «+»" icon={MapPin} />
       ) : (
         <div>
           {venues.map((v) => (

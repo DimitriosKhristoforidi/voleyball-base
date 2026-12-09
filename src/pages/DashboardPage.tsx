@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { DashboardSkeleton } from "@/components/skeletons/ScreenSkeletons";
 import { Link } from "react-router-dom";
-import { BarChart3, Check, ChevronRight, Ellipsis, LogOut, Moon, Sun } from "lucide-react";
+import { BarChart3, Check, ChevronRight, Ellipsis, LogOut, Moon, Sun, Volleyball } from "lucide-react";
 import {
   Avatar,
   Banner,
@@ -157,7 +157,7 @@ export default function DashboardPage() {
         <EmptyState
           title="Нет запланированных игр"
           description="Создайте игру на вкладке «Игры»"
-          icon="🏐"
+          icon={Volleyball}
         />
       )}
 

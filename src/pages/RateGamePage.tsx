@@ -6,7 +6,7 @@
 import { RateWhoSkeleton } from "@/components/skeletons/ScreenSkeletons";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { ArrowLeft, ArrowRight, Check, Volleyball } from "lucide-react";
+import { ArrowLeft, ArrowRight, Ban, Check, CircleCheck, Hourglass, Lock, PartyPopper, Volleyball } from "lucide-react";
 import {
   ActionBar,
   Avatar,
@@ -47,9 +47,9 @@ import {
 type Step = "who" | "card" | "summary" | "done";
 
 const CLOSED_TEXT = {
-  not_yet: { title: "Оценка откроется в день игры", icon: "⏳" },
-  closed: { title: "Оценка закрыта", icon: "🔒" },
-  cancelled: { title: "Игра отменена", icon: "🚫" },
+  not_yet: { title: "Оценка откроется в день игры", icon: Hourglass },
+  closed: { title: "Оценка закрыта", icon: Lock },
+  cancelled: { title: "Игра отменена", icon: Ban },
 } as const;
 
 export default function RateGamePage() {
@@ -164,7 +164,7 @@ export default function RateGamePage() {
   if (!session) {
     return (
       <Shell>
-        <EmptyState title="Игра не найдена" description={error ?? "Проверьте ссылку"} icon="🏐" />
+        <EmptyState title="Игра не найдена" description={error ?? "Проверьте ссылку"} icon={Volleyball} />
       </Shell>
     );
   }
@@ -213,7 +213,7 @@ export default function RateGamePage() {
         <EmptyState
           title="Спасибо!"
           description="Оценки сохранены. Средние обновятся в статистике."
-          icon="🙌"
+          icon={PartyPopper}
           action={
             <Button asChild>
               <Link to="/stats">Открыть статистику</Link>
@@ -240,7 +240,7 @@ export default function RateGamePage() {
           <EmptyState
             title="Ты уже оценил эту игру"
             description={me.full_name}
-            icon="✅"
+            icon={CircleCheck}
             action={
               <Button asChild variant="secondary">
                 <Link to="/stats">Статистика игроков</Link>
@@ -268,7 +268,14 @@ export default function RateGamePage() {
                 muted={p.already_rated}
                 leading={<Avatar name={p.full_name} />}
                 title={p.full_name}
-                subtitle={p.already_rated ? "✓ уже оценил" : me ? "это ты в прошлый раз" : undefined}
+                subtitle={
+                  p.already_rated ? (
+                    <span className="inline-flex items-center gap-1">
+                      <Check className="size-3.5" aria-hidden />
+                      уже оценил
+                    </span>
+                  ) : me ? "это ты в прошлый раз" : undefined
+                }
               />
             ))}
             {me && notMeLink}
