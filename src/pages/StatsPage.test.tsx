@@ -19,6 +19,18 @@ const stats: PublicStats = {
       games_90: 12,
       games_total: 37,
     },
+    {
+      id: "p0",
+      full_name: "Аня Новенькая",
+      positions: [],
+      skills: Object.fromEntries(PLAYER_ALL_SKILL_FIELDS.map((f) => [f, null])) as SkillValues,
+      rating: null,
+      peer_count: 1,
+      source: "none",
+      attended_90: 12,
+      games_90: 12,
+      games_total: 12,
+    },
   ],
   group_avg: skills,
 };
@@ -39,5 +51,21 @@ describe("StatsPage", () => {
     );
     expect(await screen.findByText(/9\/12/)).toBeTruthy();
     expect(screen.getByText(/37 всего/)).toBeTruthy();
+  });
+
+  it("puts players without a rating last and says so", async () => {
+    const { default: StatsPage } = await import("./StatsPage");
+    render(
+      <MemoryRouter>
+        <StatsPage />
+      </MemoryRouter>,
+    );
+    await screen.findByText("Алексей Ким");
+    const names = screen.getAllByRole("link").map((a) => a.textContent ?? "");
+    const iRated = names.findIndex((t) => t.includes("Алексей Ким"));
+    const iNew = names.findIndex((t) => t.includes("Аня Новенькая"));
+    expect(iRated).toBeGreaterThanOrEqual(0);
+    expect(iNew).toBeGreaterThan(iRated);
+    expect(names[iNew]).toContain("мало оценок");
   });
 });

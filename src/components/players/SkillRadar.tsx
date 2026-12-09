@@ -34,6 +34,10 @@ export function SkillRadar({ player, fields, overlays = [], className }: SkillRa
   const n = fields.length;
   const angleAt = (i: number) => -90 + (360 / n) * i;
   const values = fields.map((f) => player[f] ?? 0);
+  // A player (or overlay) without any rated skill gets no shape at all.
+  const hasShape = (v: Skills) => fields.some((f) => v[f] != null);
+  const showMain = hasShape(player);
+  const shownOverlays = overlays.filter((o) => hasShape(o.values));
 
   const polygon = (radiusForAxis: (i: number) => number): string =>
     fields
@@ -80,7 +84,7 @@ export function SkillRadar({ player, fields, overlays = [], className }: SkillRa
       })}
 
       {/* Overlays: group average (muted, under) and comparisons (money) */}
-      {overlays.map((o, k) => (
+      {shownOverlays.map((o, k) => (
         <polygon
           key={k}
           points={polygon((i) => (R * (o.values[fields[i]] ?? 0)) / PLAYER_SKILL_MAX)}
@@ -96,18 +100,21 @@ export function SkillRadar({ player, fields, overlays = [], className }: SkillRa
       ))}
 
       {/* Value shape */}
-      <polygon
-        points={polygon((i) => (R * values[i]) / PLAYER_SKILL_MAX)}
-        className="fill-accent/25 stroke-accent"
-        strokeWidth={2}
-        strokeLinejoin="round"
-      />
+      {showMain && (
+        <polygon
+          points={polygon((i) => (R * values[i]) / PLAYER_SKILL_MAX)}
+          className="fill-accent/25 stroke-accent"
+          strokeWidth={2}
+          strokeLinejoin="round"
+        />
+      )}
 
       {/* Vertices */}
-      {fields.map((f, i) => {
-        const [x, y] = point(angleAt(i), (R * values[i]) / PLAYER_SKILL_MAX);
-        return <circle key={f} cx={x} cy={y} r={3} className="fill-accent" />;
-      })}
+      {showMain &&
+        fields.map((f, i) => {
+          const [x, y] = point(angleAt(i), (R * values[i]) / PLAYER_SKILL_MAX);
+          return <circle key={f} cx={x} cy={y} r={3} className="fill-accent" />;
+        })}
 
       {/* Labels (name only; values live in the sliders / bars next to it) */}
       {fields.map((field, i) => {

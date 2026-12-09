@@ -23,10 +23,12 @@ export const ratingsService: typeof Real.ratingsService = {
       .map((p) => db.players.find((x) => x.id === p.player_id)!)
       .sort((a, b) => a.full_name.localeCompare(b.full_name, "ru"))
       .map((p) => {
-        const eff = effectiveFor(p).skills;
+        const e = effectiveFor(p);
+        const eff = e.skills;
         return {
           id: p.id,
           full_name: p.full_name,
+          has_skills: e.source === "peers",
           already_rated: db.submissions.some((s) => s.game_id === gameId && s.rater_id === p.id),
           skills: Object.fromEntries(PLAYER_ALL_SKILL_FIELDS.map((f) => [f, prefillScore(eff[f])])) as SkillScores,
         };
@@ -58,7 +60,7 @@ export const ratingsService: typeof Real.ratingsService = {
       if (r.ratee_id === raterId) throw new RatingError("self_rating");
       if (!attended(gameId, r.ratee_id)) throw new RatingError("not_attended");
       for (const f of PLAYER_ALL_SKILL_FIELDS) {
-        if (![1, 2, 3, 4, 5].includes(r[f])) throw new RatingError("invalid_rating");
+        if (!Number.isInteger(r[f]) || r[f] < 1 || r[f] > 10) throw new RatingError("invalid_rating");
       }
     }
     if (db.submissions.some((s) => s.game_id === gameId && s.rater_id === raterId)) {

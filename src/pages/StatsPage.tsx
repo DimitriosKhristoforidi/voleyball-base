@@ -16,7 +16,7 @@ import {
 import { PublicShell } from "@/components/layout/PublicShell";
 import { positionsText } from "@/lib/players";
 import { publicStatsService } from "@/services/publicStatsService";
-import type { PublicStats } from "@/types/domain";
+import type { PublicPlayerStats, PublicStats } from "@/types/domain";
 
 type Sort = "rating" | "attendance";
 
@@ -35,9 +35,11 @@ export default function StatsPage() {
 
   const players = useMemo(() => {
     const list = [...(stats?.players ?? [])];
+    // Unrated players (rating null) sort as -1, i.e. after everyone rated.
+    const byRating = (a: PublicPlayerStats, b: PublicPlayerStats) => (b.rating ?? -1) - (a.rating ?? -1);
     return sort === "rating"
-      ? list.sort((a, b) => (b.rating ?? -1) - (a.rating ?? -1))
-      : list.sort((a, b) => b.attended_90 - a.attended_90 || (b.rating ?? -1) - (a.rating ?? -1));
+      ? list.sort((a, b) => byRating(a, b) || a.full_name.localeCompare(b.full_name, "ru"))
+      : list.sort((a, b) => b.attended_90 - a.attended_90 || byRating(a, b));
   }, [stats, sort]);
 
   return (
@@ -82,7 +84,11 @@ export default function StatsPage() {
                 subtitle={positionsText(p.positions) || "позиция не указана"}
                 trailing={
                   <span className="flex flex-col items-end gap-0.5">
-                    <Rating label="Рейтинг" value={p.rating} />
+                    {p.rating != null ? (
+                      <Rating label="Рейтинг" value={p.rating} />
+                    ) : (
+                      <span className="text-sm text-muted">мало оценок</span>
+                    )}
                     <span className="text-xs tabular-nums text-muted">
                       {p.attended_90}/{p.games_90} · {p.games_total} всего
                     </span>

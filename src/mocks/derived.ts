@@ -12,18 +12,16 @@ import {
 } from "@/types/domain";
 import { db } from "./data";
 
-function manualSkills(p: Player): SkillValues {
-  return Object.fromEntries(PLAYER_ALL_SKILL_FIELDS.map((f) => [f, p[f]])) as SkillValues;
-}
-
 export function effectiveFor(p: Player): EffectiveSkillsRow {
-  const peer = db.ratings
-    .filter((r) => r.ratee_id === p.id)
-    .map((r) => ({
-      game_date: db.games.find((g) => g.id === r.game_id)?.game_date ?? "1970-01-01",
+  const peer = db.ratings.flatMap((r) => {
+    const g = db.games.find((x) => x.id === r.game_id);
+    if (r.ratee_id !== p.id || !g || g.status === "cancelled") return [];
+    return [{
+      game_date: g.game_date,
       skills: Object.fromEntries(PLAYER_ALL_SKILL_FIELDS.map((f) => [f, r[f]])) as SkillScores,
-    }));
-  return { player_id: p.id, ...effectiveSkills(manualSkills(p), peer, todayISO()) };
+    }];
+  });
+  return { player_id: p.id, ...effectiveSkills(peer, todayISO()) };
 }
 
 export function publicRow(p: Player): PublicPlayerStats {
@@ -54,5 +52,6 @@ export function recentFor(p: Player) {
 }
 
 export function groupAvg(): SkillValues {
+  // Players without effective skills are all-null, so groupAverage skips them.
   return groupAverage(db.players.filter((p) => p.is_active).map((p) => effectiveFor(p).skills));
 }

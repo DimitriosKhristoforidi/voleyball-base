@@ -41,7 +41,6 @@ function player(
   id: string,
   full_name: string,
   positions: string[],
-  skill: number,
   is_active = true,
 ): Player {
   return {
@@ -53,37 +52,26 @@ function player(
     phone: null,
     telegram_username: full_name.split(" ")[0].toLowerCase(),
     telegram_url: null,
-    skill_attack: skill,
-    skill_block: skill - 1,
-    skill_intelligence: skill,
-    skill_jumping: skill,
-    skill_power: skill + 1,
-    skill_reception: skill,
-    skill_serve: skill,
-    skill_set: skill - 1,
-    skill_speed: skill,
-    skill_stamina: skill,
-    skill_technique: skill,
     created_at: NOW,
     updated_at: NOW,
   };
 }
 
 const players: Player[] = [
-  player("p1", "Алексей Ким", ["setter"], 4),
-  player("p2", "Марина Ли", ["outside_hitter"], 4),
-  player("p3", "Данияр Асанов", ["middle_blocker"], 3),
-  player("p4", "Ольга Петрова", ["libero"], 4),
-  player("p5", "Тимур Исаев", ["opposite"], 5),
-  player("p6", "Айгерим Садыкова", ["outside_hitter"], 3),
-  player("p7", "Сергей Волков", ["universal"], 3),
-  player("p8", "Нурлан Беков", ["middle_blocker"], 4),
-  player("p9", "Катя Смирнова", ["setter", "libero"], 3),
-  player("p10", "Эмиль Жумабаев", ["outside_hitter"], 2),
-  player("p11", "Александра Константинопольская-Белоусова", ["universal"], 4),
-  player("p12", "Руслан Токтогулов", ["opposite"], 4),
-  player("p13", "Игорь Неактивный", ["universal"], 3, false),
-  player("p14", "Вика Отпуск", ["libero"], 3, false),
+  player("p1", "Алексей Ким", ["setter"]),
+  player("p2", "Марина Ли", ["outside_hitter"]),
+  player("p3", "Данияр Асанов", ["middle_blocker"]),
+  player("p4", "Ольга Петрова", ["libero"]),
+  player("p5", "Тимур Исаев", ["opposite"]),
+  player("p6", "Айгерим Садыкова", ["outside_hitter"]),
+  player("p7", "Сергей Волков", ["universal"]),
+  player("p8", "Нурлан Беков", ["middle_blocker"]),
+  player("p9", "Катя Смирнова", ["setter", "libero"]),
+  player("p10", "Эмиль Жумабаев", ["outside_hitter"]),
+  player("p11", "Александра Константинопольская-Белоусова", ["universal"]),
+  player("p12", "Руслан Токтогулов", ["opposite"]),
+  player("p13", "Игорь Неактивный", ["universal"], false),
+  player("p14", "Вика Отпуск", ["libero"], false),
 ];
 
 const venues: Venue[] = [
@@ -224,11 +212,12 @@ function seedRating(game_id: string, rater_id: string, rated: [string, number, n
     ratings.push({ submission_id: id, game_id, ratee_id, ...scores(base, serve) });
   }
 }
-// Тимур (p5) and Марина (p2) end up with ≥ 3 ratings → peer skills; others stay manual.
-seedRating("game-past", "p1", [["p5", 5, 4], ["p2", 4]]);
-seedRating("game-past", "p3", [["p5", 5], ["p2", 3]]);
-seedRating("game-rated-closed", "p6", [["p5", 4], ["p2", 4, 5]]);
-seedRating("game-past-2", "p8", [["p5", 5], ["p2", 4]]);
+// Scale 1..10. Тимур (p5) and Марина (p2) get ≥ 3 ratings → peer skills;
+// Алексей (p1) has 2 → still "мало оценок"; everyone else has none.
+seedRating("game-past", "p1", [["p5", 9, 8], ["p2", 7]]);
+seedRating("game-past", "p3", [["p5", 9], ["p2", 6], ["p1", 7]]);
+seedRating("game-rated-closed", "p6", [["p5", 8], ["p2", 7, 9], ["p1", 6]]);
+seedRating("game-past-2", "p8", [["p5", 10], ["p2", 8]]);
 
 export const db = { players, venues, games, teams, participants, submissions, ratings };
 export type MockDb = typeof db;

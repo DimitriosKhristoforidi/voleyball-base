@@ -286,8 +286,8 @@ export default function RateGamePage() {
   }
   const values: SkillScores = cardValues(draft, ratee.id, ratee.skills);
 
-  function setScore(field: PlayerSkillField, v: number | null) {
-    if (v == null || !draft) return;
+  function setScore(field: PlayerSkillField, v: number) {
+    if (!draft) return;
     update(editCard(draft, ratee.id, { ...values, [field]: v }));
   }
   function go(nextIndex: number, mark: SkillScores | "skip") {
@@ -327,7 +327,9 @@ export default function RateGamePage() {
         <Avatar name={ratee.full_name} size="lg" />
         <div className="min-w-0">
           <div className="truncate text-[22px] font-bold leading-tight">{ratee.full_name}</div>
-          <div className="text-sm text-muted">Поменяй то, что сегодня бросилось в глаза</div>
+          <div className="text-sm text-muted">
+            {ratee.has_skills ? "Поменяй то, что сегодня бросилось в глаза" : "Оценок ещё мало — поставь, как видишь"}
+          </div>
         </div>
       </div>
 
@@ -337,12 +339,15 @@ export default function RateGamePage() {
       ].map((group) => (
         <section key={group.title}>
           <SectionTitle>{group.title}</SectionTitle>
-          <div className="flex flex-col gap-1">
+          <div className="flex flex-col gap-3">
             {group.fields.map((f) => (
-              <div key={f} className="flex min-h-11 items-center justify-between gap-2">
-                <span className="min-w-0 flex-1 truncate text-[15px]">{PLAYER_SKILL_LABEL_ALL[f]}</span>
-                <Rating label={`${ratee.full_name}: ${PLAYER_SKILL_LABEL_ALL[f]}`} value={values[f]} onChange={(v) => setScore(f, v)} />
-              </div>
+              <Rating
+                key={f}
+                label={`${ratee.full_name}: ${PLAYER_SKILL_LABEL_ALL[f]}`}
+                caption={PLAYER_SKILL_LABEL_ALL[f]}
+                value={values[f]}
+                onChange={(v) => setScore(f, v)}
+              />
             ))}
           </div>
         </section>
