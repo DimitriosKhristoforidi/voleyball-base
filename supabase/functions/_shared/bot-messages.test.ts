@@ -1,0 +1,80 @@
+import { describe, expect, it } from "vitest";
+import {
+  buildDebtsMessage,
+  buildNudgeMessage,
+  buildPromotedMessage,
+  parseRsvpData,
+  rsvpAnswer,
+  rsvpKeyboard,
+} from "./bot-messages.ts";
+
+const G = "f0000000-0000-0000-0000-000000000001";
+
+describe("rsvp buttons", () => {
+  it("round-trips through callback_data within Telegram's 64 bytes", () => {
+    const kb = rsvpKeyboard(G, true);
+    const [inBtn, outBtn] = kb.inline_keyboard[0];
+    expect(inBtn.text).toBe("✅ Иду");
+    expect(outBtn.text).toBe("❌ Не иду");
+    expect(new TextEncoder().encode(inBtn.callback_data).length).toBeLessThanOrEqual(64);
+    expect(parseRsvpData(inBtn.callback_data)).toEqual({ gameId: G, going: true, withPayment: true });
+    expect(parseRsvpData(rsvpKeyboard(G, false).inline_keyboard[0][1].callback_data)).toEqual({
+      gameId: G, going: false, withPayment: false,
+    });
+  });
+
+  it("ignores foreign callback data", () => {
+    expect(parseRsvpData("rsvp:nope:in")).toBeNull();
+    expect(parseRsvpData("other")).toBeNull();
+  });
+});
+
+describe("rsvpAnswer", () => {
+  it("explains every outcome", () => {
+    expect(rsvpAnswer({ result: "joined" }, "anya")).toBe("Записал! Ты в составе ✅");
+    expect(rsvpAnswer({ result: "waitlist", position: 2 }, "anya")).toBe("Мест нет — ты в резерве №2");
+    expect(rsvpAnswer({ result: "already", position: 1 }, "anya")).toBe("Ты уже в резерве №1");
+    expect(rsvpAnswer({ result: "already" }, "anya")).toBe("Ты уже в списке");
+    expect(rsvpAnswer({ result: "left" }, "anya")).toBe("Понял, ты не идёшь");
+    expect(rsvpAnswer({ result: "marked" }, "anya")).toBe("Отметка уже стоит — напиши админу");
+    expect(rsvpAnswer({ result: "closed" }, "anya")).toBe("Запись закрыта");
+    expect(rsvpAnswer({ result: "not_found" }, "anya")).toBe(
+      "Не нашёл тебя по нику @anya. Попроси админа добавить ник в профиль",
+    );
+    expect(rsvpAnswer({ result: "not_found" }, null)).toBe(
+      "У тебя нет ника в Telegram — попроси админа записать тебя",
+    );
+  });
+});
+
+describe("messages", () => {
+  it("promoted player is mentioned with the game day", () => {
+    expect(buildPromotedMessage("Вика", "vika", "2026-12-11")).toBe(
+      "@vika, освободилось место — ты в основном составе на Пт, 11 декабря 🏐",
+    );
+    expect(buildPromotedMessage("Вика", null, "2026-12-11")).toBe(
+      "Вика, освободилось место — ты в основном составе на Пт, 11 декабря 🏐",
+    );
+  });
+
+  it("nudge lists who has not rated yet", () => {
+    const text = buildNudgeMessage(
+      { id: G, game_date: "2026-12-11", title: null },
+      [{ full_name: "Аня", telegram_username: "anya" }, { full_name: "Дима", telegram_username: null }],
+      "https://x.app/",
+    );
+    expect(text).toContain("Ещё не оценили игру Пт, 11 декабря:");
+    expect(text).toContain("@anya\nДима");
+    expect(text).toContain(`👉 https://x.app/games/${G}/rate`);
+  });
+
+  it("debts: one line per debtor, nick or name, amount and game day", () => {
+    const text = buildDebtsMessage([
+      { full_name: "Аня", telegram_username: "@anya", amount: 480, currency: "KGS", game_date: "2026-12-09" },
+      { full_name: "Дима", telegram_username: null, amount: 1200.4, currency: "KGS", game_date: "2026-12-02" },
+    ]);
+    expect(text).toBe(
+      ["💸 Напоминание об оплате", "", "@anya — 480 сом (9 дек)", "Дима — 1 201 сом (2 дек)"].join("\n"),
+    );
+  });
+});

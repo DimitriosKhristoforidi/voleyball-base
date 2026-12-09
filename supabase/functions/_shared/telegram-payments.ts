@@ -14,7 +14,7 @@ function isParticipantBillable(p: {
   status: string;
   is_billable: boolean;
 }): boolean {
-  if (p.status === "cancelled" || p.status === "absent") return false;
+  if (p.status === "cancelled" || p.status === "absent" || p.status === "waitlist") return false;
   return p.is_billable;
 }
 
@@ -25,7 +25,8 @@ function effectivePlayedMinutes(
   if (participant.played_minutes != null) return participant.played_minutes;
   if (gameDurationMinutes == null) return 0;
   if (
-    participant.status === "cancelled" || participant.status === "absent"
+    participant.status === "cancelled" || participant.status === "absent" ||
+    participant.status === "waitlist"
   ) {
     return 0;
   }

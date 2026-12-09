@@ -93,6 +93,12 @@ export function buildReminderMessage(
     lines.push(`Лимит: ${game.players.length}/${game.max_players}`);
   }
 
+  if (game.reserve.length > 0) {
+    lines.push("");
+    lines.push(`Резерв (${game.reserve.length}):`);
+    game.reserve.forEach((p, i) => lines.push(`${i + 1}. ${displayName(p)}`));
+  }
+
   if (game.status === "cancelled") {
     lines.push("");
     lines.push("⚠️ Игра отменена");
@@ -164,7 +170,7 @@ export function buildTeamsMessage(game: GameRow, publicAppUrl: string): string {
 
 const DAYS_SHORT_RU = ["Вс", "Пн", "Вт", "Ср", "Чт", "Пт", "Сб"];
 
-function formatDateHeading(isoDate: string): string {
+export function formatDateHeading(isoDate: string): string {
   const [y, m, d] = isoDate.split("-").map(Number);
   if (!y || !m || !d) return isoDate;
   return `${DAYS_SHORT_RU[new Date(y, m - 1, d).getDay()]}, ${d} ${MONTHS_RU[m - 1]}`;
@@ -187,7 +193,7 @@ export function buildRatingMessage(game: GameRow, publicAppUrl: string): string 
   return lines.join("\n");
 }
 
-function displayName(p: {
+export function displayName(p: {
   full_name: string;
   telegram_username: string | null;
 }): string {
