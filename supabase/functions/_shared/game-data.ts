@@ -24,7 +24,7 @@ export interface GameRow {
   id: string;
   title: string | null;
   game_date: string;
-  start_time: string;
+  start_time: string | null;
   end_time: string | null;
   status: string;
   max_players: number | null;

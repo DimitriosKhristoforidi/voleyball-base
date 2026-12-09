@@ -130,6 +130,11 @@ export type Database = {
         Row: {
           rating_invite_sent_at: string | null;
           rating_nudge_sent_at: string | null;
+          tg_message_id: number | null;
+          tg_message_photo: boolean;
+          tg_with_payment: boolean;
+          tg_pinned: boolean;
+          tg_dirty_at: string | null;
           cost_source: Database["public"]["Enums"]["cost_source"];
           created_at: string;
           end_time: string | null;
@@ -138,7 +143,7 @@ export type Database = {
           max_players: number | null;
           notes: string | null;
           price_per_player: number | null;
-          start_time: string;
+          start_time: string | null;
           status: Database["public"]["Enums"]["game_status"];
           title: string | null;
           telegram_reminder_sent_at: string | null;
@@ -149,6 +154,11 @@ export type Database = {
         Insert: {
           rating_invite_sent_at?: string | null;
           rating_nudge_sent_at?: string | null;
+          tg_message_id?: number | null;
+          tg_message_photo?: boolean;
+          tg_with_payment?: boolean;
+          tg_pinned?: boolean;
+          tg_dirty_at?: string | null;
           cost_source?: Database["public"]["Enums"]["cost_source"];
           created_at?: string;
           end_time?: string | null;
@@ -157,7 +167,7 @@ export type Database = {
           max_players?: number | null;
           notes?: string | null;
           price_per_player?: number | null;
-          start_time: string;
+          start_time?: string | null;
           status?: Database["public"]["Enums"]["game_status"];
           title?: string | null;
           telegram_reminder_sent_at?: string | null;
@@ -168,6 +178,11 @@ export type Database = {
         Update: {
           rating_invite_sent_at?: string | null;
           rating_nudge_sent_at?: string | null;
+          tg_message_id?: number | null;
+          tg_message_photo?: boolean;
+          tg_with_payment?: boolean;
+          tg_pinned?: boolean;
+          tg_dirty_at?: string | null;
           cost_source?: Database["public"]["Enums"]["cost_source"];
           created_at?: string;
           end_time?: string | null;
@@ -176,7 +191,7 @@ export type Database = {
           max_players?: number | null;
           notes?: string | null;
           price_per_player?: number | null;
-          start_time?: string;
+          start_time?: string | null;
           status?: Database["public"]["Enums"]["game_status"];
           title?: string | null;
           telegram_reminder_sent_at?: string | null;
@@ -342,7 +357,7 @@ export type Database = {
       };
       rating_log_games: {
         Args: Record<string, never>;
-        Returns: { game_id: string; game_date: string; start_time: string; venue_name: string | null; raters: number }[];
+        Returns: { game_id: string; game_date: string; start_time: string | null; venue_name: string | null; raters: number }[];
       };
       merge_players: {
         Args: { p_from: string; p_into: string };

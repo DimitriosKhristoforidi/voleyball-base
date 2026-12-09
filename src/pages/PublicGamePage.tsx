@@ -80,7 +80,7 @@ export default function PublicGamePage() {
         {formatDateHeadingRu(game.game_date)}
       </h1>
       <p className="mt-1 text-lg text-muted">
-        {formatTimeRange(game.start_time, game.end_time) || "—"}
+        {formatTimeRange(game.start_time, game.end_time) || "Время уточним"}
       </p>
 
       {game.status === "cancelled" && (

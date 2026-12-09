@@ -1,4 +1,5 @@
 import {
+  AppSwitch,
   AppInput,
   AppModal,
   AppSelect,
@@ -33,6 +34,8 @@ interface FormState {
   game_date: string;
   start_time: string;
   end_time: string;
+  /** «Время уточняется»: saved without start/end. */
+  time_tbd: boolean;
   total_cost: string;
   /** Tracks whether total_cost was auto-derived from the venue or manually set. */
   cost_source: CostSource;
@@ -48,6 +51,7 @@ const emptyState = (): FormState => ({
   game_date: todayISO(),
   start_time: "20:00",
   end_time: "",
+  time_tbd: false,
   total_cost: "",
   cost_source: "manual",
   max_players: null,
@@ -62,8 +66,9 @@ function toFormState(game: Game | null): FormState {
     title: game.title ?? "",
     venue_id: game.venue_id ?? "",
     game_date: game.game_date,
-    start_time: game.start_time.slice(0, 5),
+    start_time: game.start_time ? game.start_time.slice(0, 5) : "20:00",
     end_time: game.end_time ? game.end_time.slice(0, 5) : "",
+    time_tbd: game.start_time == null,
     total_cost: game.total_cost != null ? String(game.total_cost) : "",
     cost_source: game.cost_source,
     max_players: game.max_players,
@@ -97,8 +102,8 @@ export function GameFormModal({
   );
 
   const durationMinutes = useMemo(
-    () => diffTimeMinutes(form.start_time, form.end_time),
-    [form.start_time, form.end_time],
+    () => (form.time_tbd ? null : diffTimeMinutes(form.start_time, form.end_time)),
+    [form.start_time, form.end_time, form.time_tbd],
   );
 
   const autoCost = useMemo(
@@ -156,8 +161,8 @@ export function GameFormModal({
         title: emptyToNull(form.title),
         venue_id: form.venue_id || null,
         game_date: form.game_date,
-        start_time: form.start_time,
-        end_time: form.end_time || null,
+        start_time: form.time_tbd ? null : form.start_time,
+        end_time: form.time_tbd ? null : form.end_time || null,
         total_cost: parseNumber(form.total_cost),
         cost_source: form.cost_source,
         max_players: parseIntOrNull(form.max_players_str),
@@ -236,19 +241,30 @@ export function GameFormModal({
           onChange={(v) => setForm((s) => ({ ...s, game_date: v }))}
           required
         />
-        <div className="grid grid-cols-2 gap-3">
-          <TimeField
-            label="Начало"
-            value={form.start_time}
-            onChange={(v) => setForm((s) => ({ ...s, start_time: v }))}
-            required
-          />
-          <TimeField
-            label="Окончание"
-            value={form.end_time}
-            onChange={(v) => setForm((s) => ({ ...s, end_time: v }))}
-          />
-        </div>
+        <AppSwitch
+          label="Время уточняется"
+          isSelected={form.time_tbd}
+          onChange={(v) => setForm((s) => ({ ...s, time_tbd: v }))}
+        />
+        {form.time_tbd ? (
+          <p className="-mt-1 text-sm text-muted">
+            В Telegram будет «время уточним», запись открыта до конца дня игры.
+          </p>
+        ) : (
+          <div className="grid grid-cols-2 gap-3">
+            <TimeField
+              label="Начало"
+              value={form.start_time}
+              onChange={(v) => setForm((s) => ({ ...s, start_time: v }))}
+              required
+            />
+            <TimeField
+              label="Окончание"
+              value={form.end_time}
+              onChange={(v) => setForm((s) => ({ ...s, end_time: v }))}
+            />
+          </div>
+        )}
 
         <div className="flex flex-col gap-1">
           <AppInput

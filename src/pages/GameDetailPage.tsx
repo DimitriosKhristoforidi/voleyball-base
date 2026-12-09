@@ -28,6 +28,7 @@ import { getPublicGameUrl, getRateGameUrl } from "@/lib/publicGameUrl";
 import { ratingWindow } from "@/lib/ratingWindow";
 import { todayInBishkek } from "@/lib/date";
 import {
+  buildChangePreview,
   buildDebtsPreview,
   buildRatingPreview,
   buildReminderPreview,
@@ -270,8 +271,54 @@ export default function GameDetailPage() {
 
   async function handleEditSubmit(payload: GameInsert) {
     if (!game) return;
+    const before = game;
     await gamesService.update(game.id, payload);
     await refresh();
+    // The pinned message updates itself; a real change in date/time/place
+    // may deserve a notification — the admin decides.
+    if (before.tg_message_id == null) return;
+    const venueName = (id: string | null | undefined) =>
+      id ? (venues.find((v) => v.id === id)?.name ?? (id === before.venue_id ? before.venue?.name : null) ?? null) : null;
+    const text = buildChangePreview(
+      {
+        game_date: payload.game_date,
+        start_time: payload.start_time ?? null,
+        end_time: payload.end_time ?? null,
+        venue: venueName(payload.venue_id),
+        cancelled: payload.status === "cancelled",
+      },
+      {
+        game_date: before.game_date,
+        start_time: before.start_time,
+        end_time: before.end_time,
+        venue: before.venue?.name ?? null,
+        cancelled: before.status === "cancelled",
+      },
+    );
+    if (!text) return;
+    setPreview({
+      title: "Сообщить в чат?",
+      text,
+      run: async () => {
+        setTeamsSending(true);
+        setError(null);
+        try {
+          await telegramService.sendChange(before.id, {
+            game_date: before.game_date,
+            start_time: before.start_time,
+            end_time: before.end_time,
+            venue_id: before.venue_id,
+            status: before.status,
+          });
+          setPreview(null);
+          setNotice("Изменения отправлены в чат");
+        } catch (err) {
+          setError(err instanceof Error ? err.message : "Не удалось отправить изменения");
+        } finally {
+          setTeamsSending(false);
+        }
+      },
+    });
   }
 
   async function handleDeleteGame() {
@@ -307,8 +354,13 @@ export default function GameDetailPage() {
     setReminderSending(withImage ? "image" : "text");
     setError(null);
     try {
-      await telegramService.sendGameReminder(game.id, withImage);
+      const res = await telegramService.sendGameReminder(game.id, withImage);
       setPreview(null);
+      if (res.pinned === false) {
+        setNotice(
+          "Отправлено, но закрепить не вышло: сделайте бота админом группы с правами «Закреплять сообщения» и «Удалять сообщения»",
+        );
+      }
       await refresh();
     } catch (err) {
       setError(

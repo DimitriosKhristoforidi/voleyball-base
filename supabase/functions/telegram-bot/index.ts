@@ -1,15 +1,13 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { Bot, webhookCallback } from "npm:grammy@^1.34.0";
 import { createAdminClient, fetchGameForTelegram } from "../_shared/game-data.ts";
-import { buildReminderMessage } from "../_shared/telegram-message.ts";
 import {
   buildPromotedMessage,
   parseRsvpData,
   rsvpAnswer,
-  rsvpKeyboard,
   type RsvpResult,
 } from "../_shared/bot-messages.ts";
-import { CAPTION_LIMIT } from "../_shared/telegram-send.ts";
+import { editReminder, reminderContent } from "../_shared/pinned-reminder.ts";
 
 function trimEnv(name: string): string | undefined {
   const v = Deno.env.get(name)?.trim();
@@ -73,6 +71,12 @@ bot.command("start", async (ctx) => {
 });
 
 bot.command("chatid", replyChatId);
+
+// «Бот закрепил сообщение» is noise in the chat: remove our own pin notices.
+bot.on("message:pinned_message", async (ctx) => {
+  if (ctx.from?.id !== ctx.me.id) return;
+  await ctx.deleteMessage().catch((err) => console.warn("telegram-bot: delete pin notice", err));
+});
 bot.hears(/^\/chatid(@\w+)?\s*$/i, replyChatId);
 
 // «Иду / Не иду» under a reminder: record the answer, refresh the list in that message.
@@ -111,25 +115,15 @@ bot.on("callback_query:data", async (ctx) => {
     const game = await fetchGameForTelegram(admin, rsvp.gameId);
     const message = ctx.callbackQuery.message;
     if (game && message) {
-      const appUrl = trimEnv("PUBLIC_APP_URL") ?? "";
-      const opts = { includePaymentLine: rsvp.withPayment };
-      const reply_markup = rsvpKeyboard(game.id, rsvp.withPayment);
+      const photo = "photo" in message && !!message.photo;
+      const content = reminderContent(game, trimEnv("PUBLIC_APP_URL") ?? "", {
+        photo,
+        withPayment: rsvp.withPayment,
+      });
       try {
-        if ("photo" in message && message.photo) {
-          // Photo caption: full list if it fits, otherwise counts + link.
-          let caption = buildReminderMessage(game, appUrl, opts);
-          if (caption.length > CAPTION_LIMIT) {
-            caption = buildReminderMessage(game, appUrl, { ...opts, compact: true }).slice(0, CAPTION_LIMIT);
-          }
-          await ctx.editMessageCaption({ caption, reply_markup });
-        } else {
-          await ctx.editMessageText(buildReminderMessage(game, appUrl, opts), {
-            reply_markup,
-            link_preview_options: { is_disabled: true },
-          });
-        }
+        await editReminder(ctx.api, message.chat.id, message.message_id, photo, content);
       } catch (err) {
-        // "message is not modified" and similar: the answer is saved, the list can lag.
+        // The answer is saved; scheduled-tasks redraws the message within a minute.
         console.warn("telegram-bot: edit reminder failed", err);
       }
     }

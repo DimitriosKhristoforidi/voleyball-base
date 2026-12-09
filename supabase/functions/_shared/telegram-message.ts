@@ -50,13 +50,13 @@ export function buildReminderMessage(
   lines.push(`📅 ${formatDateRu(game.game_date)}`);
 
   const time = formatTimeRange(game.start_time, game.end_time);
-  if (time) {
-    lines.push(`🕘 ${time}`);
-  }
+  lines.push(`🕘 ${time || "время уточним"}`);
 
   if (game.venue?.name) {
     const addr = game.venue.address ? `, ${game.venue.address}` : "";
     lines.push(`📍 ${game.venue.name}${addr}`);
+  } else {
+    lines.push("📍 место уточним");
   }
 
   if (game.venue?.map_url) {
@@ -234,9 +234,10 @@ function formatTime(time: string | null): string {
   return time.slice(0, 5);
 }
 
-function formatTimeRange(start: string, end: string | null): string {
+export function formatTimeRange(start: string | null, end: string | null): string {
   const s = formatTime(start);
   const e = formatTime(end);
-  if (s && e) return `${s} – ${e}`;
+  if (!s) return "";
+  if (e) return `${s} – ${e}`;
   return s;
 }

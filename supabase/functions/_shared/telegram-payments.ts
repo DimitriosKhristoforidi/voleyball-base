@@ -1,7 +1,7 @@
 import type { GameRow } from "./game-data.ts";
 
-function diffTimeMinutes(start: string, end: string | null): number | null {
-  if (!end) return null;
+function diffTimeMinutes(start: string | null, end: string | null): number | null {
+  if (!start || !end) return null;
   const [sh, sm] = start.split(":").map(Number);
   const [eh, em] = end.split(":").map(Number);
   if ([sh, sm, eh, em].some((n) => Number.isNaN(n))) return null;

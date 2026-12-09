@@ -32,3 +32,10 @@ describe("rating deadline", () => {
     expect(buildRatingMessage(game, "https://x.app")).toContain("Ссылка работает до конца 11 декабря.");
   });
 });
+
+describe("game without a time or place", () => {
+  it("says it will be announced", () => {
+    const text = buildReminderMessage({ ...game, start_time: null, end_time: null, venue: null }, "https://x.app");
+    expect(text).toContain("🕘 время уточним\n📍 место уточним");
+  });
+});

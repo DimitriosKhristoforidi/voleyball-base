@@ -132,3 +132,34 @@ export function splitMessage(text: string, limit = 4000): string[] {
   if (cur) parts.push(cur);
   return parts;
 }
+
+export interface GameFacts {
+  game_date: string;
+  /** "21:00 – 23:00", "21:00" or "" when not set yet. */
+  time: string;
+  /** Venue name or null when not set yet. */
+  venue: string | null;
+  cancelled?: boolean;
+}
+
+/**
+ * Short reply to the pinned reminder after the date, time or place changed.
+ * Null when none of them changed.
+ */
+export function buildChangeMessage(after: GameFacts, before: GameFacts): string | null {
+  if (after.cancelled && !before.cancelled) {
+    return `❌ Игра ${formatDateHeading(after.game_date)} отменена`;
+  }
+  const lines: string[] = [];
+  if (after.game_date !== before.game_date) {
+    lines.push(`📅 ${formatDateHeading(after.game_date)} (было: ${formatDateHeading(before.game_date)})`);
+  }
+  if (after.time !== before.time) {
+    lines.push(`🕘 ${after.time || "время уточним"} (было: ${before.time || "время уточним"})`);
+  }
+  if ((after.venue ?? "") !== (before.venue ?? "")) {
+    lines.push(`📍 ${after.venue || "место уточним"} (было: ${before.venue || "место уточним"})`);
+  }
+  if (lines.length === 0) return null;
+  return [`📌 Изменения в игре ${formatDateHeading(after.game_date)}:`, ...lines].join("\n");
+}

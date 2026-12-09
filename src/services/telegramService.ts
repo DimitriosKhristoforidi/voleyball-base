@@ -3,6 +3,8 @@ import { supabase } from "@/lib/supabase";
 export interface SendReminderResult {
   ok: boolean;
   sent_at: string;
+  /** Reminder only: false when the bot could not pin it (no admin rights). */
+  pinned?: boolean;
 }
 
 export const telegramService = {
@@ -19,7 +21,7 @@ export const telegramService = {
       throw new Error(error.message || "Не удалось отправить напоминание");
     }
 
-    const payload = data as { error?: string; ok?: boolean; sent_at?: string };
+    const payload = data as { error?: string; ok?: boolean; sent_at?: string; pinned?: boolean };
     if (payload?.error) {
       throw new Error(payload.error);
     }
@@ -27,7 +29,7 @@ export const telegramService = {
       throw new Error("Неожиданный ответ сервера");
     }
 
-    return { ok: true, sent_at: payload.sent_at };
+    return { ok: true, sent_at: payload.sent_at, pinned: payload.pinned !== false };
   },
 
   /** Send the current team line-ups to the configured Telegram group. */
@@ -75,6 +77,21 @@ export const telegramService = {
     if (error) {
       throw new Error(error.message || "Не удалось отправить напоминание об оплате");
     }
+    const payload = data as { error?: string; ok?: boolean; sent_at?: string };
+    if (payload?.error) throw new Error(payload.error);
+    if (!payload?.ok || !payload.sent_at) throw new Error("Неожиданный ответ сервера");
+    return { ok: true, sent_at: payload.sent_at };
+  },
+
+  /** Reply to the pinned reminder: what changed in date, time or place (or cancelled). */
+  async sendChange(
+    gameId: string,
+    before: { game_date: string; start_time: string | null; end_time: string | null; venue_id: string | null; status: string },
+  ): Promise<SendReminderResult> {
+    const { data, error } = await supabase.functions.invoke("send-game-reminder", {
+      body: { game_id: gameId, mode: "change", before },
+    });
+    if (error) throw new Error(error.message || "Не удалось отправить изменения");
     const payload = data as { error?: string; ok?: boolean; sent_at?: string };
     if (payload?.error) throw new Error(payload.error);
     if (!payload?.ok || !payload.sent_at) throw new Error("Неожиданный ответ сервера");

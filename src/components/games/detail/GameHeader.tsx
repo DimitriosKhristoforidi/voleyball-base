@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { ChevronLeft, MapPin } from "lucide-react";
 import { IconButton } from "@/components/ui";
-import { formatDateHeadingRu, formatTimeRange } from "@/lib/date";
+import { formatDateHeadingRu, formatTimeOrTbd } from "@/lib/date";
 import { GAME_STATUS_LABEL_RU, type GameDetail } from "@/types/domain";
 import { cn } from "@/lib/utils";
 
@@ -43,7 +43,7 @@ export function GameHeader({ game, onBack, menu }: GameHeaderProps) {
           <div className="mt-0.5 text-[17px] font-semibold">{game.title}</div>
         )}
         <div className="mt-1 text-[15px] text-muted">
-          {formatTimeRange(game.start_time, game.end_time)}
+          {formatTimeOrTbd(game.start_time, game.end_time)}
           {venue && (
             <>
               {" · "}

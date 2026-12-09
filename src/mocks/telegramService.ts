@@ -8,8 +8,12 @@ export const telegramService: typeof Real.telegramService = {
     await sleep(400);
     const sent_at = new Date().toISOString();
     const g = db.games.find((x) => x.id === gameId);
-    if (g) g.telegram_reminder_sent_at = sent_at;
-    return { ok: true, sent_at };
+    if (g) {
+      g.telegram_reminder_sent_at = sent_at;
+      g.tg_message_id = Date.now();
+      g.tg_pinned = true;
+    }
+    return { ok: true, sent_at, pinned: true };
   },
   async sendGameTeams() {
     await sleep(400);
@@ -20,6 +24,10 @@ export const telegramService: typeof Real.telegramService = {
     return { ok: true, sent_at: new Date().toISOString() };
   },
   async sendDebts() {
+    await sleep(400);
+    return { ok: true, sent_at: new Date().toISOString() };
+  },
+  async sendChange() {
     await sleep(400);
     return { ok: true, sent_at: new Date().toISOString() };
   },

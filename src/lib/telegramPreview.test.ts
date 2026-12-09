@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildDebtsPreview, buildRatingPreview, buildReminderPreview, debtItems } from "./telegramPreview";
+import { buildChangePreview, buildDebtsPreview, buildRatingPreview, buildReminderPreview, debtItems } from "./telegramPreview";
 import { defaultBillableForStatus } from "./payments";
 import type { GameDetail, ParticipantStatus, ParticipantWithPlayer } from "@/types/domain";
 import { getRateGameUrl, getStatsUrl } from "./publicGameUrl";
@@ -33,7 +33,8 @@ function gp(id: string, name: string, status: ParticipantStatus, over: Partial<P
 const game = (ps: ParticipantWithPlayer[]): GameDetail => ({
   id: "g", title: null, game_date: "2026-12-09", start_time: "20:00:00", end_time: "22:00:00", status: "planned",
   venue_id: "v", total_cost: 960, cost_source: "manual", max_players: 2, notes: null, price_per_player: null,
-  telegram_reminder_sent_at: null, rating_invite_sent_at: null, rating_nudge_sent_at: null, created_at: "", updated_at: "",
+  telegram_reminder_sent_at: null, rating_invite_sent_at: null, rating_nudge_sent_at: null,
+  tg_message_id: null, tg_message_photo: false, tg_with_payment: false, tg_pinned: false, tg_dirty_at: null, created_at: "", updated_at: "",
   venue: { currency: "KGS", name: "Зал" } as GameDetail["venue"], teams: [], participants: ps,
 });
 
@@ -64,5 +65,28 @@ describe("debts", () => {
       { participant_id: "a", amount: 480, full_name: "Аня", telegram_username: "anya", game_date: "2026-12-09", currency: "KGS" },
       { participant_id: "b", amount: 1200.4, full_name: "Дима", telegram_username: null, game_date: "2026-12-02", currency: "KGS" },
     ])).toBe(["💸 Напоминание об оплате", "", "@anya — 480 сом (9 дек)", "Дима — 1 201 сом (2 дек)"].join("\n"));
+  });
+});
+
+describe("change notice", () => {
+  const base = { game_date: "2026-12-12", start_time: null, end_time: null, venue: null, cancelled: false };
+  it("mirrors the bot: time and place set", () => {
+    expect(
+      buildChangePreview({ ...base, start_time: "21:00:00", end_time: "23:00:00", venue: "СК «Динамо»" }, base),
+    ).toBe(
+      ["📌 Изменения в игре Сб, 12 декабря:", "🕘 21:00 – 23:00 (было: время уточним)", "📍 СК «Динамо» (было: место уточним)"].join("\n"),
+    );
+  });
+  it("cancellation and nothing-changed", () => {
+    expect(buildChangePreview({ ...base, cancelled: true }, base)).toBe("❌ Игра Сб, 12 декабря отменена");
+    expect(buildChangePreview(base, base)).toBeNull();
+  });
+});
+
+describe("reminder without a time or place", () => {
+  it("says it will be announced", () => {
+    const g = game([]);
+    const text = buildReminderPreview({ ...g, start_time: null, end_time: null, venue: null }, false);
+    expect(text).toContain("🕘 время уточним\n📍 место уточним");
   });
 });

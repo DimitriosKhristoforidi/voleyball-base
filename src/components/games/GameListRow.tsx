@@ -1,6 +1,6 @@
 import { ListRow } from "@/components/ui";
 import { calculateParticipantPayments } from "@/lib/payments";
-import { formatDateHeadingRu, formatTimeRange } from "@/lib/date";
+import { formatDateHeadingRu, formatTimeOrTbd } from "@/lib/date";
 import { formatMoney, rosterCounts } from "@/lib/roster";
 import { cn } from "@/lib/utils";
 import type { GameDetail } from "@/types/domain";
@@ -47,7 +47,7 @@ export function GameListRow({ game }: { game: GameDetail }) {
         </span>
       }
       title={formatDateHeadingRu(game.game_date)}
-      subtitle={[formatTimeRange(game.start_time, game.end_time), game.venue?.name, game.title]
+      subtitle={[formatTimeOrTbd(game.start_time, game.end_time), game.venue?.name, game.title]
         .filter(Boolean)
         .join(" · ")}
       trailing={trailing}

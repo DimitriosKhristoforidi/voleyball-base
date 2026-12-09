@@ -4,8 +4,8 @@ import { Bot } from "npm:grammy@^1.34.0";
 import { createAdminClient, fetchGameForTelegram } from "../_shared/game-data.ts";
 import {
   buildRatingMessage,
-  buildReminderMessage,
   buildTeamsMessage,
+  formatTimeRange,
 } from "../_shared/telegram-message.ts";
 import {
   resolveReminderImageUrl,
@@ -13,7 +13,14 @@ import {
 } from "../_shared/telegram-send.ts";
 import { handleOptions, jsonResponse } from "../_shared/cors.ts";
 import { bishkekToday, ratingWindow, ratingWindowError } from "../_shared/rating-window.ts";
-import { buildDebtsMessage, rsvpKeyboard, splitMessage, type DebtLine } from "../_shared/bot-messages.ts";
+import {
+  buildChangeMessage,
+  buildDebtsMessage,
+  splitMessage,
+  type DebtLine,
+  type GameFacts,
+} from "../_shared/bot-messages.ts";
+import { reminderContent } from "../_shared/pinned-reminder.ts";
 
 Deno.serve(async (req) => {
   const options = handleOptions(req);
@@ -95,6 +102,20 @@ Deno.serve(async (req) => {
       return jsonResponse({ error: "Game not found" }, 404);
     }
 
+    if (mode === "change") {
+      const before = await parseBefore(admin, body?.before);
+      if (!before) return jsonResponse({ error: "Некорректные прежние значения" }, 400);
+      const text = buildChangeMessage(gameFacts(game), before);
+      if (!text) return jsonResponse({ error: "Дата, время и место не менялись" }, 400);
+      const { data: row } = await admin.from("games").select("tg_message_id").eq("id", game.id).single();
+      const replyTo = row?.tg_message_id ? Number(row.tg_message_id) : null;
+      await bot.api.sendMessage(chatId, text, {
+        link_preview_options: { is_disabled: true },
+        ...(replyTo ? { reply_parameters: { message_id: replyTo, allow_sending_without_reply: true } } : {}),
+      });
+      return jsonResponse({ ok: true, sent_at: new Date().toISOString(), mode });
+    }
+
     if (game.status === "cancelled") {
       return jsonResponse({ error: "Cannot send for a cancelled game" }, 400);
     }
@@ -132,21 +153,58 @@ Deno.serve(async (req) => {
       });
     }
 
-    const text = buildReminderMessage(game, publicAppUrl, {
-      includePaymentLine: withImage,
-    });
+    // One message per game: send the new one, delete the old one, pin the new one.
+    const { data: prev, error: prevError } = await admin
+      .from("games").select("tg_message_id").eq("id", game.id).single();
+    if (prevError) throw prevError;
     const imageUrl = withImage ? await resolveReminderImageUrl(admin) : null;
-    await sendTelegramReminder(bot, chatId, text, imageUrl, rsvpKeyboard(game.id, withImage));
+    const photo = imageUrl != null;
+    const content = reminderContent(game, publicAppUrl, { photo, withPayment: withImage });
+    const sent = imageUrl != null
+      ? await bot.api.sendPhoto(chatId, imageUrl, { caption: content.text, reply_markup: content.keyboard })
+      : await bot.api.sendMessage(chatId, content.text, {
+          reply_markup: content.keyboard,
+          link_preview_options: { is_disabled: true },
+        });
 
     const sentAt = new Date().toISOString();
     const { error: updateError } = await admin
       .from("games")
-      .update({ telegram_reminder_sent_at: sentAt })
+      .update({
+        telegram_reminder_sent_at: sentAt,
+        tg_message_id: sent.message_id,
+        tg_message_photo: photo,
+        tg_with_payment: withImage,
+        tg_pinned: false,
+        tg_dirty_at: null,
+      })
       .eq("id", game.id);
-
     if (updateError) throw updateError;
 
-    return jsonResponse({ ok: true, sent_at: sentAt, with_image: withImage });
+    const oldId = prev?.tg_message_id ? Number(prev.tg_message_id) : null;
+    if (oldId && oldId !== sent.message_id) {
+      // Bots may delete their own messages for 48 h (longer as an admin).
+      await bot.api.deleteMessage(chatId, oldId).catch((err) =>
+        console.warn("send-game-reminder: delete old reminder", err)
+      );
+    }
+
+    let pinError: string | null = null;
+    try {
+      await bot.api.pinChatMessage(chatId, sent.message_id, { disable_notification: true });
+      await admin.from("games").update({ tg_pinned: true }).eq("id", game.id);
+    } catch (err) {
+      pinError = err instanceof Error ? err.message : String(err);
+      console.warn("send-game-reminder: pin", pinError);
+    }
+
+    return jsonResponse({
+      ok: true,
+      sent_at: sentAt,
+      with_image: withImage,
+      pinned: pinError == null,
+      pin_error: pinError,
+    });
   } catch (err) {
     console.error("send-game-reminder:", err);
     const message = err instanceof Error ? err.message : "Unknown error";
@@ -190,4 +248,43 @@ async function loadDebts(
     });
   }
   return lines.sort((a, b) => b.game_date.localeCompare(a.game_date) || a.full_name.localeCompare(b.full_name, "ru"));
+}
+
+function gameFacts(game: {
+  game_date: string;
+  start_time: string | null;
+  end_time: string | null;
+  status: string;
+  venue: { name: string } | null;
+}): GameFacts {
+  return {
+    game_date: game.game_date,
+    time: formatTimeRange(game.start_time, game.end_time),
+    venue: game.venue?.name ?? null,
+    cancelled: game.status === "cancelled",
+  };
+}
+
+const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+const TIME_RE = /^\d{2}:\d{2}(:\d{2})?$/;
+const UUID_RE = /^[0-9a-f-]{36}$/i;
+
+/** Old date/time/venue sent by the admin app; only well-formed values, venue name from the base. */
+async function parseBefore(
+  admin: ReturnType<typeof createAdminClient>,
+  raw: unknown,
+): Promise<GameFacts | null> {
+  if (!raw || typeof raw !== "object") return null;
+  const b = raw as Record<string, unknown>;
+  const date = typeof b.game_date === "string" && DATE_RE.test(b.game_date) ? b.game_date : null;
+  const start = b.start_time == null ? null : typeof b.start_time === "string" && TIME_RE.test(b.start_time) ? b.start_time : undefined;
+  const end = b.end_time == null ? null : typeof b.end_time === "string" && TIME_RE.test(b.end_time) ? b.end_time : undefined;
+  const venueId = b.venue_id == null ? null : typeof b.venue_id === "string" && UUID_RE.test(b.venue_id) ? b.venue_id : undefined;
+  if (!date || start === undefined || end === undefined || venueId === undefined) return null;
+  let venue: string | null = null;
+  if (venueId) {
+    const { data } = await admin.from("venues").select("name").eq("id", venueId).maybeSingle();
+    venue = data?.name ?? null;
+  }
+  return { game_date: date, time: formatTimeRange(start, end), venue, cancelled: b.status === "cancelled" };
 }

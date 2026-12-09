@@ -23,7 +23,7 @@ import { playersService } from "@/services/playersService";
 import { TelegramPreviewModal } from "@/components/games/TelegramPreviewModal";
 import { buildDebtsPreview, debtItems, type DebtItem } from "@/lib/telegramPreview";
 import { calculateParticipantPayments, type CostBreakdown } from "@/lib/payments";
-import { formatDateHeadingRu, formatTimeRange } from "@/lib/date";
+import { formatDateHeadingRu, formatTimeOrTbd } from "@/lib/date";
 import { formatMoney, rosterCounts } from "@/lib/roster";
 import { useAuth } from "@/lib/auth";
 import { useTheme } from "@/lib/theme";
@@ -219,7 +219,7 @@ export default function DashboardPage() {
                 key={g.id}
                 to={`/games/${g.id}`}
                 title={formatDateHeadingRu(g.game_date)}
-                subtitle={[formatTimeRange(g.start_time, g.end_time), g.venue?.name, g.title]
+                subtitle={[formatTimeOrTbd(g.start_time, g.end_time), g.venue?.name, g.title]
                   .filter(Boolean)
                   .join(" · ")}
                 trailing={<ChevronRight className="size-5 text-muted" />}
@@ -254,7 +254,7 @@ function NextGameCard({ game, breakdown }: { game: GameDetail; breakdown: CostBr
         {formatDateHeadingRu(game.game_date)}
       </div>
       <div className="mt-1 text-[15px] opacity-80">
-        {[formatTimeRange(game.start_time, game.end_time), game.venue?.name].filter(Boolean).join(" · ")}
+        {[formatTimeOrTbd(game.start_time, game.end_time), game.venue?.name].filter(Boolean).join(" · ")}
       </div>
       <div className="mt-4 flex flex-wrap items-end justify-between gap-3">
         <div className="text-sm opacity-80">

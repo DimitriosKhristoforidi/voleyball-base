@@ -183,7 +183,7 @@ function parsePublicGameView(data: unknown): PublicGameView | null {
     id: String(raw.id),
     title: raw.title != null ? String(raw.title) : null,
     game_date: String(raw.game_date),
-    start_time: String(raw.start_time),
+    start_time: raw.start_time == null ? null : String(raw.start_time),
     end_time: raw.end_time != null ? String(raw.end_time) : null,
     status: raw.status as PublicGameView["status"],
     max_players:
