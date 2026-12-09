@@ -27,8 +27,15 @@ describe("rating draft", () => {
     expect(loadDraft("g1")).toBeNull();
   });
 
+  it("ignores drafts saved on the old 1..5 scale", () => {
+    localStorage.setItem("vb-rate-draft:g1", JSON.stringify({ raterId: "p1", index: 0, scores: {} }));
+    expect(loadDraft("g1")).toBeNull();
+    saveDraft("g1", { raterId: "p1", index: 0, scores: {} });
+    expect(localStorage.getItem("vb-rate-draft:v2:g1")).not.toBeNull();
+  });
+
   it("returns null for corrupted storage", () => {
-    localStorage.setItem("vb-rate-draft:g1", "{not json");
+    localStorage.setItem("vb-rate-draft:v2:g1", "{not json");
     expect(loadDraft("g1")).toBeNull();
   });
 

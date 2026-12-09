@@ -11,7 +11,8 @@ export interface Draft {
   edits?: Record<string, SkillScores>;
 }
 
-const DRAFT = (gameId: string) => `vb-rate-draft:${gameId}`;
+/** v2: the 1..10 scale; drafts from the old 1..5 page are ignored. */
+const DRAFT = (gameId: string) => `vb-rate-draft:v2:${gameId}`;
 const ME = "vb-rate-me";
 
 function read(key: string): string | null {
