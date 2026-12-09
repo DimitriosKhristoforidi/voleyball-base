@@ -19,6 +19,12 @@ returns timestamptz language sql immutable as $$
     end) at time zone 'Asia/Bishkek'
 $$;
 
+-- Games that already ended before this migration count as handled: the admin
+-- may have sent the invite by hand, and the group must not get it twice.
+update public.games set rating_invite_sent_at = now(), rating_nudge_sent_at = now()
+  where rating_invite_sent_at is null
+    and public.game_end_at(game_date, start_time, end_time) <= now();
+
 create or replace function public.telegram_rsvp(p_game_id uuid, p_username text, p_going boolean)
 returns json language plpgsql security definer
 set search_path = public, pg_temp as $$
@@ -36,7 +42,10 @@ begin
   end if;
   -- Lock the game: concurrent taps on the last place are serialized.
   select * into g from public.games where id = p_game_id for update;
-  if not found or g.status = 'cancelled' or g.game_date < public.bishkek_today() then
+  -- Closes at the start of the game: after that the admin marks who came,
+  -- and a late «Не иду» must not cancel someone who played.
+  if not found or g.status = 'cancelled'
+     or (g.game_date + g.start_time) at time zone 'Asia/Bishkek' <= now() then
     return json_build_object('result', 'closed');
   end if;
   select * into pl from public.players
@@ -126,7 +135,8 @@ set search_path = public, pg_temp as $$
   returning g.id
 $$;
 
--- Next-morning nudge: from 10:00 the day after the game, at least 2 h after the invite.
+-- Next-morning nudge: from 10:00 the day after the game, at least 2 h after the
+-- invite, never at night (10:00–22:00 Bishkek).
 create or replace function public.claim_rating_nudges()
 returns setof uuid language sql security definer
 set search_path = public, pg_temp as $$
@@ -138,6 +148,8 @@ set search_path = public, pg_temp as $$
       and x.rating_nudge_sent_at is null
       and public.rating_window(x.game_date, x.status) = 'open'
       and ((x.game_date + 1) + time '10:00') at time zone 'Asia/Bishkek' <= now()
+      -- Not at night: only between 10:00 and 22:00 Bishkek time.
+      and (now() at time zone 'Asia/Bishkek')::time between time '10:00' and time '22:00'
     for update skip locked)
   returning g.id
 $$;
@@ -221,6 +233,9 @@ set search_path = public, pg_temp as $$
           and g.game_date > public.bishkek_today() - interval '12 months'
         group by 1
       ) m
+      -- Same privacy rule as skills: nothing for «мало оценок», and a month
+      -- needs ≥3 ratings so one rater's scores can't be read off the chart.
+      where m.cnt >= 3 and s.data::jsonb->>'source' <> 'none'
     ), '[]'::jsonb),
     'group_avg', public.public_group_avg()::jsonb
   ))::json

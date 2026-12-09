@@ -83,43 +83,58 @@ bot.on("callback_query:data", async (ctx) => {
     return;
   }
   const username = ctx.from.username ?? null;
-  const admin = createAdminClient();
-  const { data, error } = await admin.rpc("telegram_rsvp", {
-    p_game_id: rsvp.gameId,
-    p_username: username ?? "",
-    p_going: rsvp.going,
-  });
-  if (error) {
-    console.error("telegram_rsvp:", error);
+  let admin: ReturnType<typeof createAdminClient>;
+  let result: RsvpResult;
+  try {
+    admin = createAdminClient();
+    const { data, error } = await admin.rpc("telegram_rsvp", {
+      p_game_id: rsvp.gameId,
+      p_username: username ?? "",
+      p_going: rsvp.going,
+    });
+    if (error) throw error;
+    result = data as RsvpResult;
+  } catch (err) {
+    // Always answer, or the button keeps spinning on the phone.
+    console.error("telegram_rsvp:", err);
     await ctx.answerCallbackQuery({ text: "Не получилось, попробуй ещё раз", show_alert: true });
     return;
   }
-  const result = data as RsvpResult;
   const changed = result.result === "joined" || result.result === "waitlist" || result.result === "left";
   await ctx.answerCallbackQuery({ text: rsvpAnswer(result, username), show_alert: !changed });
   if (!changed) return;
 
-  const game = await fetchGameForTelegram(admin, rsvp.gameId);
-  const message = ctx.callbackQuery.message;
-  if (game && message) {
-    const text = buildReminderMessage(game, trimEnv("PUBLIC_APP_URL") ?? "", {
-      includePaymentLine: rsvp.withPayment,
-    });
-    const reply_markup = rsvpKeyboard(game.id, rsvp.withPayment);
-    try {
-      if ("photo" in message && message.photo) {
-        // Photo + caption: the caption holds the list only when it fits.
-        if (text.length <= CAPTION_LIMIT) await ctx.editMessageCaption({ caption: text, reply_markup });
-      } else {
-        await ctx.editMessageText(text, { reply_markup, link_preview_options: { is_disabled: true } });
+  try {
+    const game = await fetchGameForTelegram(admin, rsvp.gameId);
+    const message = ctx.callbackQuery.message;
+    if (game && message) {
+      const appUrl = trimEnv("PUBLIC_APP_URL") ?? "";
+      const opts = { includePaymentLine: rsvp.withPayment };
+      const reply_markup = rsvpKeyboard(game.id, rsvp.withPayment);
+      try {
+        if ("photo" in message && message.photo) {
+          // Photo caption: full list if it fits, otherwise counts + link.
+          let caption = buildReminderMessage(game, appUrl, opts);
+          if (caption.length > CAPTION_LIMIT) {
+            caption = buildReminderMessage(game, appUrl, { ...opts, compact: true }).slice(0, CAPTION_LIMIT);
+          }
+          await ctx.editMessageCaption({ caption, reply_markup });
+        } else {
+          await ctx.editMessageText(buildReminderMessage(game, appUrl, opts), {
+            reply_markup,
+            link_preview_options: { is_disabled: true },
+          });
+        }
+      } catch (err) {
+        // "message is not modified" and similar: the answer is saved, the list can lag.
+        console.warn("telegram-bot: edit reminder failed", err);
       }
-    } catch (err) {
-      // "message is not modified" and similar: the answer is saved, the list can lag.
-      console.warn("telegram-bot: edit reminder failed", err);
     }
-  }
-  if (game && result.promoted_name) {
-    await ctx.reply(buildPromotedMessage(result.promoted_name, result.promoted_username ?? null, game.game_date));
+    if (game && result.promoted_name) {
+      await ctx.reply(buildPromotedMessage(result.promoted_name, result.promoted_username ?? null, game.game_date));
+    }
+  } catch (err) {
+    console.error("telegram-bot: after rsvp", err);
   }
 });
 

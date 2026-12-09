@@ -6,6 +6,7 @@ import {
   parseRsvpData,
   rsvpAnswer,
   rsvpKeyboard,
+  splitMessage,
 } from "./bot-messages.ts";
 
 const G = "f0000000-0000-0000-0000-000000000001";
@@ -66,6 +67,7 @@ describe("messages", () => {
     expect(text).toContain("Ещё не оценили игру Пт, 11 декабря:");
     expect(text).toContain("@anya\nДима");
     expect(text).toContain(`👉 https://x.app/games/${G}/rate`);
+    expect(text).toContain("ссылка работает до конца 13 декабря.");
   });
 
   it("debts: one line per debtor, nick or name, amount and game day", () => {
@@ -76,5 +78,16 @@ describe("messages", () => {
     expect(text).toBe(
       ["💸 Напоминание об оплате", "", "@anya — 480 сом (9 дек)", "Дима — 1 201 сом (2 дек)"].join("\n"),
     );
+  });
+});
+
+describe("splitMessage", () => {
+  it("keeps short text whole and splits long text by lines under the limit", () => {
+    expect(splitMessage("a\nb")).toEqual(["a\nb"]);
+    const lines = Array.from({ length: 300 }, (_, i) => `@player${i} — 480 сом (9 дек)`);
+    const parts = splitMessage(lines.join("\n"));
+    expect(parts.length).toBeGreaterThan(1);
+    expect(parts.every((p) => p.length <= 4000)).toBe(true);
+    expect(parts.join("\n")).toBe(lines.join("\n"));
   });
 });

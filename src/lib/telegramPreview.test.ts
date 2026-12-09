@@ -15,7 +15,8 @@ describe("rating invite", () => {
     expect(text).toContain("3 декабря");
     expect(text).toContain("/games/g1/rate");
     expect(text).toContain("/stats");
-    expect(text).toContain("2 дня");
+    expect(text).toContain("Ссылка работает до конца 5 декабря.");
+    expect(buildRatingPreview({ id: "g1", game_date: "2026-12-31", title: null })).toContain("до конца 2 января.");
   });
 });
 

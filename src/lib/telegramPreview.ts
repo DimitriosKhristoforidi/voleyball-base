@@ -1,4 +1,4 @@
-import { formatDateHeadingRu, formatDateRu, formatTimeRange } from "@/lib/date";
+import { formatDateHeadingRu, formatDateRu, formatDateShortRu, formatTimeRange } from "@/lib/date";
 import {
   calculateParticipantPayments,
   effectivePlayedMinutes,
@@ -169,6 +169,13 @@ export function buildTeamsPreview(game: GameDetail): string {
   return lines.join("\n");
 }
 
+/** Last day the rating link works (game day + 2). Same as the edge function. */
+function ratingDeadline(isoDate: string): string {
+  const [y, m, d] = isoDate.split("-").map(Number);
+  const end = new Date(Date.UTC(y, m - 1, d + 2));
+  return formatDateShortRu(end.toISOString().slice(0, 10));
+}
+
 /** Post-game rating invite. Same copy as buildRatingMessage in the edge function. */
 export function buildRatingPreview(game: Pick<GameDetail, "id" | "game_date" | "title">): string {
   const lines: string[] = [];
@@ -177,7 +184,7 @@ export function buildRatingPreview(game: Pick<GameDetail, "id" | "game_date" | "
   lines.push(
     `🏐 Оценим игру ${formatDateHeadingRu(game.game_date)}!`,
     "Выбери себя и поставь оценки ребятам — займёт пару минут.",
-    "Ссылка работает 2 дня.",
+    `Ссылка работает до конца ${ratingDeadline(game.game_date)}.`,
     "",
     `👉 ${getRateGameUrl(game.id)}`,
     `📊 Статистика: ${getStatsUrl()}`,

@@ -1,5 +1,5 @@
 /* Pure texts and buttons for the Telegram bot (no Deno APIs: unit-tested with vitest). */
-import { displayName, formatDateHeading } from "./telegram-message.ts";
+import { displayName, formatDateHeading, ratingDeadline } from "./telegram-message.ts";
 import { mapCurrencyLabel } from "./telegram-payments.ts";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
@@ -78,7 +78,7 @@ export function buildNudgeMessage(
   if (title) lines.push(title, "");
   lines.push(`⏰ Ещё не оценили игру ${formatDateHeading(game.game_date)}:`);
   for (const p of missing) lines.push(mention(p.full_name, p.telegram_username));
-  lines.push("", "Это пара минут, ссылка работает до конца завтрашнего дня.", `👉 ${base}/games/${game.id}/rate`);
+  lines.push("", `Это пара минут, ссылка работает до конца ${ratingDeadline(game.game_date)}.`, `👉 ${base}/games/${game.id}/rate`);
   return lines.join("\n");
 }
 
@@ -112,3 +112,20 @@ export function buildDebtsMessage(items: DebtLine[]): string {
 
 // keep displayName re-exported for callers that build lists
 export { displayName };
+
+/** Splits a long message by lines so every part fits Telegram's 4096 limit. */
+export function splitMessage(text: string, limit = 4000): string[] {
+  const parts: string[] = [];
+  let cur = "";
+  for (const line of text.split("\n")) {
+    const next = cur ? `${cur}\n${line}` : line;
+    if (next.length > limit && cur) {
+      parts.push(cur);
+      cur = line.slice(0, limit);
+    } else {
+      cur = next.slice(0, limit);
+    }
+  }
+  if (cur) parts.push(cur);
+  return parts;
+}

@@ -39,13 +39,32 @@ export function RatingHistoryChart({ points }: { points: RatingHistoryPoint[] })
   const [lo, hi] = ratingDomain(points.map((p) => p.rating));
   const plotW = width - PAD.left - PAD.right;
   const plotH = HEIGHT - PAD.top - PAD.bottom;
-  const step = points.length > 1 ? plotW / (points.length - 1) : 0;
-  const x = (i: number) => PAD.left + i * step;
+  // Real month scale: a month without ratings leaves a visible gap.
+  const idx = points.map((p) => {
+    const [yy, mm] = p.month.split("-").map(Number);
+    return yy * 12 + mm;
+  });
+  const span = Math.max(1, idx[idx.length - 1] - idx[0]);
+  const x = (i: number) => PAD.left + ((idx[i] - idx[0]) / span) * plotW;
+  // Hover zone of a point: halfway to its neighbours.
+  const zone = (i: number) => {
+    const left = i === 0 ? 0 : (x(i - 1) + x(i)) / 2;
+    const right = i === points.length - 1 ? width : (x(i) + x(i + 1)) / 2;
+    return { left, width: right - left };
+  };
   const y = (v: number) => PAD.top + ((hi - v) / (hi - lo)) * plotH;
   const ticks = Array.from({ length: hi - lo + 1 }, (_, i) => lo + i).filter(
     (t, _, all) => all.length <= 5 || (t - lo) % 2 === 0,
   );
-  const labelEvery = Math.ceil(points.length / Math.max(1, Math.floor(plotW / 44)));
+  // Month labels: skip any that would sit closer than 36px to the previous one.
+  const labelled = new Set<number>([points.length - 1]);
+  let lastX = x(points.length - 1);
+  for (let i = points.length - 2; i >= 0; i--) {
+    if (lastX - x(i) >= 36) {
+      labelled.add(i);
+      lastX = x(i);
+    }
+  }
   const path = points.map((p, i) => `${i === 0 ? "M" : "L"}${x(i)},${y(p.rating)}`).join("");
   const last = points.length - 1;
   const shown = active ?? last;
@@ -76,7 +95,7 @@ export function RatingHistoryChart({ points }: { points: RatingHistoryPoint[] })
           </g>
         ))}
         {points.map((p, i) =>
-          i % labelEvery === 0 || i === last ? (
+          labelled.has(i) ? (
             <text
               key={p.month}
               x={x(i)}
@@ -123,9 +142,9 @@ export function RatingHistoryChart({ points }: { points: RatingHistoryPoint[] })
         {points.map((p, i) => (
           <rect
             key={p.month}
-            x={x(i) - Math.max(step, 24) / 2}
+            x={zone(i).left}
             y={0}
-            width={Math.max(step, 24)}
+            width={zone(i).width}
             height={HEIGHT}
             fill="transparent"
             onMouseEnter={() => setActive(i)}

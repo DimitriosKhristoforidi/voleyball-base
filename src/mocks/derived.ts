@@ -58,6 +58,7 @@ export function groupAvg(): SkillValues {
 
 /** Monthly average rating from teammates, same rules as get_public_player.history. */
 export function historyFor(p: Player): { month: string; rating: number; count: number }[] {
+  if (effectiveFor(p).source === "none") return [];
   const byMonth = new Map<string, { sum: number; n: number }>();
   for (const r of db.ratings) {
     const g = db.games.find((x) => x.id === r.game_id);
@@ -68,6 +69,7 @@ export function historyFor(p: Player): { month: string; rating: number; count: n
     byMonth.set(month, { sum: cur.sum + avg, n: cur.n + 1 });
   }
   return [...byMonth.entries()]
+    .filter(([, v]) => v.n >= 3)
     .sort(([a], [b]) => a.localeCompare(b))
     .slice(-12)
     .map(([month, v]) => ({ month, rating: Math.round((v.sum / v.n) * 10) / 10, count: v.n }));

@@ -13,7 +13,7 @@ import {
 } from "../_shared/telegram-send.ts";
 import { handleOptions, jsonResponse } from "../_shared/cors.ts";
 import { bishkekToday, ratingWindow, ratingWindowError } from "../_shared/rating-window.ts";
-import { buildDebtsMessage, rsvpKeyboard, type DebtLine } from "../_shared/bot-messages.ts";
+import { buildDebtsMessage, rsvpKeyboard, splitMessage, type DebtLine } from "../_shared/bot-messages.ts";
 
 Deno.serve(async (req) => {
   const options = handleOptions(req);
@@ -84,7 +84,9 @@ Deno.serve(async (req) => {
       if (lines.length === 0) {
         return jsonResponse({ error: "Нет долгов для напоминания" }, 400);
       }
-      await sendTelegramReminder(bot, chatId, buildDebtsMessage(lines), null);
+      for (const part of splitMessage(buildDebtsMessage(lines))) {
+        await sendTelegramReminder(bot, chatId, part, null);
+      }
       return jsonResponse({ ok: true, sent_at: new Date().toISOString(), mode, count: lines.length });
     }
 

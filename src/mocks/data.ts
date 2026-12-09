@@ -231,9 +231,12 @@ seedRating("game-past", "p1", [["p5", 9, 8], ["p2", 7]]);
 seedRating("game-past", "p3", [["p5", 9], ["p2", 6], ["p1", 7]]);
 seedRating("game-rated-closed", "p6", [["p5", 8], ["p2", 7, 9], ["p1", 6]]);
 seedRating("game-past-2", "p8", [["p5", 10], ["p2", 8]]);
-seedRating("game-old-1", "p1", [["p5", 6, 5], ["p2", 6]]);
-seedRating("game-old-2", "p3", [["p5", 7], ["p2", 6]]);
-seedRating("game-old-3", "p6", [["p5", 8, 7], ["p2", 7]]);
+// Older months for the growth chart: a month shows only with ≥ 3 ratings.
+for (const [g, base] of [["game-old-1", 6], ["game-old-2", 7], ["game-old-3", 8]] as const) {
+  seedRating(g, "p1", [["p5", base, base - 1]]);
+  seedRating(g, "p3", [["p5", base]]);
+  seedRating(g, "p6", [["p5", base + 1]]);
+}
 
 export const db = { players, venues, games, teams, participants, submissions, ratings };
 export type MockDb = typeof db;

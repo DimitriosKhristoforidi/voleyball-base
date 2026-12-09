@@ -32,6 +32,8 @@ const DAYS_RU = [
 export interface ReminderMessageOptions {
   /** Adds «Оплата по N» line (image reminders only). */
   includePaymentLine?: boolean;
+  /** Counts instead of name lists — for a photo caption that outgrew 1024 chars. */
+  compact?: boolean;
 }
 
 export function buildReminderMessage(
@@ -79,24 +81,31 @@ export function buildReminderMessage(
   }
 
   lines.push("");
-  lines.push(`Участники (${game.players.length}):`);
-  if (game.players.length === 0) {
-    lines.push("— пока никого нет");
+  if (options.compact) {
+    const limit = game.max_players != null ? ` из ${game.max_players}` : "";
+    lines.push(`Идут: ${game.players.length}${limit}`);
+    if (game.reserve.length > 0) lines.push(`Резерв: ${game.reserve.length}`);
+    lines.push("Список — по ссылке 🔗");
   } else {
-    game.players.forEach((p, i) => {
-      lines.push(`${i + 1}. ${displayName(p)}`);
-    });
-  }
+    lines.push(`Участники (${game.players.length}):`);
+    if (game.players.length === 0) {
+      lines.push("— пока никого нет");
+    } else {
+      game.players.forEach((p, i) => {
+        lines.push(`${i + 1}. ${displayName(p)}`);
+      });
+    }
 
-  if (game.max_players != null) {
-    lines.push("");
-    lines.push(`Лимит: ${game.players.length}/${game.max_players}`);
-  }
+    if (game.max_players != null) {
+      lines.push("");
+      lines.push(`Лимит: ${game.players.length}/${game.max_players}`);
+    }
 
-  if (game.reserve.length > 0) {
-    lines.push("");
-    lines.push(`Резерв (${game.reserve.length}):`);
-    game.reserve.forEach((p, i) => lines.push(`${i + 1}. ${displayName(p)}`));
+    if (game.reserve.length > 0) {
+      lines.push("");
+      lines.push(`Резерв (${game.reserve.length}):`);
+      game.reserve.forEach((p, i) => lines.push(`${i + 1}. ${displayName(p)}`));
+    }
   }
 
   if (game.status === "cancelled") {
@@ -176,6 +185,13 @@ export function formatDateHeading(isoDate: string): string {
   return `${DAYS_SHORT_RU[new Date(y, m - 1, d).getDay()]}, ${d} ${MONTHS_RU[m - 1]}`;
 }
 
+/** Last day the rating link works (game day + 2), e.g. «11 декабря». */
+export function ratingDeadline(isoDate: string): string {
+  const [y, m, d] = isoDate.split("-").map(Number);
+  const end = new Date(Date.UTC(y, m - 1, d + 2));
+  return `${end.getUTCDate()} ${MONTHS_RU[end.getUTCMonth()]}`;
+}
+
 /** Post-game rating invite. Same copy as buildRatingPreview in the web app. */
 export function buildRatingMessage(game: GameRow, publicAppUrl: string): string {
   const base = publicAppUrl.replace(/\/$/, "");
@@ -185,7 +201,7 @@ export function buildRatingMessage(game: GameRow, publicAppUrl: string): string 
   lines.push(
     `🏐 Оценим игру ${formatDateHeading(game.game_date)}!`,
     "Выбери себя и поставь оценки ребятам — займёт пару минут.",
-    "Ссылка работает 2 дня.",
+    `Ссылка работает до конца ${ratingDeadline(game.game_date)}.`,
     "",
     `👉 ${base}/games/${game.id}/rate`,
     `📊 Статистика: ${base}/stats`,

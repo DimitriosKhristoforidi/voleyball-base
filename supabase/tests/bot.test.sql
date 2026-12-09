@@ -34,6 +34,9 @@ do $$ begin
   assert telegram_rsvp('f0000000-0000-0000-0000-000000000001', '', true)->>'result' = 'not_found';
   assert telegram_rsvp('f0000000-0000-0000-0000-000000000002', 'anya', true)->>'result' = 'closed', 'past game closed';
   assert telegram_rsvp('f0000000-0000-0000-0000-000000000003', 'anya', true)->>'result' = 'closed', 'cancelled game closed';
+  insert into games (id, game_date, start_time, status) values
+    ('f0000000-0000-0000-0000-000000000004', bishkek_today(), '00:00', 'planned');
+  assert telegram_rsvp('f0000000-0000-0000-0000-000000000004', 'anya', false)->>'result' = 'closed', 'closed once the game started';
 end $$;
 
 \echo '  rsvp: join up to the limit, then waitlist in order; nick matched with @ and any case'
@@ -127,8 +130,8 @@ do $$ declare ids uuid[]; begin
   assert cardinality(array(select claim_rating_nudges())) = 0, 'not within 2 h of the invite';
   update games set rating_invite_sent_at = now() - interval '3 hours' where rating_invite_sent_at is not null;
   ids := array(select claim_rating_nudges());
-  -- yesterday's invited games are due if Bishkek time is past 10:00 today; else none
-  if (now() at time zone 'Asia/Bishkek')::time >= '10:00' then
+  -- yesterday's invited games are due between 10:00 and 22:00 Bishkek; else none
+  if (now() at time zone 'Asia/Bishkek')::time between '10:00' and '22:00' then
     assert 'f0000000-0000-0000-0000-000000000010'::uuid = any(ids), ids::text;
   else
     assert cardinality(ids) = 0, ids::text;
@@ -147,16 +150,21 @@ create or replace function pg_temp.rate(sub uuid, g uuid, rater uuid, ratee uuid
     skill_technique, skill_stamina, skill_intelligence, skill_serve, skill_block, skill_set, skill_attack, skill_reception)
   values (sub, g, ratee, v, v, v, v, v, v, v, v, v, v, v);
 $$;
+-- Аня: 3 ratings in month A, 1 in month B (dropped: < 3), 1 in a cancelled game.
 select pg_temp.rate('a1000000-0000-0000-0000-000000000001', 'f0000000-0000-0000-0000-000000000020', 'e0000000-0000-0000-0000-000000000002', 'e0000000-0000-0000-0000-000000000001', 6);
 select pg_temp.rate('a1000000-0000-0000-0000-000000000002', 'f0000000-0000-0000-0000-000000000020', 'e0000000-0000-0000-0000-000000000003', 'e0000000-0000-0000-0000-000000000001', 7);
+select pg_temp.rate('a1000000-0000-0000-0000-000000000005', 'f0000000-0000-0000-0000-000000000020', 'e0000000-0000-0000-0000-000000000004', 'e0000000-0000-0000-0000-000000000001', 8);
 select pg_temp.rate('a1000000-0000-0000-0000-000000000003', 'f0000000-0000-0000-0000-000000000010', 'e0000000-0000-0000-0000-000000000002', 'e0000000-0000-0000-0000-000000000001', 9);
 select pg_temp.rate('a1000000-0000-0000-0000-000000000004', 'f0000000-0000-0000-0000-000000000021', 'e0000000-0000-0000-0000-000000000002', 'e0000000-0000-0000-0000-000000000001', 1);
+-- Вика: one rating only → «мало оценок» → no history at all.
+select pg_temp.rate('a1000000-0000-0000-0000-000000000003', 'f0000000-0000-0000-0000-000000000010', 'e0000000-0000-0000-0000-000000000002', 'e0000000-0000-0000-0000-000000000003', 5);
 do $$ declare h json := get_public_player('e0000000-0000-0000-0000-000000000001')->'history'; begin
-  assert json_array_length(h) = 2, h::text;
+  assert json_array_length(h) = 1, 'months with < 3 ratings are hidden: ' || h::text;
   assert h->0->>'month' = to_char(bishkek_today() - 40, 'YYYY-MM'), h::text;
-  assert (h->0->>'rating')::numeric = 6.5 and (h->0->>'count')::int = 2, h::text;
-  assert (h->1->>'rating')::numeric = 9 and (h->1->>'count')::int = 1, h::text;
+  assert (h->0->>'rating')::numeric = 7 and (h->0->>'count')::int = 3, h::text;
   assert h::text !~ 'rater|e0000000-0000-0000-0000-000000000002', 'no raters exposed';
+  assert json_array_length(get_public_player('e0000000-0000-0000-0000-000000000003')->'history') = 0,
+    'no history while «мало оценок»';
 end $$;
 
 \echo '  helpers: only service_role may call bot functions'
