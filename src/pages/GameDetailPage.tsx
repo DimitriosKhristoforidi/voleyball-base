@@ -27,7 +27,13 @@ import { telegramService } from "@/services/telegramService";
 import { getPublicGameUrl, getRateGameUrl } from "@/lib/publicGameUrl";
 import { ratingWindow } from "@/lib/ratingWindow";
 import { todayInBishkek } from "@/lib/date";
-import { buildRatingPreview, buildReminderPreview, buildTeamsPreview } from "@/lib/telegramPreview";
+import {
+  buildDebtsPreview,
+  buildRatingPreview,
+  buildReminderPreview,
+  buildTeamsPreview,
+  debtItems,
+} from "@/lib/telegramPreview";
 import {
   calculateParticipantPayments,
   defaultBillableForStatus,
@@ -190,10 +196,16 @@ export default function GameDetailPage() {
     status: ParticipantStatus,
   ) {
     const is_billable = defaultBillableForStatus(status);
+    const waitlisted_at =
+      status === "waitlist"
+        ? p.status === "waitlist"
+          ? p.waitlisted_at
+          : new Date().toISOString()
+        : null;
     void patchParticipant(
       p.id,
-      { status, is_billable },
-      { status, is_billable },
+      { status, is_billable, waitlisted_at },
+      { status, is_billable, waitlisted_at },
     );
   }
 
@@ -358,6 +370,35 @@ export default function GameDetailPage() {
     });
   }
 
+  function openDebtsPreview() {
+    if (!game) return;
+    const items = debtItems(game);
+    if (items.length === 0) {
+      setNotice("Все оплатили — напоминать некому");
+      window.setTimeout(() => setNotice(null), 2000);
+      return;
+    }
+    setPreview({
+      title: "Напомнить об оплате",
+      text: buildDebtsPreview(items),
+      run: async () => {
+        setTeamsSending(true);
+        setError(null);
+        try {
+          await telegramService.sendDebts(
+            items.map(({ participant_id, amount }) => ({ participant_id, amount })),
+          );
+          setPreview(null);
+          setNotice("Напоминание об оплате отправлено");
+        } catch (err) {
+          setError(err instanceof Error ? err.message : "Не удалось отправить напоминание");
+        } finally {
+          setTeamsSending(false);
+        }
+      },
+    });
+  }
+
   async function copyText(text: string, done: string) {
     try {
       await navigator.clipboard.writeText(text);
@@ -420,6 +461,7 @@ export default function GameDetailPage() {
             onDelete={() => setDeleteOpen(true)}
             ratingBlockedReason={ratingBlockedReason}
             onRatingInvite={openRatingPreview}
+            onDebts={openDebtsPreview}
             onCopyRateLink={() => void copyText(getRateGameUrl(game.id), "Ссылка на оценку скопирована")}
             onOpenRatingLog={ratingAccess?.can_view ? () => navigate(`/ratings/${game.id}`) : undefined}
           />

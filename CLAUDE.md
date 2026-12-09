@@ -54,7 +54,7 @@
 - Прод: https://voleyball-base.vercel.app. Vercel собирает `main`
   автоматически.
 - Supabase: проект `bjyqdsyxjfjpknzjsvdp` (Postgres, Auth, RLS, Edge
-  Functions `send-game-reminder` и `telegram-bot`).
+  Functions `send-game-reminder`, `telegram-bot` и `scheduled-tasks`).
 - Админ входит по email и паролю. Все `authenticated` — админы. Публичные
   данные отдаются только через RPC `SECURITY DEFINER`, которые разрешены
   `anon`.
@@ -112,6 +112,16 @@ React Router 6, Supabase. Пакетный менеджер — **pnpm**.
 
 ## Предметные правила
 
+- **Статусы участника.** «Идут» — все, кроме `cancelled` (отказался),
+  `absent` (не пришёл) и `waitlist` (резерв); лимит игры считает только их
+  (`isGoing()` в `src/lib/payments.ts`). Резерв — очередь по `waitlisted_at`;
+  место освобождает только «Не иду» в Telegram, тогда первый из резерва
+  становится «идёт». Резерв не платит.
+- **Бот.** Под напоминанием кнопки «Иду / Не иду» (RPC `telegram_rsvp`, игрок
+  ищется по нику Telegram). Через 30 минут после конца игры бот сам зовёт
+  оценить, на следующий день с 10:00 — список тех, кто не оценил.
+  Напоминание об игре и о долгах — только вручную из админки.
+
 - Даты — строки `game_date` и `start_time`. «Сегодня» считаем по
   Asia/Bishkek (`todayInBishkek()`, `bishkek_today()` в SQL).
 - **Оценки ребят.** Оценивают только отмеченные «пришёл». Окно оценки —
@@ -148,8 +158,9 @@ React Router 6, Supabase. Пакетный менеджер — **pnpm**.
   через Management API.
 - Edge-функции: `pnpm deploy:functions [имя] [--dry-run]`
   (`scripts/deploy-edge-functions.mjs`, multipart в Management API, файлы
-  собирает из папки функции сам; `verify_jwt` задан в скрипте:
-  `send-game-reminder` — true, `telegram-bot` — false). Нужен
+  собирает из папки функции и общую папку `supabase/functions/_shared/`;
+  `verify_jwt` задан в скрипте: `send-game-reminder` — true, `telegram-bot`
+  и `scheduled-tasks` — false). Нужен
   `SUPABASE_ACCESS_TOKEN`; ref берётся из `.env`. Альтернатива —
   `supabase functions deploy <имя> --use-api`. В облачном чате Claude
   запускать с `NODE_USE_ENV_PROXY=1` (иначе Node fetch не видит прокси) и
@@ -157,5 +168,7 @@ React Router 6, Supabase. Пакетный менеджер — **pnpm**.
 - Секреты функций задаются в Supabase → Edge Functions → Secrets:
   `TELEGRAM_BOT_TOKEN`, `TELEGRAM_GROUP_CHAT_ID`, `PUBLIC_APP_URL`. Подробнее
   в `docs/TELEGRAM_BOT.md`.
+- `scheduled-tasks` дёргает pg_cron каждые 10 минут (команда в
+  `docs/TELEGRAM_BOT.md`); расписание живёт на проде, не в миграциях.
 - Токена Supabase в репозитории нет. Если для работы нужен доступ к базе,
   владелец добавляет его как секрет окружения.

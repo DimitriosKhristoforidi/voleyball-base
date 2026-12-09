@@ -4,7 +4,7 @@ import {
   ratingWindow as edgeWindow,
   ratingWindowError,
 } from "./rating-window";
-import { ratingWindow } from "../../../../src/lib/ratingWindow";
+import { ratingWindow } from "../../../src/lib/ratingWindow";
 
 describe("bot rating window", () => {
   it("matches the web app rule on every boundary", () => {

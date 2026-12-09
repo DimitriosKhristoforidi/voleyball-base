@@ -8,6 +8,9 @@ exception when duplicate_object then null; end $$;
 do $$ begin
   create role authenticated nologin;
 exception when duplicate_object then null; end $$;
+do $$ begin
+  create role service_role nologin;
+exception when duplicate_object then null; end $$;
 
 -- Supabase auth stand-in: users table and auth.uid() from the JWT "sub" claim.
 create schema if not exists auth;
@@ -63,7 +66,8 @@ create table game_participants (
   is_billable boolean not null default true,
   played_minutes int, attendance_note text,
   created_at timestamptz not null default now(),
-  updated_at timestamptz not null default now()
+  updated_at timestamptz not null default now(),
+  constraint game_participants_unique unique (game_id, player_id)
 );
 
 alter table players enable row level security;

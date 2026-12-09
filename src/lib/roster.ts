@@ -13,7 +13,7 @@ import {
   type CostBreakdown,
 } from "./payments";
 
-export type RosterFilter = "all" | "unpaid" | "absent";
+export type RosterFilter = "all" | "unpaid" | "absent" | "reserve";
 
 export interface RosterRow {
   participant: ParticipantWithPlayer;
@@ -50,8 +50,17 @@ function isUnpaid(p: ParticipantWithPlayer): boolean {
 }
 
 function isAbsent(p: ParticipantWithPlayer): boolean {
-  return p.status !== "attended" && p.status !== "cancelled";
+  return p.status !== "attended" && p.status !== "cancelled" && p.status !== "waitlist";
 }
+
+/** Reserve in queue order (first come, first promoted). */
+function reserveQueue(ps: ParticipantWithPlayer[]): ParticipantWithPlayer[] {
+  return ps
+    .filter((p) => p.status === "waitlist")
+    .sort((a, b) => (a.waitlisted_at ?? a.created_at).localeCompare(b.waitlisted_at ?? b.created_at));
+}
+
+const SORT_RANK: Partial<Record<ParticipantWithPlayer["status"], number>> = { waitlist: 1, cancelled: 2 };
 
 export function buildRoster(
   game: GameDetail,
@@ -63,23 +72,29 @@ export function buildRoster(
     breakdown.participants.map((r) => [r.participant_id, r.owed_amount]),
   );
   const teamName = new Map(game.teams.map((t) => [t.id, t.name]));
+  const queue = reserveQueue(game.participants);
+  const reservePos = new Map(queue.map((p, i) => [p.id, i + 1]));
 
   return game.participants
     .filter((p) => {
       if (filter === "unpaid") return p.status !== "cancelled" && isUnpaid(p);
       if (filter === "absent") return isAbsent(p);
+      if (filter === "reserve") return p.status === "waitlist";
       return true;
     })
     .sort((a, b) => {
-      const ca = a.status === "cancelled" ? 1 : 0;
-      const cb = b.status === "cancelled" ? 1 : 0;
-      return ca - cb || a.player.full_name.localeCompare(b.player.full_name, "ru");
+      const ra = SORT_RANK[a.status] ?? 0;
+      const rb = SORT_RANK[b.status] ?? 0;
+      if (ra !== rb) return ra - rb;
+      if (a.status === "waitlist") return reservePos.get(a.id)! - reservePos.get(b.id)!;
+      return a.player.full_name.localeCompare(b.player.full_name, "ru");
     })
     .map((p) => {
       const owed = owedById.get(p.id) ?? 0;
       const team = p.team_id ? (teamName.get(p.team_id) ?? null) : null;
       let payPart: string;
-      if (p.has_paid) payPart = "оплатил";
+      if (p.status === "waitlist") payPart = `в резерве №${reservePos.get(p.id)}`;
+      else if (p.has_paid) payPart = "оплатил";
       else if (p.status === "cancelled") payPart = "отказался";
       else if (!isParticipantBillable(p)) payPart = "не учитывается";
       else if (owed > 0) payPart = `должен ${formatMoney(owed, currency)}`;
@@ -104,16 +119,18 @@ export function rosterCounts(game: GameDetail): {
   billable: number;
   unpaid: number;
   absent: number;
+  reserve: number;
 } {
   const ps = game.participants;
   const billable = ps.filter((p) => isParticipantBillable(p));
   return {
     here: ps.filter((p) => p.status === "attended").length,
-    expected: ps.filter((p) => p.status !== "cancelled").length,
+    expected: ps.filter((p) => p.status !== "cancelled" && p.status !== "waitlist").length,
     paid: billable.filter((p) => p.has_paid).length,
     billable: billable.length,
     unpaid: billable.filter((p) => !p.has_paid).length,
     absent: ps.filter(isAbsent).length,
+    reserve: ps.filter((p) => p.status === "waitlist").length,
   };
 }
 

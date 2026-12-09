@@ -18,6 +18,9 @@ import {
 } from "@/components/ui";
 import { PageContainer } from "@/components/layout/PageContainer";
 import { gameParticipantsService, gamesService } from "@/services/gamesService";
+import { telegramService } from "@/services/telegramService";
+import { TelegramPreviewModal } from "@/components/games/TelegramPreviewModal";
+import { buildDebtsPreview, debtItems, type DebtItem } from "@/lib/telegramPreview";
 import { calculateParticipantPayments, type CostBreakdown } from "@/lib/payments";
 import { formatDateHeadingRu, formatTimeRange } from "@/lib/date";
 import { formatMoney, rosterCounts } from "@/lib/roster";
@@ -37,6 +40,9 @@ export default function DashboardPage() {
   const [data, setData] = useState<DashboardData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [debts, setDebts] = useState<DebtItem[] | null>(null);
+  const [debtsBusy, setDebtsBusy] = useState(false);
 
   const refresh = useCallback(async () => {
     setLoading(true);
@@ -64,6 +70,40 @@ export default function DashboardPage() {
     void refresh();
   }, [refresh]);
 
+  async function openDebts(ids: Set<string>, gameIds: string[]) {
+    setDebtsBusy(true);
+    setError(null);
+    try {
+      const details = await Promise.all(gameIds.map((id) => gamesService.getDetail(id)));
+      const items = details
+        .flatMap((g) => (g ? debtItems(g) : []))
+        .filter((d) => ids.has(d.participant_id));
+      if (items.length === 0) setNotice("Сумм к оплате пока нет — проверьте стоимость игры");
+      else setDebts(items);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Не удалось посчитать долги");
+    } finally {
+      setDebtsBusy(false);
+    }
+  }
+
+  async function sendDebts() {
+    if (!debts) return;
+    setDebtsBusy(true);
+    setError(null);
+    try {
+      await telegramService.sendDebts(
+        debts.map(({ participant_id, amount }) => ({ participant_id, amount })),
+      );
+      setDebts(null);
+      setNotice("Напоминание об оплате отправлено");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Не удалось отправить напоминание");
+    } finally {
+      setDebtsBusy(false);
+    }
+  }
+
   if (loading) return <DashboardSkeleton />;
   if (!data) return <EmptyState title="Нет данных" description={error ?? undefined} />;
 
@@ -89,6 +129,11 @@ export default function DashboardPage() {
           {error}
         </Banner>
       )}
+      {notice && (
+        <Banner tone="success" className="mb-3">
+          {notice}
+        </Banner>
+      )}
 
       {data.next && data.nextBreakdown ? (
         <NextGameCard game={data.next} breakdown={data.nextBreakdown} />
@@ -100,7 +145,27 @@ export default function DashboardPage() {
         />
       )}
 
-      <SectionTitle>Кто должен · {unpaid.length}</SectionTitle>
+      <SectionTitle
+        action={
+          unpaid.length > 0 && (
+            <button
+              type="button"
+              disabled={debtsBusy}
+              onClick={() =>
+                void openDebts(
+                  new Set(unpaid.map((p) => p.id)),
+                  [...new Set(unpaid.map((p) => p.game_id))],
+                )
+              }
+              className="text-sm font-medium text-muted hover:text-foreground disabled:opacity-50"
+            >
+              Напомнить
+            </button>
+          )
+        }
+      >
+        Кто должен · {unpaid.length}
+      </SectionTitle>
       {unpaid.length === 0 ? (
         <p className="py-4 text-sm text-muted">Все оплатили предстоящие игры</p>
       ) : (
@@ -147,6 +212,14 @@ export default function DashboardPage() {
           </div>
         </>
       )}
+      <TelegramPreviewModal
+        isOpen={debts != null}
+        title="Напомнить об оплате"
+        text={debts ? buildDebtsPreview(debts) : ""}
+        pending={debtsBusy}
+        onClose={() => setDebts(null)}
+        onConfirm={() => void sendDebts()}
+      />
     </PageContainer>
   );
 }

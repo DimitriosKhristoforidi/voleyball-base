@@ -12,7 +12,9 @@
  *   node scripts/deploy-edge-functions.mjs send-game-reminder    # только одна
  *   node scripts/deploy-edge-functions.mjs --dry-run             # показать, что уйдёт
  *
- * Файлы функции собираются из её папки целиком (кроме тестов).
+ * Файлы функции собираются из её папки и из общей папки `_shared` (кроме
+ * тестов) с путями от supabase/functions: `<имя>/index.ts`, `_shared/…`, —
+ * поэтому импорты `../_shared/x.ts` работают так же, как у `supabase functions deploy`.
  */
 import fs from "node:fs";
 import path from "node:path";
@@ -20,11 +22,17 @@ import path from "node:path";
 const ROOT = path.resolve(import.meta.dirname, "..");
 const FUNCTIONS_DIR = path.join(ROOT, "supabase/functions");
 
-/** verify_jwt для каждой функции. telegram-bot вызывает Telegram — без JWT. */
+/**
+ * verify_jwt для каждой функции. telegram-bot вызывает Telegram, scheduled-tasks —
+ * pg_cron; обе без JWT (scheduled-tasks безопасно вызывать кому угодно).
+ */
 export const FUNCTIONS = {
   "send-game-reminder": { verifyJwt: true },
   "telegram-bot": { verifyJwt: false },
+  "scheduled-tasks": { verifyJwt: false },
 };
+
+const SHARED = "_shared";
 
 const SOURCE_EXT = /\.(ts|tsx|js|mjs|json)$/;
 const SKIP = /(^|\/)(node_modules|\.[^/]+)(\/|$)|\.test\.[^/]+$/;
@@ -38,7 +46,7 @@ export function collectFiles(name, functionsDir = FUNCTIONS_DIR) {
   const walk = (dir) => {
     for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
       const abs = path.join(dir, entry.name);
-      const rel = path.relative(base, abs).split(path.sep).join("/");
+      const rel = path.relative(functionsDir, abs).split(path.sep).join("/");
       if (SKIP.test(rel)) continue;
       if (entry.isDirectory()) walk(abs);
       else if (SOURCE_EXT.test(entry.name)) {
@@ -47,6 +55,8 @@ export function collectFiles(name, functionsDir = FUNCTIONS_DIR) {
     }
   };
   walk(base);
+  const shared = path.join(functionsDir, SHARED);
+  if (fs.existsSync(shared)) walk(shared);
   return files.sort((a, b) => a.name.localeCompare(b.name));
 }
 
@@ -55,7 +65,7 @@ export function buildForm(name, verifyJwt, files) {
   form.append(
     "metadata",
     new Blob(
-      [JSON.stringify({ entrypoint_path: "index.ts", name, verify_jwt: verifyJwt })],
+      [JSON.stringify({ entrypoint_path: `${name}/index.ts`, name, verify_jwt: verifyJwt })],
       { type: "application/json" },
     ),
   );

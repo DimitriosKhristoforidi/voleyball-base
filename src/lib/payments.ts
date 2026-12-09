@@ -37,6 +37,11 @@ export function getGameDurationMinutes(
   return diffTimeMinutes(game.start_time, game.end_time);
 }
 
+/** «Идут»: everyone except those who declined, did not come, or wait in the reserve. */
+export function isGoing(status: ParticipantStatus): boolean {
+  return status !== "cancelled" && status !== "absent" && status !== "waitlist";
+}
+
 /**
  * Whether a participant should contribute to the cost split, given their
  * status and explicit `is_billable` flag. Cancelled and absent participants
@@ -46,7 +51,7 @@ export function isParticipantBillable(p: {
   status: ParticipantStatus;
   is_billable: boolean;
 }): boolean {
-  if (p.status === "cancelled" || p.status === "absent") return false;
+  if (!isGoing(p.status)) return false;
   return p.is_billable;
 }
 
@@ -55,7 +60,7 @@ export function isParticipantBillable(p: {
  * Used when status changes to keep the flag in a sensible default state.
  */
 export function defaultBillableForStatus(status: ParticipantStatus): boolean {
-  if (status === "cancelled" || status === "absent") return false;
+  if (!isGoing(status)) return false;
   return BILLABLE_BY_DEFAULT_STATUSES.has(status) || status === "invited";
 }
 
@@ -70,7 +75,7 @@ export function effectivePlayedMinutes(
 ): number {
   if (participant.played_minutes != null) return participant.played_minutes;
   if (gameDurationMinutes == null) return 0;
-  if (participant.status === "cancelled" || participant.status === "absent") {
+  if (!isGoing(participant.status)) {
     return 0;
   }
   return gameDurationMinutes;

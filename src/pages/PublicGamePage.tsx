@@ -116,22 +116,51 @@ export default function PublicGamePage() {
       {game.players.length === 0 ? (
         <p className="py-4 text-[15px] text-muted">Пока никого нет</p>
       ) : (
-        <ol className="mt-1">
-          {game.players.map((p, i) => (
-            <li
-              key={`${p.full_name}-${i}`}
-              className="flex min-h-12 items-center gap-3 border-b border-border/70 py-1.5 last:border-b-0"
-            >
-              <span className="w-6 shrink-0 text-right text-sm tabular-nums text-muted">{i + 1}</span>
-              <span className="min-w-0 flex-1 truncate text-base font-medium">{p.full_name}</span>
-              {p.telegram_username && (
-                <span className="shrink-0 text-sm text-muted">{formatTelegram(p.telegram_username)}</span>
-              )}
-            </li>
-          ))}
-        </ol>
+        <PlayerList players={game.players} />
+      )}
+
+      {game.reserve.length > 0 && (
+        <>
+          <div className="mt-7 flex items-baseline justify-between">
+            <h2 className="text-[13px] font-semibold uppercase tracking-wide text-muted">Резерв</h2>
+            <span className="text-sm text-muted">{game.reserve.length}</span>
+          </div>
+          <p className="mt-1 text-sm text-muted">
+            Если кто-то откажется, первый из резерва пойдёт вместо него.
+          </p>
+          <PlayerList players={game.reserve} muted />
+        </>
       )}
     </PageShell>
+  );
+}
+
+function PlayerList({
+  players,
+  muted = false,
+}: {
+  players: { full_name: string; telegram_username: string | null }[];
+  muted?: boolean;
+}) {
+  return (
+    <ol className="mt-1">
+      {players.map((p, i) => (
+        <li
+          key={`${p.full_name}-${i}`}
+          className="flex min-h-12 items-center gap-3 border-b border-border/70 py-1.5 last:border-b-0"
+        >
+          <span className="w-6 shrink-0 text-right text-sm tabular-nums text-muted">{i + 1}</span>
+          <span
+            className={`min-w-0 flex-1 truncate text-base font-medium${muted ? " text-muted" : ""}`}
+          >
+            {p.full_name}
+          </span>
+          {p.telegram_username && (
+            <span className="shrink-0 text-sm text-muted">{formatTelegram(p.telegram_username)}</span>
+          )}
+        </li>
+      ))}
+    </ol>
   );
 }
 

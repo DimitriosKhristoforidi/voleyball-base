@@ -14,6 +14,7 @@ export type Database = {
     Tables: {
       game_participants: {
         Row: {
+          waitlisted_at: string | null;
           attendance_note: string | null;
           created_at: string;
           game_id: string;
@@ -30,6 +31,7 @@ export type Database = {
           updated_at: string;
         };
         Insert: {
+          waitlisted_at?: string | null;
           attendance_note?: string | null;
           created_at?: string;
           game_id: string;
@@ -46,6 +48,7 @@ export type Database = {
           updated_at?: string;
         };
         Update: {
+          waitlisted_at?: string | null;
           attendance_note?: string | null;
           created_at?: string;
           game_id?: string;
@@ -125,6 +128,8 @@ export type Database = {
       };
       games: {
         Row: {
+          rating_invite_sent_at: string | null;
+          rating_nudge_sent_at: string | null;
           cost_source: Database["public"]["Enums"]["cost_source"];
           created_at: string;
           end_time: string | null;
@@ -142,6 +147,8 @@ export type Database = {
           venue_id: string | null;
         };
         Insert: {
+          rating_invite_sent_at?: string | null;
+          rating_nudge_sent_at?: string | null;
           cost_source?: Database["public"]["Enums"]["cost_source"];
           created_at?: string;
           end_time?: string | null;
@@ -159,6 +166,8 @@ export type Database = {
           venue_id?: string | null;
         };
         Update: {
+          rating_invite_sent_at?: string | null;
+          rating_nudge_sent_at?: string | null;
           cost_source?: Database["public"]["Enums"]["cost_source"];
           created_at?: string;
           end_time?: string | null;
@@ -363,6 +372,7 @@ export type Database = {
         | "confirmed"
         | "attended"
         | "absent"
+        | "waitlist"
         | "cancelled";
       payment_method: "cash" | "bank_transfer" | "other";
     };

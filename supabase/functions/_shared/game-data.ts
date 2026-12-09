@@ -37,10 +37,18 @@ export interface GameRow {
     map_url: string | null;
     currency: string;
   } | null;
+  /** Going: everyone except cancelled / absent / waitlist, in sign-up order. */
   players: { full_name: string; telegram_username: string | null }[];
+  /** Waitlist in queue order. */
+  reserve: { full_name: string; telegram_username: string | null }[];
   participants_billing: ParticipantBillingRow[];
   teams: GameTeamRow[];
   roster: RosterRow[];
+}
+
+/** «Идут»: everyone except those who declined, did not come, or wait in the reserve. */
+export function isGoingStatus(status: string): boolean {
+  return status !== "cancelled" && status !== "absent" && status !== "waitlist";
 }
 
 export function createAdminClient(): SupabaseClient {
@@ -82,7 +90,7 @@ export async function fetchGameForTelegram(
   const { data: participants, error: pErr } = await admin
     .from("game_participants")
     .select(
-      "created_at, status, is_billable, played_minutes, team_id, player:players ( full_name, telegram_username )",
+      "created_at, waitlisted_at, status, is_billable, played_minutes, team_id, player:players ( full_name, telegram_username )",
     )
     .eq("game_id", gameId)
     .order("created_at", { ascending: true });
@@ -91,6 +99,7 @@ export async function fetchGameForTelegram(
 
   const participants_billing: ParticipantBillingRow[] = [];
   const players: GameRow["players"] = [];
+  const waitlist: { at: string; p: GameRow["reserve"][number] }[] = [];
   const roster: RosterRow[] = [];
   for (const row of participants ?? []) {
     participants_billing.push({
@@ -104,10 +113,14 @@ export async function fetchGameForTelegram(
       full_name: string;
       telegram_username: string | null;
     };
-    players.push({
-      full_name: p.full_name,
-      telegram_username: p.telegram_username,
-    });
+    const status = String(row.status);
+    const person = { full_name: p.full_name, telegram_username: p.telegram_username };
+    if (status === "waitlist") {
+      waitlist.push({ at: String(row.waitlisted_at ?? row.created_at), p: person });
+      continue;
+    }
+    if (!isGoingStatus(status)) continue;
+    players.push(person);
     roster.push({
       full_name: p.full_name,
       telegram_username: p.telegram_username,
@@ -147,6 +160,7 @@ export async function fetchGameForTelegram(
     telegram_reminder_sent_at: game.telegram_reminder_sent_at,
     venue,
     players,
+    reserve: waitlist.sort((a, b) => a.at.localeCompare(b.at)).map((w) => w.p),
     participants_billing,
     teams,
     roster,

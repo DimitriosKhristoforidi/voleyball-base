@@ -16,6 +16,7 @@ import { PublicShell } from "@/components/layout/PublicShell";
 import { PositionChips } from "@/components/players/PositionChips";
 import { SkillRadar } from "@/components/players/SkillRadar";
 import { SkillBars } from "@/components/players/SkillBars";
+import { RatingHistoryChart } from "@/components/players/RatingHistoryChart";
 import { formatDateShortRu } from "@/lib/date";
 import { cn } from "@/lib/utils";
 import { publicStatsService } from "@/services/publicStatsService";
@@ -78,6 +79,16 @@ export default function PublicPlayerPage() {
         </div>
       </div>
       {player.positions.length > 0 && <PositionChips positions={player.positions} className="mt-4" />}
+
+      {(player.history?.length ?? 0) >= 2 && (
+        <>
+          <SectionTitle>Рост</SectionTitle>
+          <Card>
+            <p className="mb-2 text-sm text-muted">Средняя оценка от ребят по месяцам</p>
+            <RatingHistoryChart points={player.history!} />
+          </Card>
+        </>
+      )}
 
       <SectionTitle>Посещаемость</SectionTitle>
       <Card>

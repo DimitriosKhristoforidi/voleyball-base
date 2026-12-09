@@ -1,5 +1,8 @@
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import type { Bot } from "npm:grammy@^1.34.0";
+import type { InlineKeyboard } from "./bot-messages.ts";
+
+export const CAPTION_LIMIT = 1024;
 
 const CAPTION_MAX = 1024;
 
@@ -46,22 +49,27 @@ export async function sendTelegramReminder(
   chatId: string,
   text: string,
   imageUrl: string | null,
+  replyMarkup?: InlineKeyboard,
 ): Promise<void> {
+  const markup = replyMarkup ? { reply_markup: replyMarkup } : {};
   if (!imageUrl) {
     await bot.api.sendMessage(chatId, text, {
       link_preview_options: { is_disabled: true },
+      ...markup,
     });
     return;
   }
 
   if (text.length <= CAPTION_MAX) {
-    await bot.api.sendPhoto(chatId, imageUrl, { caption: text });
+    await bot.api.sendPhoto(chatId, imageUrl, { caption: text, ...markup });
     return;
   }
 
+  // Long list: photo with a short caption, then the full text with the buttons.
   const headline = text.split("\n").slice(0, 2).join("\n").slice(0, CAPTION_MAX);
   await bot.api.sendPhoto(chatId, imageUrl, { caption: headline });
   await bot.api.sendMessage(chatId, text, {
     link_preview_options: { is_disabled: true },
+    ...markup,
   });
 }

@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { buildRatingPreview } from "./telegramPreview";
+import { buildDebtsPreview, buildRatingPreview, buildReminderPreview, debtItems } from "./telegramPreview";
+import { defaultBillableForStatus } from "./payments";
+import type { GameDetail, ParticipantStatus, ParticipantWithPlayer } from "@/types/domain";
 import { getRateGameUrl, getStatsUrl } from "./publicGameUrl";
 
 describe("rating invite", () => {
@@ -13,6 +15,54 @@ describe("rating invite", () => {
     expect(text).toContain("3 декабря");
     expect(text).toContain("/games/g1/rate");
     expect(text).toContain("/stats");
-    expect(text).toContain("2 дня");
+    expect(text).toContain("Ссылка работает до конца 5 декабря.");
+    expect(buildRatingPreview({ id: "g1", game_date: "2026-12-31", title: null })).toContain("до конца 2 января.");
+  });
+});
+
+
+function gp(id: string, name: string, status: ParticipantStatus, over: Partial<ParticipantWithPlayer> = {}): ParticipantWithPlayer {
+  return {
+    id, game_id: "g", player_id: id, status, has_paid: false, paid_amount: null, payment_method: null,
+    is_billable: defaultBillableForStatus(status), played_minutes: null, team_id: null, attendance_note: null,
+    payment_note: null, waitlisted_at: null, created_at: id, updated_at: "",
+    player: { id, full_name: name, telegram_username: id === "a" ? "anya" : null } as ParticipantWithPlayer["player"],
+    ...over,
+  };
+}
+const game = (ps: ParticipantWithPlayer[]): GameDetail => ({
+  id: "g", title: null, game_date: "2026-12-09", start_time: "20:00:00", end_time: "22:00:00", status: "planned",
+  venue_id: "v", total_cost: 960, cost_source: "manual", max_players: 2, notes: null, price_per_player: null,
+  telegram_reminder_sent_at: null, rating_invite_sent_at: null, rating_nudge_sent_at: null, created_at: "", updated_at: "",
+  venue: { currency: "KGS", name: "Зал" } as GameDetail["venue"], teams: [], participants: ps,
+});
+
+describe("reminder preview with a reserve", () => {
+  it("lists only those going, then the reserve in queue order", () => {
+    const text = buildReminderPreview(game([
+      gp("a", "Аня", "confirmed"), gp("b", "Боря", "cancelled"), gp("c", "Вика", "attended"),
+      gp("d", "Гена", "waitlist", { waitlisted_at: "2026-12-09T11:00:00Z" }),
+      gp("e", "Дима", "waitlist", { waitlisted_at: "2026-12-09T10:00:00Z" }),
+    ]), false);
+    expect(text).toContain("Участники (2):\n1. Аня (@anya)\n2. Вика");
+    expect(text).toContain("Лимит: 2/2");
+    expect(text).toContain("Резерв (2):\n1. Дима\n2. Гена");
+    expect(text).not.toContain("Боря");
+  });
+});
+
+describe("debts", () => {
+  it("unpaid billable participants with their share; paid and reserve skipped", () => {
+    const g = game([gp("a", "Аня", "attended"), gp("c", "Вика", "attended", { has_paid: true }), gp("d", "Гена", "waitlist")]);
+    expect(debtItems(g)).toEqual([
+      { participant_id: "a", amount: 480, full_name: "Аня", telegram_username: "anya", game_date: "2026-12-09", currency: "KGS" },
+    ]);
+  });
+
+  it("preview mirrors the bot message", () => {
+    expect(buildDebtsPreview([
+      { participant_id: "a", amount: 480, full_name: "Аня", telegram_username: "anya", game_date: "2026-12-09", currency: "KGS" },
+      { participant_id: "b", amount: 1200.4, full_name: "Дима", telegram_username: null, game_date: "2026-12-02", currency: "KGS" },
+    ])).toBe(["💸 Напоминание об оплате", "", "@anya — 480 сом (9 дек)", "Дима — 1 201 сом (2 дек)"].join("\n"));
   });
 });

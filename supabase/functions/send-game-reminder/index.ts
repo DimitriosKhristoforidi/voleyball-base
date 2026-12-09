@@ -1,18 +1,19 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2";
 import { Bot } from "npm:grammy@^1.34.0";
-import { createAdminClient, fetchGameForTelegram } from "./_shared/game-data.ts";
+import { createAdminClient, fetchGameForTelegram } from "../_shared/game-data.ts";
 import {
   buildRatingMessage,
   buildReminderMessage,
   buildTeamsMessage,
-} from "./_shared/telegram-message.ts";
+} from "../_shared/telegram-message.ts";
 import {
   resolveReminderImageUrl,
   sendTelegramReminder,
-} from "./_shared/telegram-send.ts";
-import { handleOptions, jsonResponse } from "./_shared/cors.ts";
-import { bishkekToday, ratingWindow, ratingWindowError } from "./_shared/rating-window.ts";
+} from "../_shared/telegram-send.ts";
+import { handleOptions, jsonResponse } from "../_shared/cors.ts";
+import { bishkekToday, ratingWindow, ratingWindowError } from "../_shared/rating-window.ts";
+import { buildDebtsMessage, rsvpKeyboard, splitMessage, type DebtLine } from "../_shared/bot-messages.ts";
 
 Deno.serve(async (req) => {
   const options = handleOptions(req);
@@ -49,8 +50,14 @@ Deno.serve(async (req) => {
     const gameId = body?.game_id as string | undefined;
     const withImage = body?.with_image === true;
     const mode =
-      body?.mode === "teams" ? "teams" : body?.mode === "rating" ? "rating" : "reminder";
-    if (!gameId) {
+      body?.mode === "teams"
+        ? "teams"
+        : body?.mode === "rating"
+          ? "rating"
+          : body?.mode === "debts"
+            ? "debts"
+            : "reminder";
+    if (!gameId && mode !== "debts") {
       return jsonResponse({ error: "game_id is required" }, 400);
     }
 
@@ -70,7 +77,20 @@ Deno.serve(async (req) => {
     }
 
     const admin = createAdminClient();
-    const game = await fetchGameForTelegram(admin, gameId);
+    const bot = new Bot(botToken);
+
+    if (mode === "debts") {
+      const lines = await loadDebts(admin, body?.items);
+      if (lines.length === 0) {
+        return jsonResponse({ error: "Нет долгов для напоминания" }, 400);
+      }
+      for (const part of splitMessage(buildDebtsMessage(lines))) {
+        await sendTelegramReminder(bot, chatId, part, null);
+      }
+      return jsonResponse({ ok: true, sent_at: new Date().toISOString(), mode, count: lines.length });
+    }
+
+    const game = await fetchGameForTelegram(admin, gameId!);
     if (!game) {
       return jsonResponse({ error: "Game not found" }, 404);
     }
@@ -78,8 +98,6 @@ Deno.serve(async (req) => {
     if (game.status === "cancelled") {
       return jsonResponse({ error: "Cannot send for a cancelled game" }, 400);
     }
-
-    const bot = new Bot(botToken);
 
     if (mode === "rating") {
       if (!publicAppUrl) {
@@ -95,6 +113,9 @@ Deno.serve(async (req) => {
         return jsonResponse({ error: "Сначала отметьте, кто пришёл" }, 400);
       }
       await sendTelegramReminder(bot, chatId, buildRatingMessage(game, publicAppUrl), null);
+      // The scheduled invite must not repeat a manual one.
+      await admin.from("games").update({ rating_invite_sent_at: new Date().toISOString() })
+        .eq("id", game.id).is("rating_invite_sent_at", null);
       return jsonResponse({ ok: true, sent_at: new Date().toISOString(), mode });
     }
 
@@ -115,13 +136,13 @@ Deno.serve(async (req) => {
       includePaymentLine: withImage,
     });
     const imageUrl = withImage ? await resolveReminderImageUrl(admin) : null;
-    await sendTelegramReminder(bot, chatId, text, imageUrl);
+    await sendTelegramReminder(bot, chatId, text, imageUrl, rsvpKeyboard(game.id, withImage));
 
     const sentAt = new Date().toISOString();
     const { error: updateError } = await admin
       .from("games")
       .update({ telegram_reminder_sent_at: sentAt })
-      .eq("id", gameId);
+      .eq("id", game.id);
 
     if (updateError) throw updateError;
 
@@ -132,3 +153,41 @@ Deno.serve(async (req) => {
     return jsonResponse({ error: message }, 500);
   }
 });
+
+/**
+ * Debt lines for participant ids from the admin app. Amounts come from the app
+ * (same numbers it shows); names, nicks, dates and currency come from the base,
+ * already paid and non-positive amounts are skipped.
+ */
+async function loadDebts(
+  admin: ReturnType<typeof createAdminClient>,
+  raw: unknown,
+): Promise<DebtLine[]> {
+  if (!Array.isArray(raw)) return [];
+  const amounts = new Map<string, number>();
+  for (const it of raw.slice(0, 200)) {
+    const id = typeof it?.participant_id === "string" ? it.participant_id : null;
+    const amount = Number(it?.amount);
+    if (id && Number.isFinite(amount) && amount > 0) amounts.set(id, amount);
+  }
+  if (amounts.size === 0) return [];
+  const { data, error } = await admin
+    .from("game_participants")
+    .select("id, has_paid, player:players ( full_name, telegram_username ), game:games ( game_date, status, venue:venues ( currency ) )")
+    .in("id", [...amounts.keys()]);
+  if (error) throw error;
+  const lines: DebtLine[] = [];
+  for (const row of data ?? []) {
+    const player = row.player as unknown as { full_name: string; telegram_username: string | null } | null;
+    const game = row.game as unknown as { game_date: string; status: string; venue: { currency: string } | null } | null;
+    if (row.has_paid || !player || !game || game.status === "cancelled") continue;
+    lines.push({
+      full_name: player.full_name,
+      telegram_username: player.telegram_username,
+      amount: amounts.get(String(row.id))!,
+      currency: game.venue?.currency ?? "KGS",
+      game_date: game.game_date,
+    });
+  }
+  return lines.sort((a, b) => b.game_date.localeCompare(a.game_date) || a.full_name.localeCompare(b.full_name, "ru"));
+}
