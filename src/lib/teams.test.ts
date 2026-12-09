@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { computeAutoSplit } from "./teams";
+import { computeAutoSplit, playerStrengths, teamStrength } from "./teams";
 import { PLAYER_ALL_SKILL_FIELDS, type ParticipantWithPlayer, type SkillValues } from "@/types/domain";
 
 const all = (v: number) => Object.fromEntries(PLAYER_ALL_SKILL_FIELDS.map((f) => [f, v])) as SkillValues;
@@ -47,5 +47,24 @@ describe("computeAutoSplit", () => {
   it("benches absent players", () => {
     const split = computeAutoSplit([part("A"), part("X", "absent")], ["t1", "t2"]);
     expect(teamOf(split, "X")).toBeNull();
+  });
+
+  it("strengths shown on the board match the split: unrated = average of rated", () => {
+    const ps = [part("A"), part("B"), part("C"), part("X", "absent")];
+    const eff = new Map([["p-A", all(10)], ["p-B", all(2)], ["p-X", all(10)]]);
+    const s = playerStrengths(ps, eff);
+    expect(s.get("A")).toBe(110);
+    expect(s.get("B")).toBe(22);
+    expect(s.get("C")).toBe(66);
+    expect(s.has("X")).toBe(false);
+    expect(playerStrengths(ps, new Map()).size).toBe(0);
+  });
+
+  it("team strength is a whole number even with one-decimal averages", () => {
+    const odd = { ...all(7.3), skill_serve: 8.1, skill_block: 6.4 };
+    const ps = [part("A"), part("B")];
+    const s = playerStrengths(ps, new Map([["p-A", odd], ["p-B", odd]]));
+    expect(teamStrength(["A", "B"], s)).toBe(Math.round(2 * (7.3 * 9 + 8.1 + 6.4)));
+    expect(Number.isInteger(teamStrength(["A"], s))).toBe(true);
   });
 });

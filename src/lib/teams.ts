@@ -60,11 +60,7 @@ export function computeAutoSplit(
 
   const buckets: Bucket[] = teamIds.map((teamId) => ({ teamId, total: 0, count: 0 }));
 
-  const strength = new Map<string, number>();
-  for (const p of playing) {
-    const s = skillsByPlayer?.get(p.player_id);
-    if (s && playerHasSkills(s)) strength.set(p.id, playerSkillTotal(s));
-  }
+  const strength = playerStrengths(playing, skillsByPlayer);
 
   if (strength.size === 0) {
     // Pure random round-robin.
@@ -76,9 +72,8 @@ export function computeAutoSplit(
     return assignments;
   }
 
-  const avg = [...strength.values()].reduce((a, b) => a + b, 0) / strength.size;
   const ranked = shuffle(playing)
-    .map((p) => ({ p, score: strength.get(p.id) ?? avg }))
+    .map((p) => ({ p, score: strength.get(p.id) ?? 0 }))
     .sort((a, b) => b.score - a.score);
 
   for (const { p, score } of ranked) {
@@ -89,6 +84,31 @@ export function computeAutoSplit(
   }
 
   return assignments;
+}
+
+/**
+ * Strength per playing participant id: sum of effective skills; unrated players
+ * get the average strength of the rated ones. Empty when nobody is rated.
+ * The same numbers drive computeAutoSplit and the strength shown on the board.
+ */
+export function playerStrengths(
+  participants: ParticipantWithPlayer[],
+  skillsByPlayer?: ReadonlyMap<string, SkillValues>,
+): Map<string, number> {
+  const playing = participants.filter((p) => !NON_PLAYING.has(p.status));
+  const rated = new Map<string, number>();
+  for (const p of playing) {
+    const s = skillsByPlayer?.get(p.player_id);
+    if (s && playerHasSkills(s)) rated.set(p.id, playerSkillTotal(s));
+  }
+  if (rated.size === 0) return rated;
+  const avg = [...rated.values()].reduce((a, b) => a + b, 0) / rated.size;
+  return new Map(playing.map((p) => [p.id, rated.get(p.id) ?? avg]));
+}
+
+/** Team strength for display: whole number. */
+export function teamStrength(participantIds: string[], strengths: ReadonlyMap<string, number>): number {
+  return Math.round(participantIds.reduce((acc, id) => acc + (strengths.get(id) ?? 0), 0));
 }
 
 function weakestByTotal(buckets: Bucket[]): Bucket {

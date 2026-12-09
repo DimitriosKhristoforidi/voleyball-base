@@ -11,12 +11,11 @@ import {
 import { createPortal } from "react-dom";
 import { ConfirmDialog, IconButton, Pill } from "@/components/ui";
 import { gameParticipantsService, teamsService } from "@/services/gamesService";
-import { computeAutoSplit } from "@/lib/teams";
+import { computeAutoSplit, playerStrengths, teamStrength } from "@/lib/teams";
 import { cn } from "@/lib/utils";
 import {
   nextTeamColor,
   nextTeamName,
-  playerSkillTotal,
   type GameTeam,
   type ParticipantWithPlayer,
   type SkillValues,
@@ -62,6 +61,9 @@ export function TeamsBoard({
   const [error, setError] = useState<string | null>(null);
   const [shuffleAsk, setShuffleAsk] = useState(false);
   const [teamToRemove, setTeamToRemove] = useState<GameTeam | null>(null);
+
+  // Same strengths the auto split uses (unrated = average of the rated).
+  const strengths = useMemo(() => playerStrengths(participants, skillsByPlayer), [participants, skillsByPlayer]);
 
   const membersByTeam = useMemo(() => {
     const map = new Map<string, ParticipantWithPlayer[]>();
@@ -175,7 +177,7 @@ export function TeamsBoard({
               key={team.id}
               team={team}
               members={membersByTeam.map.get(team.id) ?? []}
-              skillsByPlayer={skillsByPlayer}
+              strengths={strengths}
               teams={teams}
               busy={busy}
               onMove={move}
@@ -219,7 +221,7 @@ export function TeamsBoard({
 }
 
 interface TeamColumnProps {
-  skillsByPlayer?: ReadonlyMap<string, SkillValues>;
+  strengths: ReadonlyMap<string, number>;
   team: GameTeam;
   members: ParticipantWithPlayer[];
   teams: GameTeam[];
@@ -231,17 +233,14 @@ interface TeamColumnProps {
 function TeamColumn({
   team,
   members,
-  skillsByPlayer,
+  strengths,
   teams,
   busy,
   onMove,
   onRemove,
 }: TeamColumnProps) {
   const c = colorOf(team.color);
-  const skillTotal = members.reduce(
-    (acc, m) => acc + playerSkillTotal(skillsByPlayer?.get(m.player_id) ?? {}),
-    0,
-  );
+  const skillTotal = teamStrength(members.map((m) => m.id), strengths);
   return (
     <div
       className="flex min-w-0 flex-col rounded-[20px] bg-surface-secondary"
