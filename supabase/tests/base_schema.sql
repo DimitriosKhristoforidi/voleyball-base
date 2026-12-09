@@ -9,6 +9,14 @@ do $$ begin
   create role authenticated nologin;
 exception when duplicate_object then null; end $$;
 
+-- Supabase auth stand-in: users table and auth.uid() from the JWT "sub" claim.
+create schema if not exists auth;
+create table if not exists auth.users (id uuid primary key, email text);
+create or replace function auth.uid() returns uuid language sql stable as $$
+  select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid
+$$;
+grant usage on schema auth to anon, authenticated;
+
 create type game_status as enum ('planned', 'completed', 'cancelled');
 create type participant_status as enum ('invited', 'confirmed', 'attended', 'absent', 'cancelled');
 create type payment_method as enum ('cash', 'bank_transfer', 'other');
