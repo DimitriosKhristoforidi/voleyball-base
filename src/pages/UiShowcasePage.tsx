@@ -55,7 +55,7 @@ export default function UiShowcasePage() {
   const [time, setTime] = useState("20:00");
   const [endTime, setEndTime] = useState("20:10");
   const [date, setDate] = useState("");
-  const [rating, setRating] = useState<number | null>(3);
+  const [rating, setRating] = useState<number | null>(7);
   const [modal, setModal] = useState(false);
   const [sheet, setSheet] = useState(false);
   const [confirm, setConfirm] = useState(false);
@@ -196,9 +196,9 @@ export default function UiShowcasePage() {
             <Avatar name="Александра Константинопольская" size="lg" />
             <Chip size="sm">Связующий</Chip>
             <Chip size="sm">Либеро</Chip>
-            <Rating label="Средний" value={3.9} />
+            <Rating label="Средний" value={7.4} />
           </Row>
-          <Rating label="Сила" value={rating} onChange={setRating} allowZero />
+          <Rating label="Сила" value={rating} onChange={setRating} />
         </Section>
 
         <Section title="Banner">

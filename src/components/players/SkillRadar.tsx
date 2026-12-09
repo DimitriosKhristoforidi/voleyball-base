@@ -22,14 +22,14 @@ const CX = W / 2;
 const CY = 128;
 const R = 84;
 const LABEL_R = R + 15;
-const LEVELS = PLAYER_SKILL_MAX; // 5 rings
+const LEVELS = 5; // rings at 2, 4, 6, 8, 10
 
 function point(angleDeg: number, radius: number): [number, number] {
   const rad = (angleDeg * Math.PI) / 180;
   return [CX + radius * Math.cos(rad), CY + radius * Math.sin(rad)];
 }
 
-/** Radar chart of the given player skills (0-5), one axis per field. */
+/** Radar chart of the given player skills (1..10), one axis per field. */
 export function SkillRadar({ player, fields, overlays = [], className }: SkillRadarProps) {
   const n = fields.length;
   const angleAt = (i: number) => -90 + (360 / n) * i;
