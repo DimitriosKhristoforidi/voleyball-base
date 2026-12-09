@@ -325,6 +325,10 @@ export type Database = {
         Args: Record<string, never>;
         Returns: { user_id: string; email: string; can_view: boolean; is_owner: boolean }[];
       };
+      rating_log_games: {
+        Args: Record<string, never>;
+        Returns: { game_id: string; game_date: string; start_time: string; venue_name: string | null; raters: number }[];
+      };
       set_rating_access: {
         Args: { p_user_id: string; p_can_view: boolean };
         Returns: undefined;

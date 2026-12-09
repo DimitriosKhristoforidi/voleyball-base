@@ -64,23 +64,40 @@ begin
   end if;
 end $$;
 
+-- Games that have submissions, newest first (aggregated here: PostgREST caps
+-- plain selects at 1000 rows). Empty for admins without log access.
+create or replace function public.rating_log_games()
+returns table (game_id uuid, game_date date, start_time time, venue_name text, raters integer)
+language sql stable security definer
+set search_path = public, pg_temp as $$
+  select g.id, g.game_date, g.start_time, v.name::text, count(*)::integer
+  from public.rating_submissions s
+  join public.games g on g.id = s.game_id
+  left join public.venues v on v.id = g.venue_id
+  where public.can_view_ratings()
+  group by g.id, g.game_date, g.start_time, v.name
+  order by g.game_date desc, g.start_time desc
+$$;
+
 -- Supabase grants EXECUTE on new functions to anon directly: revoke it explicitly.
 revoke all on function public.can_view_ratings(), public.my_rating_access(),
-  public.list_rating_access(), public.set_rating_access(uuid, boolean) from public, anon;
+  public.list_rating_access(), public.set_rating_access(uuid, boolean), public.rating_log_games()
+  from public, anon;
 grant execute on function public.can_view_ratings(), public.my_rating_access(),
-  public.list_rating_access(), public.set_rating_access(uuid, boolean) to authenticated;
+  public.list_rating_access(), public.set_rating_access(uuid, boolean), public.rating_log_games()
+  to authenticated;
 
 -- Ratings: readable (and deletable) only with log access. Public RPCs and
 -- player_effective_skills() are SECURITY DEFINER and are not affected.
 drop policy if exists rating_submissions_admin_read on public.rating_submissions;
 create policy rating_submissions_admin_read on public.rating_submissions
-  for select to authenticated using (public.can_view_ratings());
+  for select to authenticated using ((select public.can_view_ratings()));
 drop policy if exists rating_submissions_admin_delete on public.rating_submissions;
 create policy rating_submissions_admin_delete on public.rating_submissions
-  for delete to authenticated using (public.can_view_ratings());
+  for delete to authenticated using ((select public.can_view_ratings()));
 drop policy if exists player_ratings_admin_read on public.player_ratings;
 create policy player_ratings_admin_read on public.player_ratings
-  for select to authenticated using (public.can_view_ratings());
+  for select to authenticated using ((select public.can_view_ratings()));
 drop policy if exists player_ratings_admin_delete on public.player_ratings;
 create policy player_ratings_admin_delete on public.player_ratings
-  for delete to authenticated using (public.can_view_ratings());
+  for delete to authenticated using ((select public.can_view_ratings()));

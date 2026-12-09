@@ -40,6 +40,7 @@ do $$ begin
   assert (select count(*) from player_ratings) = 0, 'no ratings without access';
   assert (select count(*) from rating_submissions) = 0, 'no submissions without access';
   assert not can_view_ratings();
+  assert (select count(*) from rating_log_games()) = 0, 'no games without access';
   assert my_rating_access()::jsonb = '{"can_view": false, "is_owner": false}'::jsonb, my_rating_access()::text;
 end $$;
 select pg_temp.expect_error('select * from list_rating_access()', 'not_owner');
@@ -54,6 +55,7 @@ set role authenticated;
 set request.jwt.claim.sub = 'a0000000-0000-0000-0000-000000000001';
 do $$ declare r record; begin
   assert (select count(*) from player_ratings) = 1, 'owner sees ratings';
+  assert (select raters from rating_log_games() where game_id = 'c0000000-0000-0000-0000-000000000001') = 1, 'games aggregated';
   assert my_rating_access()::jsonb = '{"can_view": true, "is_owner": true}'::jsonb, my_rating_access()::text;
   assert (select count(*) from list_rating_access()) = 3, 'all accounts listed';
   assert (select string_agg(email, ',' order by email) from list_rating_access()) = 'ann@x,bob@x,owner@x';
@@ -84,6 +86,7 @@ reset role;
 set role anon;
 select pg_temp.expect_error('select can_view_ratings()', 'permission denied');
 select pg_temp.expect_error('select my_rating_access()', 'permission denied');
+select pg_temp.expect_error('select * from rating_log_games()', 'permission denied');
 select pg_temp.expect_error('select * from list_rating_access()', 'permission denied');
 select pg_temp.expect_error($q$select set_rating_access('a0000000-0000-0000-0000-000000000002', true)$q$, 'permission denied');
 do $$ begin assert get_public_stats() is not null; end $$;
@@ -91,9 +94,9 @@ reset role;
 
 do $$ begin
   assert (select bool_and(array_to_string(proconfig, ',') like '%pg_temp%') from pg_proc
-    where proname in ('can_view_ratings', 'my_rating_access', 'list_rating_access', 'set_rating_access')
+    where proname in ('can_view_ratings', 'my_rating_access', 'list_rating_access', 'set_rating_access', 'rating_log_games')
       and pronamespace = 'public'::regnamespace), 'pg_temp in search_path';
   assert (select count(*) from pg_proc where proname in ('can_view_ratings', 'my_rating_access',
-    'list_rating_access', 'set_rating_access') and prosecdef) = 4, 'all four are SECURITY DEFINER';
+    'list_rating_access', 'set_rating_access', 'rating_log_games') and prosecdef) = 5, 'all five are SECURITY DEFINER';
 end $$;
 rollback;

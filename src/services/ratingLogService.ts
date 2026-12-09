@@ -1,5 +1,5 @@
 import { supabase } from "@/lib/supabase";
-import { toLogGames, toLogSubmissions, type RawGameSubmission, type RawSubmission } from "@/lib/ratingLog";
+import { toLogSubmissions, type RawSubmission } from "@/lib/ratingLog";
 import type { RatingAccess, RatingAccessRow, RatingLogGame, RatingLogSubmission } from "@/types/domain";
 
 /**
@@ -14,11 +14,10 @@ export const ratingLogService = {
   },
 
   async listGames(): Promise<RatingLogGame[]> {
-    const { data, error } = await supabase
-      .from("rating_submissions")
-      .select("game_id, game:games(game_date, start_time, venue:venues(name))");
+    // Aggregated in SQL: a plain select would stop at PostgREST's 1000-row cap.
+    const { data, error } = await supabase.rpc("rating_log_games");
     if (error) throw error;
-    return toLogGames((data ?? []) as unknown as RawGameSubmission[]);
+    return data ?? [];
   },
 
   async getGameLog(gameId: string): Promise<RatingLogSubmission[]> {

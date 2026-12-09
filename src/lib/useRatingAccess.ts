@@ -23,6 +23,7 @@ export function useRatingAccess(): RatingAccess | null {
       setValue(cache.value);
       return;
     }
+    setValue(null);
     let alive = true;
     ratingLogService
       .getAccess()
