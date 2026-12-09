@@ -11,7 +11,8 @@
     "lint": "eslint .",
     "test": "vitest run",
     "dev:mock": "vite --host --mode mock",
-    "test:sql": "bash scripts/sql-test.sh"
+    "test:sql": "bash scripts/sql-test.sh",
+    "deploy:functions": "node scripts/deploy-edge-functions.mjs"
   },
   "dependencies": {
     "@radix-ui/react-alert-dialog": "^1.1.18",

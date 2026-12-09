@@ -48,6 +48,8 @@ supabase link --project-ref <your-project-ref>
 supabase secrets set TELEGRAM_BOT_TOKEN=... TELEGRAM_GROUP_CHAT_ID=... PUBLIC_APP_URL=...
 supabase functions deploy send-game-reminder --use-api
 supabase functions deploy telegram-bot --use-api --no-verify-jwt
+# or, without the Supabase CLI:
+SUPABASE_ACCESS_TOKEN=... pnpm deploy:functions
 ```
 
 ## 5. Register the webhook (required — without this, Start shows “An error occurred”)
