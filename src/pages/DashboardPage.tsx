@@ -19,6 +19,7 @@ import {
 import { PageContainer } from "@/components/layout/PageContainer";
 import { gameParticipantsService, gamesService } from "@/services/gamesService";
 import { telegramService } from "@/services/telegramService";
+import { playersService } from "@/services/playersService";
 import { TelegramPreviewModal } from "@/components/games/TelegramPreviewModal";
 import { buildDebtsPreview, debtItems, type DebtItem } from "@/lib/telegramPreview";
 import { calculateParticipantPayments, type CostBreakdown } from "@/lib/payments";
@@ -34,6 +35,7 @@ interface DashboardData {
   next: GameDetail | null;
   nextBreakdown: CostBreakdown | null;
   unpaid: ParticipantWithPlayer[];
+  newcomers: number;
 }
 
 export default function DashboardPage() {
@@ -48,9 +50,10 @@ export default function DashboardPage() {
     setLoading(true);
     setError(null);
     try {
-      const [upcoming, unpaid] = await Promise.all([
+      const [upcoming, unpaid, players] = await Promise.all([
         gamesService.listUpcoming(10),
         gameParticipantsService.listUnpaidUpcoming(),
+        playersService.list().catch(() => []),
       ]);
       const next = upcoming[0] ? await gamesService.getDetail(upcoming[0].id) : null;
       setData({
@@ -58,6 +61,7 @@ export default function DashboardPage() {
         next,
         nextBreakdown: next ? calculateParticipantPayments(next) : null,
         unpaid,
+        newcomers: players.filter((p) => p.pending_review).length,
       });
     } catch (err) {
       setError(err instanceof Error ? err.message : "Ошибка загрузки");
@@ -128,6 +132,18 @@ export default function DashboardPage() {
         <Banner tone="danger" className="mb-3">
           {error}
         </Banner>
+      )}
+      {data.newcomers > 0 && (
+        <Link
+          to="/players"
+          className="mb-3 flex items-center justify-between gap-3 rounded-2xl bg-surface-secondary px-4 py-3 text-sm"
+        >
+          <span>
+            <b>Новые из Telegram: {data.newcomers}</b>
+            <span className="block text-muted">Бот добавил тех, кто нажал «Иду». Проверьте, нет ли дублей</span>
+          </span>
+          <ChevronRight className="size-5 shrink-0 text-muted" />
+        </Link>
       )}
       {notice && (
         <Banner tone="success" className="mb-3">

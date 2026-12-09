@@ -28,50 +28,50 @@ insert into games (id, game_date, start_time, end_time, status, max_players) val
 insert into game_participants (game_id, player_id, status) values
   ('f0000000-0000-0000-0000-000000000001', 'e0000000-0000-0000-0000-000000000001', 'invited');
 
-\echo '  rsvp: unknown nick, closed games'
+\echo '  rsvp: unknown «Не иду», no identity, closed games'
 do $$ begin
-  assert telegram_rsvp('f0000000-0000-0000-0000-000000000001', 'nobody', true)->>'result' = 'not_found';
-  assert telegram_rsvp('f0000000-0000-0000-0000-000000000001', '', true)->>'result' = 'not_found';
-  assert telegram_rsvp('f0000000-0000-0000-0000-000000000002', 'anya', true)->>'result' = 'closed', 'past game closed';
-  assert telegram_rsvp('f0000000-0000-0000-0000-000000000003', 'anya', true)->>'result' = 'closed', 'cancelled game closed';
+  assert telegram_rsvp('f0000000-0000-0000-0000-000000000001', null, 'nobody', null, false)->>'result' = 'not_found', 'unknown «Не иду» creates nobody';
+  assert telegram_rsvp('f0000000-0000-0000-0000-000000000001', null, '', null, true)->>'result' = 'not_found';
+  assert telegram_rsvp('f0000000-0000-0000-0000-000000000002', null, 'anya', null, true)->>'result' = 'closed', 'past game closed';
+  assert telegram_rsvp('f0000000-0000-0000-0000-000000000003', null, 'anya', null, true)->>'result' = 'closed', 'cancelled game closed';
   insert into games (id, game_date, start_time, status) values
     ('f0000000-0000-0000-0000-000000000004', bishkek_today(), '00:00', 'planned');
-  assert telegram_rsvp('f0000000-0000-0000-0000-000000000004', 'anya', false)->>'result' = 'closed', 'closed once the game started';
+  assert telegram_rsvp('f0000000-0000-0000-0000-000000000004', null, 'anya', null, false)->>'result' = 'closed', 'closed once the game started';
 end $$;
 
 \echo '  rsvp: join up to the limit, then waitlist in order; nick matched with @ and any case'
 do $$ declare r json; begin
-  r := telegram_rsvp('f0000000-0000-0000-0000-000000000001', 'Anya', true);
+  r := telegram_rsvp('f0000000-0000-0000-0000-000000000001', null, 'Anya', null, true);
   assert r->>'result' = 'joined', r::text;  -- invited → confirmed
   assert pg_temp.st('f0000000-0000-0000-0000-000000000001', 'e0000000-0000-0000-0000-000000000001') = 'confirmed';
-  assert telegram_rsvp('f0000000-0000-0000-0000-000000000001', 'anya', true)->>'result' = 'already';
-  assert telegram_rsvp('f0000000-0000-0000-0000-000000000001', 'borya', true)->>'result' = 'joined';
-  r := telegram_rsvp('f0000000-0000-0000-0000-000000000001', 'vika', true);
+  assert telegram_rsvp('f0000000-0000-0000-0000-000000000001', null, 'anya', null, true)->>'result' = 'already';
+  assert telegram_rsvp('f0000000-0000-0000-0000-000000000001', null, 'borya', null, true)->>'result' = 'joined';
+  r := telegram_rsvp('f0000000-0000-0000-0000-000000000001', null, 'vika', null, true);
   assert r->>'result' = 'waitlist' and (r->>'position')::int = 1, r::text;
   perform pg_sleep(0.01);
-  r := telegram_rsvp('f0000000-0000-0000-0000-000000000001', 'gena', true);
+  r := telegram_rsvp('f0000000-0000-0000-0000-000000000001', null, 'gena', null, true);
   assert r->>'result' = 'waitlist' and (r->>'position')::int = 2, r::text;
-  assert telegram_rsvp('f0000000-0000-0000-0000-000000000001', 'vika', true)->>'result' = 'already';
+  assert telegram_rsvp('f0000000-0000-0000-0000-000000000001', null, 'vika', null, true)->>'result' = 'already';
 end $$;
 
 \echo '  rsvp: leaving frees the place for the first in reserve'
 do $$ declare r json; begin
-  r := telegram_rsvp('f0000000-0000-0000-0000-000000000001', 'borya', false);
+  r := telegram_rsvp('f0000000-0000-0000-0000-000000000001', null, 'borya', null, false);
   assert r->>'result' = 'left', r::text;
   assert r->>'promoted_username' = 'vika' and r->>'promoted_name' = 'Вика', r::text;
   assert pg_temp.st('f0000000-0000-0000-0000-000000000001', 'e0000000-0000-0000-0000-000000000002') = 'cancelled';
   assert pg_temp.st('f0000000-0000-0000-0000-000000000001', 'e0000000-0000-0000-0000-000000000003') = 'confirmed';
   assert pg_temp.st('f0000000-0000-0000-0000-000000000001', 'e0000000-0000-0000-0000-000000000004') = 'waitlist';
   -- leaving from the reserve promotes nobody
-  r := telegram_rsvp('f0000000-0000-0000-0000-000000000001', 'gena', false);
+  r := telegram_rsvp('f0000000-0000-0000-0000-000000000001', null, 'gena', null, false);
   assert r->>'result' = 'left' and r->>'promoted_username' is null, r::text;
   -- not in the game at all: recorded as cancelled, nobody promoted
-  r := telegram_rsvp('f0000000-0000-0000-0000-000000000003', 'anya', false);
+  r := telegram_rsvp('f0000000-0000-0000-0000-000000000003', null, 'anya', null, false);
   assert r->>'result' = 'closed';
   update game_participants set status = 'waitlist', waitlisted_at = now()
     where game_id = 'f0000000-0000-0000-0000-000000000001' and player_id = 'e0000000-0000-0000-0000-000000000004';
   delete from game_participants where game_id = 'f0000000-0000-0000-0000-000000000001' and player_id = 'e0000000-0000-0000-0000-000000000002';
-  r := telegram_rsvp('f0000000-0000-0000-0000-000000000001', 'borya', false);
+  r := telegram_rsvp('f0000000-0000-0000-0000-000000000001', null, 'borya', null, false);
   assert r->>'result' = 'left' and r->>'promoted_username' is null, 'stranger leaving promotes nobody: ' || r::text;
   assert pg_temp.st('f0000000-0000-0000-0000-000000000001', 'e0000000-0000-0000-0000-000000000002') = 'cancelled';
 end $$;
@@ -80,7 +80,7 @@ end $$;
 do $$ begin
   update game_participants set status = 'attended'
     where game_id = 'f0000000-0000-0000-0000-000000000001' and player_id = 'e0000000-0000-0000-0000-000000000001';
-  assert telegram_rsvp('f0000000-0000-0000-0000-000000000001', 'anya', false)->>'result' = 'marked';
+  assert telegram_rsvp('f0000000-0000-0000-0000-000000000001', null, 'anya', null, false)->>'result' = 'marked';
   assert pg_temp.st('f0000000-0000-0000-0000-000000000001', 'e0000000-0000-0000-0000-000000000001') = 'attended';
 end $$;
 
@@ -169,7 +169,7 @@ end $$;
 
 \echo '  helpers: only service_role may call bot functions'
 set role authenticated;
-select pg_temp.expect_error($q$select telegram_rsvp('f0000000-0000-0000-0000-000000000001', 'anya', true)$q$, 'permission denied');
+select pg_temp.expect_error($q$select telegram_rsvp('f0000000-0000-0000-0000-000000000001', null, 'anya', null, true)$q$, 'permission denied');
 select pg_temp.expect_error('select claim_rating_invites()', 'permission denied');
 select pg_temp.expect_error('select claim_rating_nudges()', 'permission denied');
 reset role;

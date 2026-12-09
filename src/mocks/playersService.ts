@@ -40,6 +40,8 @@ export const playersService: typeof Real.playersService = {
       positions: [],
       telegram_url: null,
       telegram_username: null,
+      telegram_user_id: null,
+      pending_review: false,
       created_at: now,
       updated_at: now,
       ...payload,
@@ -59,5 +61,24 @@ export const playersService: typeof Real.playersService = {
   async remove(id) {
     await sleep();
     db.players = db.players.filter((p) => p.id !== id);
+  },
+  async markReviewed(id) {
+    return playersService.update(id, { pending_review: false });
+  },
+  async merge(fromId, intoId) {
+    await sleep();
+    const src = db.players.find((p) => p.id === fromId)!;
+    const into = db.players.find((p) => p.id === intoId)!;
+    db.participants = db.participants.filter(
+      (x) => !(x.player_id === fromId && db.participants.some((y) => y.game_id === x.game_id && y.player_id === intoId)),
+    );
+    for (const x of db.participants) if (x.player_id === fromId) x.player_id = intoId;
+    for (const r of db.ratings) if (r.ratee_id === fromId) r.ratee_id = intoId;
+    for (const s of db.submissions) if (s.rater_id === fromId) s.rater_id = intoId;
+    into.telegram_user_id ??= src.telegram_user_id;
+    into.telegram_username ||= src.telegram_username;
+    into.pending_review = false;
+    into.is_active = true;
+    db.players = db.players.filter((p) => p.id !== fromId);
   },
 };

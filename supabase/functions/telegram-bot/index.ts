@@ -83,13 +83,16 @@ bot.on("callback_query:data", async (ctx) => {
     return;
   }
   const username = ctx.from.username ?? null;
+  const fullName = [ctx.from.first_name, ctx.from.last_name].filter(Boolean).join(" ").trim();
   let admin: ReturnType<typeof createAdminClient>;
   let result: RsvpResult;
   try {
     admin = createAdminClient();
     const { data, error } = await admin.rpc("telegram_rsvp", {
       p_game_id: rsvp.gameId,
+      p_user_id: ctx.from.id,
       p_username: username ?? "",
+      p_full_name: fullName,
       p_going: rsvp.going,
     });
     if (error) throw error;
@@ -101,7 +104,7 @@ bot.on("callback_query:data", async (ctx) => {
     return;
   }
   const changed = result.result === "joined" || result.result === "waitlist" || result.result === "left";
-  await ctx.answerCallbackQuery({ text: rsvpAnswer(result, username), show_alert: !changed });
+  await ctx.answerCallbackQuery({ text: rsvpAnswer(result), show_alert: !changed });
   if (!changed) return;
 
   try {

@@ -69,8 +69,9 @@ export default function PlayersPage() {
     );
   }, [players, search]);
 
-  const active = filtered.filter((p) => p.is_active);
-  const inactive = filtered.filter((p) => !p.is_active);
+  const newcomers = filtered.filter((p) => p.pending_review);
+  const active = filtered.filter((p) => p.is_active && !p.pending_review);
+  const inactive = filtered.filter((p) => !p.is_active && !p.pending_review);
 
   async function handleCreate(payload: PlayerInsert) {
     await playersService.create(payload);
@@ -107,6 +108,23 @@ export default function PlayersPage() {
         />
       ) : (
         <>
+          {newcomers.length > 0 && (
+            <>
+              <SectionTitle>Новые из Telegram · {newcomers.length}</SectionTitle>
+              <div>
+                {newcomers.map((p) => (
+                  <ListRow
+                    key={p.id}
+                    to={`/players/${p.id}`}
+                    leading={<Avatar name={p.full_name} />}
+                    title={p.full_name}
+                    subtitle={`${p.telegram_username ? `@${p.telegram_username.replace(/^@/, "")} · ` : ""}проверьте: новый или дубль`}
+                  />
+                ))}
+              </div>
+              <SectionTitle>Все</SectionTitle>
+            </>
+          )}
           <div>{active.map((p) => <PlayerRow key={p.id} player={p} rating={ratings.get(p.id)} />)}</div>
           {inactive.length > 0 && (
             <>
