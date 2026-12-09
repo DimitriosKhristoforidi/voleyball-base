@@ -1,4 +1,4 @@
-import { Ellipsis, Link2, Pencil, QrCode, Send, Star, Trash2 } from "lucide-react";
+import { ClipboardList, Ellipsis, Link2, Pencil, QrCode, Send, Star, Trash2 } from "lucide-react";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -23,6 +23,8 @@ interface GameMenuProps {
   ratingBlockedReason: string | null;
   onRatingInvite: () => void;
   onCopyRateLink: () => void;
+  /** Set only for admins with rating-log access. */
+  onOpenRatingLog?: () => void;
 }
 
 export function GameMenu({
@@ -36,6 +38,7 @@ export function GameMenu({
   ratingBlockedReason,
   onRatingInvite,
   onCopyRateLink,
+  onOpenRatingLog,
 }: GameMenuProps) {
   const currency = game.venue?.currency ?? "KGS";
   const info: [string, string][] = [
@@ -96,6 +99,12 @@ export function GameMenu({
           <Link2 />
           Ссылка на оценку
         </DropdownMenuItem>
+        {onOpenRatingLog && (
+          <DropdownMenuItem onSelect={onOpenRatingLog}>
+            <ClipboardList />
+            Кто как оценил
+          </DropdownMenuItem>
+        )}
         <DropdownMenuItem
           onSelect={onDelete}
           className="text-danger-soft-foreground focus:text-danger-soft-foreground"

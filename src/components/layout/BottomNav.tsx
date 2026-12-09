@@ -1,16 +1,17 @@
 import { NavLink } from "react-router-dom";
 import { cn } from "@/lib/utils";
-import { NAV_ITEMS } from "./NavLinks";
+import { useNavItems } from "./NavLinks";
 
 /** Fixed bottom tab bar for phones (hidden from md up). */
 export function BottomNav() {
+  const items = useNavItems();
   return (
     <nav
       aria-label="Разделы"
       className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-background/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden"
     >
-      <div className="mx-auto grid max-w-md grid-cols-4">
-        {NAV_ITEMS.map(({ to, label, icon: Icon }) => (
+      <div className={cn("mx-auto grid max-w-md", items.length > 4 ? "grid-cols-5" : "grid-cols-4")}>
+        {items.map(({ to, label, icon: Icon }) => (
           <NavLink
             key={to}
             to={to}

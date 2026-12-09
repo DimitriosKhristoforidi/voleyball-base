@@ -15,6 +15,7 @@ import { TeamsBoard } from "@/components/games/TeamsBoard";
 import { TelegramPreviewModal } from "@/components/games/TelegramPreviewModal";
 import { GameHeader } from "@/components/games/detail/GameHeader";
 import { GameMenu } from "@/components/games/detail/GameMenu";
+import { useRatingAccess } from "@/lib/useRatingAccess";
 import { MoneyCard } from "@/components/games/detail/MoneyCard";
 import { RosterList } from "@/components/games/detail/RosterList";
 import { GameActionBar } from "@/components/games/detail/GameActionBar";
@@ -57,6 +58,7 @@ import type {
 export default function GameDetailPage() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
+  const ratingAccess = useRatingAccess();
 
   const [game, setGame] = useState<GameDetail | null>(null);
   const [activePlayers, setActivePlayers] = useState<Player[]>([]);
@@ -419,6 +421,7 @@ export default function GameDetailPage() {
             ratingBlockedReason={ratingBlockedReason}
             onRatingInvite={openRatingPreview}
             onCopyRateLink={() => void copyText(getRateGameUrl(game.id), "Ссылка на оценку скопирована")}
+            onOpenRatingLog={ratingAccess?.can_view ? () => navigate(`/ratings/${game.id}`) : undefined}
           />
         }
       />

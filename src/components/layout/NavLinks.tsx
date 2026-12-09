@@ -1,4 +1,5 @@
 import {
+  ClipboardList,
   House,
   MapPin,
   Users,
@@ -7,6 +8,7 @@ import {
 } from "lucide-react";
 import { NavLink } from "react-router-dom";
 import { cn } from "@/lib/utils";
+import { useRatingAccess } from "@/lib/useRatingAccess";
 
 export interface NavItem {
   to: string;
@@ -21,11 +23,20 @@ export const NAV_ITEMS: NavItem[] = [
   { to: "/venues", label: "Площадки", icon: MapPin },
 ];
 
+const RATINGS_ITEM: NavItem = { to: "/ratings", label: "Оценки", icon: ClipboardList };
+
+/** Nav items for the signed-in admin: «Оценки» only with rating-log access. */
+export function useNavItems(): NavItem[] {
+  const access = useRatingAccess();
+  return access?.can_view ? [...NAV_ITEMS, RATINGS_ITEM] : NAV_ITEMS;
+}
+
 /** Vertical nav for the desktop sidebar. */
 export function NavLinks() {
+  const items = useNavItems();
   return (
     <nav className="flex flex-col gap-1">
-      {NAV_ITEMS.map(({ to, label, icon: Icon }) => (
+      {items.map(({ to, label, icon: Icon }) => (
         <NavLink
           key={to}
           to={to}
