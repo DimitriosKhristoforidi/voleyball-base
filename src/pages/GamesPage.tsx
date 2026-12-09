@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { GamesSkeleton } from "@/components/skeletons/ScreenSkeletons";
-import { ChevronDown, Plus } from "lucide-react";
+import { ChevronDown, Plus, Volleyball } from "lucide-react";
 import {
   Banner,
   Button,
@@ -84,7 +84,7 @@ export default function GamesPage() {
         <EmptyState
           title="Предстоящих игр нет"
           description="Создайте новую игру кнопкой «+»"
-          icon="🏐"
+          icon={Volleyball}
         />
       ) : (
         <div>

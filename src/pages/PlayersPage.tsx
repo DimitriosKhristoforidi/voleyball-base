@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { PlayersSkeleton } from "@/components/skeletons/ScreenSkeletons";
-import { Plus } from "lucide-react";
+import { Plus, Users } from "lucide-react";
 import {
   Avatar,
   Banner,
@@ -104,7 +104,7 @@ export default function PlayersPage() {
         <EmptyState
           title={search ? "Игроки не найдены" : "Игроков ещё нет"}
           description={search ? "Попробуйте другой запрос" : "Добавьте первого игрока кнопкой «+»"}
-          icon="👥"
+          icon={Users}
         />
       ) : (
         <>

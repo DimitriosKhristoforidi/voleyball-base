@@ -3,7 +3,7 @@
  * Mounted only in dev and mock mode (see App.tsx); not part of production.
  */
 import { useState, type ReactNode } from "react";
-import { Banknote, Check, ChevronLeft, Ellipsis, Moon, Plus, Send, Sun, Trash2 } from "lucide-react";
+import { Banknote, Check, ChevronLeft, Ellipsis, Moon, Plus, Send, Sun, Trash2, Users } from "lucide-react";
 import {
   ActionBar,
   AppInput,
@@ -233,7 +233,7 @@ export default function UiShowcasePage() {
         </Section>
 
         <Section title="EmptyState">
-          <EmptyState title="Участников пока нет" description="Добавьте игроков из списка" icon="👥" action={<Button>Добавить игроков</Button>} />
+          <EmptyState title="Участников пока нет" description="Добавьте игроков из списка" icon={Users} action={<Button>Добавить игроков</Button>} />
         </Section>
 
         <Section title="Skeleton · загрузка экрана">

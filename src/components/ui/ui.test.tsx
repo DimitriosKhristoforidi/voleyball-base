@@ -1,3 +1,4 @@
+import { Check } from "lucide-react";
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
@@ -21,7 +22,7 @@ describe("TapToggle", () => {
     const onToggle = vi.fn();
     render(
       <TapToggle label="Пришёл" pressed={false} tone="accent" onToggle={onToggle}>
-        ✓
+        <Check />
       </TapToggle>,
     );
     const btn = screen.getByRole("button", { name: "Пришёл" });

@@ -2,7 +2,7 @@
 import { PublicPlayerSkeleton } from "@/components/skeletons/ScreenSkeletons";
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { ChevronLeft, GitCompare } from "lucide-react";
+import { ChevronLeft, GitCompare, UserX } from "lucide-react";
 import {
   Avatar,
   Banner,
@@ -45,7 +45,7 @@ export default function PublicPlayerPage() {
   if (player === null) {
     return (
       <PublicShell>
-        <EmptyState title="Игрок не найден" icon="🤷" action={<Button asChild><Link to="/stats">Ко всем игрокам</Link></Button>} />
+        <EmptyState title="Игрок не найден" icon={UserX} action={<Button asChild><Link to="/stats">Ко всем игрокам</Link></Button>} />
       </PublicShell>
     );
   }

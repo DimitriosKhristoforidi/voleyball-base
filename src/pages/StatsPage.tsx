@@ -2,7 +2,7 @@
 import { StatsSkeleton } from "@/components/skeletons/ScreenSkeletons";
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { GitCompare } from "lucide-react";
+import { GitCompare, Volleyball } from "lucide-react";
 import {
   Avatar,
   Banner,
@@ -58,7 +58,7 @@ export default function StatsPage() {
       {!stats && !error ? (
         <StatsSkeleton />
       ) : players.length === 0 ? (
-        <EmptyState title="Пока пусто" description="Игроков ещё нет" icon="🏐" />
+        <EmptyState title="Пока пусто" description="Игроков ещё нет" icon={Volleyball} />
       ) : (
         <>
           <div className="mb-2 flex gap-2">

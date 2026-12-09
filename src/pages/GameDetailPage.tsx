@@ -1,3 +1,4 @@
+import { Users } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { GameDetailSkeleton } from "@/components/skeletons/ScreenSkeletons";
 import { useNavigate, useParams } from "react-router-dom";
@@ -572,7 +573,7 @@ export default function GameDetailPage() {
           <EmptyState
             title="Участников пока нет"
             description="Добавьте игроков из списка"
-            icon="👥"
+            icon={Users}
             action={<Button onClick={() => setAddOpen(true)}>Добавить игроков</Button>}
           />
         ) : (

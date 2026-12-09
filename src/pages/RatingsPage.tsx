@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { RatingsSkeleton } from "@/components/skeletons/ScreenSkeletons";
-import { KeyRound } from "lucide-react";
+import { KeyRound, Lock, Star } from "lucide-react";
 import { Banner, EmptyState, IconButton, ListRow, ScreenHeader, SkeletonGroup, SkeletonList } from "@/components/ui";
 import { PageContainer } from "@/components/layout/PageContainer";
 import { useNavigate } from "react-router-dom";
@@ -13,7 +13,7 @@ export function NoRatingAccess() {
   return (
     <PageContainer narrow>
       <ScreenHeader title="Оценки" />
-      <EmptyState icon="🔒" title="Нет доступа" description="Журнал оценок видят владелец и те, кому он открыл доступ." />
+      <EmptyState icon={Lock} title="Нет доступа" description="Журнал оценок видят владелец и те, кому он открыл доступ." />
     </PageContainer>
   );
 }
@@ -59,7 +59,7 @@ export default function RatingsPage() {
           <SkeletonList rows={4} trailing="text" />
         </SkeletonGroup>
       ) : games?.length === 0 ? (
-        <EmptyState icon="⭐" title="Оценок пока нет" description="Здесь появятся игры, которые ребята оценили." />
+        <EmptyState icon={Star} title="Оценок пока нет" description="Здесь появятся игры, которые ребята оценили." />
       ) : (
         <div>
           {games?.map((g) => (
