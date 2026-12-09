@@ -36,6 +36,7 @@
 `scripts/deploy-edge-functions.mjs` слал JSON и получал «Invalid multipart
 boundary». Теперь шлёт multipart, сам собирает файлы функции, умеет деплоить
 одну функцию и `--dry-run`. Команда: `pnpm deploy:functions`.
+Проверено на проде: `send-game-reminder` v16, `telegram-bot` v11.
 
 ## 2026-12-09 — память проекта
 
