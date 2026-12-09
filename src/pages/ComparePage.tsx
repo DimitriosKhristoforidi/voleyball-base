@@ -1,7 +1,8 @@
 /** /stats/compare?a=&b= — two players' skills overlaid. No login. */
+import { CompareSkeleton } from "@/components/skeletons/ScreenSkeletons";
 import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import { AppSelect, Banner, Card, LoadingState, SectionTitle, ScreenHeader } from "@/components/ui";
+import { AppSelect, Banner, Card, SectionTitle, ScreenHeader } from "@/components/ui";
 import { PublicShell } from "@/components/layout/PublicShell";
 import { SkillRadar } from "@/components/players/SkillRadar";
 import { cn } from "@/lib/utils";
@@ -45,7 +46,7 @@ export default function ComparePage() {
       <ScreenHeader title="Сравнение" />
       {error && <Banner tone="danger">{error}</Banner>}
       {!stats && !error ? (
-        <LoadingState />
+        <CompareSkeleton />
       ) : (
         <>
           <div className="grid grid-cols-2 gap-3">

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { DashboardSkeleton } from "@/components/skeletons/ScreenSkeletons";
 import { Link } from "react-router-dom";
 import { BarChart3, Check, ChevronRight, Ellipsis, LogOut, Moon, Sun } from "lucide-react";
 import {
@@ -12,7 +13,6 @@ import {
   EmptyState,
   IconButton,
   ListRow,
-  LoadingState,
   ScreenHeader,
   SectionTitle,
 } from "@/components/ui";
@@ -64,7 +64,7 @@ export default function DashboardPage() {
     void refresh();
   }, [refresh]);
 
-  if (loading) return <LoadingState />;
+  if (loading) return <DashboardSkeleton />;
   if (!data) return <EmptyState title="Нет данных" description={error ?? undefined} />;
 
   const gameById = new Map(data.upcoming.map((g) => [g.id, g]));

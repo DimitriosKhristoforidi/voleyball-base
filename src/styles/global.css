@@ -18,6 +18,8 @@
   --surface-secondary: #f5f5f5;
   --muted: #737373;
   --border: #ebebeb;
+  --skeleton: rgb(0 0 0 / 0.08);
+  --skeleton-shine: rgb(255 255 255 / 0.65);
   --input: #e5e5e5;
   --ring: #171717;
   --accent: #171717;
@@ -57,6 +59,8 @@
   --surface: #141414;
   --surface-foreground: #fafafa;
   --surface-secondary: #1f1f1f;
+  --skeleton: rgb(255 255 255 / 0.08);
+  --skeleton-shine: rgb(255 255 255 / 0.07);
   --muted: #a3a3a3;
   --border: #262626;
   --input: #2e2e2e;
@@ -236,6 +240,21 @@
 
 /* For hand-rolled popovers without Radix data-state. */
 .anim-pop-in { animation: pop-in 160ms var(--ease-out-soft); }
+
+/* Loading placeholder: translucent block with a light sweeping left → right.
+   Animates background-position only (never transform). Reduced motion: the
+   global rule below stops the sweep, the block stays. */
+.skeleton {
+  background-color: var(--skeleton);
+  background-image: linear-gradient(90deg, transparent 0%, var(--skeleton-shine) 50%, transparent 100%);
+  background-size: 200% 100%;
+  background-repeat: no-repeat;
+  animation: skeleton-sweep 1.5s ease-in-out infinite;
+}
+@keyframes skeleton-sweep {
+  from { background-position: 150% 0; }
+  to { background-position: -50% 0; }
+}
 
 /* Phone = bottom sheet, desktop = centred dialog / right panel. */
 @media (min-width: 48rem) {

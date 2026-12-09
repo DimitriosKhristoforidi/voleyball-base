@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { PlayersSkeleton } from "@/components/skeletons/ScreenSkeletons";
 import { Plus } from "lucide-react";
 import {
   Avatar,
@@ -6,7 +7,6 @@ import {
   EmptyState,
   IconButton,
   ListRow,
-  LoadingState,
   Rating,
   ScreenHeader,
   SearchField,
@@ -77,7 +77,7 @@ export default function PlayersPage() {
     await refresh();
   }
 
-  if (loading) return <LoadingState />;
+  if (loading) return <PlayersSkeleton />;
 
   return (
     <PageContainer narrow>

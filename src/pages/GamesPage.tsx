@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useState } from "react";
+import { GamesSkeleton } from "@/components/skeletons/ScreenSkeletons";
 import { ChevronDown, Plus } from "lucide-react";
 import {
   Banner,
   Button,
   EmptyState,
   IconButton,
-  LoadingState,
   ScreenHeader,
   SectionTitle,
 } from "@/components/ui";
@@ -61,7 +61,7 @@ export default function GamesPage() {
     await refresh();
   }
 
-  if (loading) return <LoadingState />;
+  if (loading) return <GamesSkeleton />;
 
   return (
     <PageContainer narrow>

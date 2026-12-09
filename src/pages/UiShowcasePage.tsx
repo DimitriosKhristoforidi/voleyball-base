@@ -24,7 +24,10 @@ import {
   EmptyState,
   IconButton,
   ListRow,
-  LoadingState,
+  Skeleton,
+  SkeletonGroup,
+  SkeletonList,
+  SkeletonScreenHeader,
   Pill,
   PillGroup,
   ProgressBar,
@@ -229,9 +232,22 @@ export default function UiShowcasePage() {
           </div>
         </Section>
 
-        <Section title="EmptyState · LoadingState">
+        <Section title="EmptyState">
           <EmptyState title="Участников пока нет" description="Добавьте игроков из списка" icon="👥" action={<Button>Добавить игроков</Button>} />
-          <LoadingState />
+        </Section>
+
+        <Section title="Skeleton · загрузка экрана">
+          <SkeletonGroup>
+            <SkeletonScreenHeader subtitle actions={1} />
+            <SkeletonList rows={2} leading="avatar" trailing="text" />
+            <SkeletonList rows={2} leading="date" trailing="stack" />
+            <SkeletonList rows={1} leading="index" trailing="switch" subtitle={false} />
+            <SkeletonList rows={1} leading="avatar" trailing="buttons" />
+          </SkeletonGroup>
+          <Card>
+            <Skeleton className="h-3 w-16" />
+            <Skeleton className="mt-3 h-24 w-full rounded-2xl" />
+          </Card>
         </Section>
 
         <Section title="Модалка · Шторка · Меню · Подтверждение">
