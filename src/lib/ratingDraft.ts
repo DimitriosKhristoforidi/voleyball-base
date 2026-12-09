@@ -45,6 +45,23 @@ export const saveDraft = (gameId: string, d: Draft) => write(DRAFT(gameId), JSON
 export const clearDraft = (gameId: string) => write(DRAFT(gameId), null);
 export const loadMe = () => read(ME);
 export const saveMe = (playerId: string) => write(ME, playerId);
+/** «Это не я»: the device stops assuming who is rating. */
+export const forgetMe = () => write(ME, null);
+
+export type WhoView =
+  | { kind: "me"; playerId: string }
+  | { kind: "done"; playerId: string }
+  | { kind: "all" };
+
+/**
+ * What the «Кто ты?» screen shows. A remembered player who attended sees only
+ * their own name (or «уже оценил»); otherwise the full list of attendees.
+ */
+export function whoView(players: { id: string; already_rated: boolean }[], rememberedId: string | null): WhoView {
+  const me = rememberedId ? players.find((p) => p.id === rememberedId) : undefined;
+  if (!me) return { kind: "all" };
+  return me.already_rated ? { kind: "done", playerId: me.id } : { kind: "me", playerId: me.id };
+}
 
 /** Rated players in card order; skipped and never-opened ones are left out. */
 export function buildSubmission(order: string[], scores: Draft["scores"]): RatingInput[] {

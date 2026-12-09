@@ -8,9 +8,11 @@ import {
   confirmCard,
   editCard,
   loadDraft,
+  forgetMe,
   loadMe,
   saveDraft,
   saveMe,
+  whoView,
   type Draft,
 } from "./ratingDraft";
 
@@ -86,6 +88,28 @@ describe("rating draft", () => {
     it("loads drafts saved before edits existed", () => {
       saveDraft("g1", { raterId: "p1", index: 0, scores: { a: s } });
       expect(cardValues(loadDraft("g1")!, "a", prefill)).toEqual(s);
+    });
+  });
+
+  describe("who screen for a remembered device", () => {
+    const players = [
+      { id: "a", already_rated: false },
+      { id: "b", already_rated: true },
+    ];
+    it("shows only me when I attended and have not rated", () => {
+      expect(whoView(players, "a")).toEqual({ kind: "me", playerId: "a" });
+    });
+    it("says I already rated", () => {
+      expect(whoView(players, "b")).toEqual({ kind: "done", playerId: "b" });
+    });
+    it("shows everyone when the device forgot me or I did not attend", () => {
+      expect(whoView(players, null)).toEqual({ kind: "all" });
+      expect(whoView(players, "zzz")).toEqual({ kind: "all" });
+    });
+    it("forgetMe clears the remembered player", () => {
+      saveMe("a");
+      forgetMe();
+      expect(loadMe()).toBeNull();
     });
   });
 });
