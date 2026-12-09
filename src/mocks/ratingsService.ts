@@ -67,7 +67,7 @@ export const ratingsService: typeof Real.ratingsService = {
       throw new RatingError("already_rated");
     }
     const id = uid("rs");
-    db.submissions.push({ id, game_id: gameId, rater_id: raterId });
+    db.submissions.push({ id, game_id: gameId, rater_id: raterId, created_at: new Date().toISOString() });
     for (const r of ratings) {
       const { ratee_id, ...skills } = r;
       db.ratings.push({ submission_id: id, game_id: gameId, ratee_id, ...skills });
