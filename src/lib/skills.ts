@@ -1,10 +1,13 @@
 /**
- * Effective skills = peer average over the last 90 days once a player has
- * at least 3 ratings, otherwise the admin's manual (starting) values.
- * Mirrors public.player_effective_skills() in the SQL migration.
+ * Effective skills = peer average (1..10) over the last 90 days once a player
+ * has at least 3 ratings; otherwise the player has no skills (source "none").
+ * Callers pass ratings of non-cancelled games only.
+ * Mirrors public.player_effective_skills() in the SQL migrations.
  */
 import {
   PLAYER_ALL_SKILL_FIELDS,
+  PLAYER_RATING_DEFAULT,
+  PLAYER_SKILL_MAX,
   type SkillScores,
   type SkillSource,
   type SkillValues,
@@ -16,14 +19,16 @@ export const PEER_WINDOW_DAYS = 90;
 
 const round1 = (x: number) => Math.round(x * 10 + 1e-9) / 10;
 
+const noSkills = () =>
+  Object.fromEntries(PLAYER_ALL_SKILL_FIELDS.map((f) => [f, null])) as SkillValues;
+
 export function effectiveSkills(
-  manual: SkillValues,
   peer: { game_date: string; skills: SkillScores }[],
   todayIso: string,
 ): { skills: SkillValues; peer_count: number; source: SkillSource } {
   const recent = peer.filter((r) => daysBetween(r.game_date, todayIso) <= PEER_WINDOW_DAYS);
   if (recent.length < PEER_MIN) {
-    return { skills: { ...manual }, peer_count: recent.length, source: "manual" };
+    return { skills: noSkills(), peer_count: recent.length, source: "none" };
   }
   const skills = {} as SkillValues;
   for (const f of PLAYER_ALL_SKILL_FIELDS) {
@@ -47,8 +52,8 @@ export function groupAverage(list: SkillValues[]): SkillValues {
   return out;
 }
 
-/** Rating-card prefill: rounded, clamped to 1..5, unknown → 3. */
+/** Rating-card prefill: rounded, clamped to 1..10, unknown → 5. */
 export function prefillScore(v: number | null): number {
-  if (v == null) return 3;
-  return Math.min(5, Math.max(1, Math.round(v)));
+  if (v == null) return PLAYER_RATING_DEFAULT;
+  return Math.min(PLAYER_SKILL_MAX, Math.max(1, Math.round(v)));
 }

@@ -49,6 +49,8 @@ export default function PublicPlayerPage() {
     );
   }
 
+  const showAvg = player.source === "peers" && Object.values(player.group_avg).some((v) => v != null);
+
   return (
     <PublicShell>
       <div className="flex items-center justify-between">
@@ -71,9 +73,7 @@ export default function PublicPlayerPage() {
           <h1 className="text-[26px] font-bold leading-tight tracking-tight">{player.full_name}</h1>
           <div className="mt-1 flex flex-wrap items-center gap-x-3 text-[15px] text-muted">
             {player.rating != null && <Rating label="Рейтинг" value={player.rating} />}
-            <span>
-              {player.source === "peers" ? `оценок от ребят: ${player.peer_count}` : "пока стартовые навыки"}
-            </span>
+            <span>{player.source === "peers" ? `оценок от ребят: ${player.peer_count}` : "мало оценок"}</span>
           </div>
         </div>
       </div>
@@ -105,29 +105,37 @@ export default function PublicPlayerPage() {
 
       <SectionTitle
         action={
-          <span className="flex items-center gap-1.5 text-xs text-muted">
-            <span className="inline-block w-4 border-t-[1.5px] border-dashed border-muted" /> среднее по группе
-          </span>
+          showAvg && (
+            <span className="flex items-center gap-1.5 text-xs text-muted">
+              <span className="inline-block w-4 border-t-[1.5px] border-dashed border-muted" /> среднее по группе
+            </span>
+          )
         }
       >
         Навыки
       </SectionTitle>
-      <div className="flex flex-col gap-4">
-        {[
-          { title: "Общие", radar: PLAYER_SKILL_RADAR_ORDER, bars: PLAYER_SKILL_FIELDS },
-          { title: "Волейбольные", radar: PLAYER_VOLLEY_SKILL_FIELDS, bars: PLAYER_VOLLEY_SKILL_FIELDS },
-        ].map((g) => (
-          <Card key={g.title}>
-            <div className="mb-2 text-xs font-medium uppercase tracking-wide text-muted">{g.title}</div>
-            <div className="flex justify-center">
-              <SkillRadar player={player.skills} fields={g.radar} overlays={[{ values: player.group_avg, tone: "muted" }]} />
-            </div>
-            <div className="mt-3">
-              <SkillBars fields={g.bars} values={player.skills} average={player.group_avg} />
-            </div>
-          </Card>
-        ))}
-      </div>
+      {player.source !== "peers" ? (
+        <Card>
+          <p className="text-[15px] text-muted">Пока мало оценок — нужно 3 за 90 дней</p>
+        </Card>
+      ) : (
+        <div className="flex flex-col gap-4">
+          {[
+            { title: "Общие", radar: PLAYER_SKILL_RADAR_ORDER, bars: PLAYER_SKILL_FIELDS },
+            { title: "Волейбольные", radar: PLAYER_VOLLEY_SKILL_FIELDS, bars: PLAYER_VOLLEY_SKILL_FIELDS },
+          ].map((g) => (
+            <Card key={g.title}>
+              <div className="mb-2 text-xs font-medium uppercase tracking-wide text-muted">{g.title}</div>
+              <div className="flex justify-center">
+                <SkillRadar player={player.skills} fields={g.radar} overlays={[{ values: player.group_avg, tone: "muted" }]} />
+              </div>
+              <div className="mt-3">
+                <SkillBars fields={g.bars} values={player.skills} average={player.group_avg} />
+              </div>
+            </Card>
+          ))}
+        </div>
+      )}
     </PublicShell>
   );
 }

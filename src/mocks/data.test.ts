@@ -65,6 +65,12 @@ describe("mock ratings and public stats", () => {
     const json = JSON.stringify(stats);
     expect(json).not.toMatch(/phone|notes|telegram|paid/);
     expect(stats.players.some((p) => p.source === "peers")).toBe(true);
+    const unrated = stats.players.filter((p) => p.source === "none");
+    expect(unrated.length).toBeGreaterThan(0);
+    expect(unrated.every((p) => p.rating == null && p.skills.skill_serve == null)).toBe(true);
+    const rated = stats.players.find((p) => p.source === "peers")!;
+    expect(rated.rating!).toBeGreaterThan(5);
+    expect(rated.rating!).toBeLessThanOrEqual(10);
     expect(stats.players.every((p) => p.games_90 >= p.attended_90)).toBe(true);
   });
 

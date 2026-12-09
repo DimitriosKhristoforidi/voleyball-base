@@ -9,7 +9,7 @@ import {
 } from "@/types/domain";
 
 export const playersService = {
-  /** Effective skills (peer average or manual) for every player. */
+  /** Effective skills (peer average, or none) for every player. */
   async listEffectiveSkills(): Promise<EffectiveSkillsRow[]> {
     const { data, error } = await supabase.rpc("player_effective_skills");
     if (error) throw error;
@@ -19,7 +19,7 @@ export const playersService = {
         PLAYER_ALL_SKILL_FIELDS.map((f) => [f, r[f] == null ? null : Number(r[f])]),
       ) as SkillValues,
       peer_count: r.peer_count,
-      source: r.source === "peers" ? "peers" : "manual",
+      source: r.source === "peers" ? "peers" : "none",
     }));
   },
 

@@ -122,25 +122,28 @@ describe("ProgressBar", () => {
 });
 
 describe("Rating", () => {
-  it("renders max buttons and reports the clicked value", () => {
+  it("renders 1..10 and reports the clicked value", () => {
     const onChange = vi.fn();
-    render(<Rating label="Сила" value={3} onChange={onChange} />);
+    render(<Rating label="Алексей: Сила" caption="Сила" value={5} onChange={onChange} />);
     const buttons = screen.getAllByRole("button");
-    expect(buttons).toHaveLength(5);
-    fireEvent.click(buttons[3]);
-    expect(onChange).toHaveBeenCalledWith(4);
+    expect(buttons).toHaveLength(10);
+    expect(screen.getByText("Сила")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Алексей: Сила: 7" }));
+    expect(onChange).toHaveBeenCalledWith(7);
   });
 
-  it("clicking the current value clears it", () => {
+  it("marks only the current value as pressed and keeps it on a repeat tap", () => {
     const onChange = vi.fn();
-    render(<Rating label="Сила" value={3} onChange={onChange} />);
-    fireEvent.click(screen.getAllByRole("button")[2]);
-    expect(onChange).toHaveBeenCalledWith(null);
+    render(<Rating label="Сила" value={7} onChange={onChange} />);
+    const pressed = screen.getAllByRole("button").filter((b) => b.getAttribute("aria-pressed") === "true");
+    expect(pressed.map((b) => b.textContent)).toEqual(["7"]);
+    fireEvent.click(screen.getByRole("button", { name: "Сила: 7" }));
+    expect(onChange).toHaveBeenCalledWith(7);
   });
 
-  it("allowZero adds a 0 button", () => {
-    render(<Rating label="Сила" value={0} onChange={() => {}} allowZero />);
-    expect(screen.getAllByRole("button")).toHaveLength(6);
+  it("read-only shows the value with one decimal", () => {
+    render(<Rating label="Рейтинг" value={7.4} />);
+    expect(screen.getByLabelText("Рейтинг: 7.4").textContent).toContain("7.4");
   });
 });
 

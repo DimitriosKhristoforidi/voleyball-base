@@ -144,8 +144,8 @@ export function isPlayerPosition(value: string): value is PlayerPosition {
 
 // ---------- Player skills ----------
 //
-// Each skill is rated 0-5, or NULL when not yet rated. The DB columns are
-// `skill_<name>`; we key everything off those column names directly.
+// Skills come only from peer ratings on a 1..10 scale (player_ratings.skill_*).
+// A player's effective skill is null until they have >= 3 ratings in 90 days.
 
 // General physical / mental skills (hexagon).
 export const PLAYER_SKILL_FIELDS = [
@@ -176,7 +176,9 @@ export type PlayerSkillField =
   | (typeof PLAYER_SKILL_FIELDS)[number]
   | (typeof PLAYER_VOLLEY_SKILL_FIELDS)[number];
 
-export const PLAYER_SKILL_MAX = 5;
+export const PLAYER_SKILL_MAX = 10;
+/** Rating-card value for a player with no effective skill yet. */
+export const PLAYER_RATING_DEFAULT = 5;
 
 export const PLAYER_SKILL_LABEL_RU: Record<
   (typeof PLAYER_SKILL_FIELDS)[number],
@@ -232,7 +234,7 @@ export function playerSkillTotal(player: PlayerSkills): number {
   return PLAYER_ALL_SKILL_FIELDS.reduce((acc, f) => acc + (player[f] ?? 0), 0);
 }
 
-/** Average of the rated skills across both groups (0-5), or null. */
+/** Average of the rated skills across both groups (1..10), or null. */
 export function playerSkillAverage(player: PlayerSkills): number | null {
   const rated = PLAYER_ALL_SKILL_FIELDS.map((f) => player[f]).filter(
     (v): v is number => v != null,
@@ -304,10 +306,10 @@ export const PAYMENT_STATUS_LABEL_RU: Record<PaymentStatus, string> = {
 
 /** Skill value per field; null = not rated. */
 export type SkillValues = Record<PlayerSkillField, number | null>;
-/** A full 1..5 score per field (a submitted rating). */
+/** A full 1..10 score per field (a submitted rating). */
 export type SkillScores = Record<PlayerSkillField, number>;
 
-export type SkillSource = "peers" | "manual";
+export type SkillSource = "peers" | "none";
 export type RatingWindow = "open" | "not_yet" | "closed" | "cancelled";
 
 export interface EffectiveSkillsRow {
@@ -321,7 +323,9 @@ export interface RatingSessionPlayer {
   id: string;
   full_name: string;
   already_rated: boolean;
-  /** Prefill for the rating card (rounded effective skill, 1..5). */
+  /** False until the player has >= 3 ratings in 90 days. */
+  has_skills: boolean;
+  /** Prefill for the rating card (rounded effective skill 1..10, or 5). */
   skills: SkillScores;
 }
 

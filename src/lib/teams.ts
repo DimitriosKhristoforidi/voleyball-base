@@ -32,18 +32,19 @@ interface Bucket {
  * Distribute a game's participants across the given teams.
  *
  * - Non-playing participants (cancelled/absent) are sent to the bench.
- * - If at least one playing participant has skills rated, teams are balanced
- *   by total skill (greedy: each rated player joins the weakest team; unrated
- *   players then fill the smallest teams).
+ * - Strength = sum of the player's effective (peer) skills from the map.
+ *   Unrated players count as the average strength of the rated players of
+ *   this game, so a half-rated game still splits evenly.
+ * - Greedy: strongest first, each into the currently weakest team (ties go
+ *   to the smaller team); equal strengths are shuffled.
  * - If nobody is rated, the split is purely random (round-robin).
  */
 export function computeAutoSplit(
   participants: ParticipantWithPlayer[],
   teamIds: string[],
-  /** Effective skills per player id (peer average or manual); falls back to the player row. */
+  /** Effective (peer) skills per player id. Players missing here are unrated. */
   skillsByPlayer?: ReadonlyMap<string, SkillValues>,
 ): TeamAssignment[] {
-  const skillsOf = (p: ParticipantWithPlayer) => skillsByPlayer?.get(p.player_id) ?? p.player;
   if (teamIds.length === 0) return [];
 
   const assignments: TeamAssignment[] = [];
@@ -57,15 +58,11 @@ export function computeAutoSplit(
     }
   }
 
-  const buckets: Bucket[] = teamIds.map((teamId) => ({
-    teamId,
-    total: 0,
-    count: 0,
-  }));
+  const buckets: Bucket[] = teamIds.map((teamId) => ({ teamId, total: 0, count: 0 }));
 
-  const anyRated = playing.some((p) => playerHasSkills(skillsOf(p)));
+  const strength = playerStrengths(playing, skillsByPlayer);
 
-  if (!anyRated) {
+  if (strength.size === 0) {
     // Pure random round-robin.
     shuffle(playing).forEach((p, i) => {
       const bucket = buckets[i % buckets.length];
@@ -75,23 +72,13 @@ export function computeAutoSplit(
     return assignments;
   }
 
-  const rated = playing
-    .filter((p) => playerHasSkills(skillsOf(p)))
-    .map((p) => ({ p, score: playerSkillTotal(skillsOf(p)) }))
+  const ranked = shuffle(playing)
+    .map((p) => ({ p, score: strength.get(p.id) ?? 0 }))
     .sort((a, b) => b.score - a.score);
-  const unrated = shuffle(playing.filter((p) => !playerHasSkills(skillsOf(p))));
 
-  // Strongest players first, each into the currently weakest team.
-  for (const { p, score } of rated) {
+  for (const { p, score } of ranked) {
     const bucket = weakestByTotal(buckets);
     bucket.total += score;
-    bucket.count += 1;
-    assignments.push({ participantId: p.id, teamId: bucket.teamId });
-  }
-
-  // Unrated players fill the smallest teams to keep sizes even.
-  for (const p of unrated) {
-    const bucket = smallestByCount(buckets);
     bucket.count += 1;
     assignments.push({ participantId: p.id, teamId: bucket.teamId });
   }
@@ -99,17 +86,34 @@ export function computeAutoSplit(
   return assignments;
 }
 
+/**
+ * Strength per playing participant id: sum of effective skills; unrated players
+ * get the average strength of the rated ones. Empty when nobody is rated.
+ * The same numbers drive computeAutoSplit and the strength shown on the board.
+ */
+export function playerStrengths(
+  participants: ParticipantWithPlayer[],
+  skillsByPlayer?: ReadonlyMap<string, SkillValues>,
+): Map<string, number> {
+  const playing = participants.filter((p) => !NON_PLAYING.has(p.status));
+  const rated = new Map<string, number>();
+  for (const p of playing) {
+    const s = skillsByPlayer?.get(p.player_id);
+    if (s && playerHasSkills(s)) rated.set(p.id, playerSkillTotal(s));
+  }
+  if (rated.size === 0) return rated;
+  const avg = [...rated.values()].reduce((a, b) => a + b, 0) / rated.size;
+  return new Map(playing.map((p) => [p.id, rated.get(p.id) ?? avg]));
+}
+
+/** Team strength for display: whole number. */
+export function teamStrength(participantIds: string[], strengths: ReadonlyMap<string, number>): number {
+  return Math.round(participantIds.reduce((acc, id) => acc + (strengths.get(id) ?? 0), 0));
+}
+
 function weakestByTotal(buckets: Bucket[]): Bucket {
   return buckets.reduce((best, b) =>
     b.total < best.total || (b.total === best.total && b.count < best.count)
-      ? b
-      : best,
-  );
-}
-
-function smallestByCount(buckets: Bucket[]): Bucket {
-  return buckets.reduce((best, b) =>
-    b.count < best.count || (b.count === best.count && b.total < best.total)
       ? b
       : best,
   );

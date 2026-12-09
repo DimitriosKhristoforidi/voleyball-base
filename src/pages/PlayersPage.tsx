@@ -16,14 +16,16 @@ import { PageContainer } from "@/components/layout/PageContainer";
 import { PlayerFormModal } from "@/components/players/PlayerFormModal";
 import { playersService } from "@/services/playersService";
 import { positionsText } from "@/lib/players";
+import { overallRating } from "@/lib/skills";
 import {
-  playerSkillAverage,
+  type EffectiveSkillsRow,
   type Player,
   type PlayerInsert,
 } from "@/types/domain";
 
 export default function PlayersPage() {
   const [players, setPlayers] = useState<Player[]>([]);
+  const [ratings, setRatings] = useState<Map<string, number | null>>(new Map());
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -32,7 +34,18 @@ export default function PlayersPage() {
   const refresh = useCallback(async () => {
     setError(null);
     try {
-      setPlayers(await playersService.list());
+      const [list, effective] = await Promise.all([
+        playersService.list(),
+        playersService.listEffectiveSkills().catch(() => [] as EffectiveSkillsRow[]),
+      ]);
+      setPlayers(list);
+      setRatings(
+        new Map(
+          effective
+            .filter((e) => e.source === "peers")
+            .map((e) => [e.player_id, overallRating(e.skills)]),
+        ),
+      );
     } catch (err) {
       setError(err instanceof Error ? err.message : "Ошибка загрузки");
     } finally {
@@ -94,11 +107,11 @@ export default function PlayersPage() {
         />
       ) : (
         <>
-          <div>{active.map((p) => <PlayerRow key={p.id} player={p} />)}</div>
+          <div>{active.map((p) => <PlayerRow key={p.id} player={p} rating={ratings.get(p.id)} />)}</div>
           {inactive.length > 0 && (
             <>
               <SectionTitle>Неактивные · {inactive.length}</SectionTitle>
-              <div>{inactive.map((p) => <PlayerRow key={p.id} player={p} />)}</div>
+              <div>{inactive.map((p) => <PlayerRow key={p.id} player={p} rating={ratings.get(p.id)} />)}</div>
             </>
           )}
         </>
@@ -114,8 +127,7 @@ export default function PlayersPage() {
   );
 }
 
-function PlayerRow({ player }: { player: Player }) {
-  const avg = playerSkillAverage(player);
+function PlayerRow({ player, rating }: { player: Player; rating: number | null | undefined }) {
   return (
     <ListRow
       to={`/players/${player.id}`}
@@ -124,7 +136,7 @@ function PlayerRow({ player }: { player: Player }) {
       title={player.full_name}
       subtitle={positionsText(player.positions) || "позиция не указана"}
       trailing={
-        avg != null ? <Rating label="Средний рейтинг" value={avg} /> : undefined
+        rating != null ? <Rating label="Рейтинг" value={rating} /> : undefined
       }
     />
   );
