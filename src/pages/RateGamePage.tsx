@@ -28,9 +28,11 @@ import {
   confirmCard,
   editCard,
   loadDraft,
+  forgetMe,
   loadMe,
   saveDraft,
   saveMe,
+  whoView,
   type Draft,
 } from "@/lib/ratingDraft";
 import {
@@ -58,6 +60,8 @@ export default function RateGamePage() {
   const [step, setStep] = useState<Step>("who");
   const [draft, setDraft] = useState<Draft | null>(null);
   const [sending, setSending] = useState(false);
+  // Who this device rated as last time; «Это не я» forgets it.
+  const [remembered, setRemembered] = useState<string | null>(() => loadMe());
 
   const load = useCallback(async () => {
     try {
@@ -114,8 +118,14 @@ export default function RateGamePage() {
     });
   }
 
+  function notMe() {
+    forgetMe();
+    setRemembered(null);
+  }
+
   function pickMe(playerId: string) {
     saveMe(playerId);
+    setRemembered(playerId);
     setError(null);
     update({ raterId: playerId, index: 0, scores: {} });
     setStep("card");
@@ -215,10 +225,33 @@ export default function RateGamePage() {
   }
 
   if (step === "who" || !draft) {
-    const remembered = loadMe();
-    const list = [...session.players].sort((a, b) =>
-      a.id === remembered ? -1 : b.id === remembered ? 1 : 0,
+    const view = whoView(session.players, remembered);
+    const me = view.kind === "all" ? null : session.players.find((p) => p.id === view.playerId)!;
+    const notMeLink = (
+      <Button variant="ghost" size="sm" className="mt-2 self-start" onClick={notMe}>
+        Это не я
+      </Button>
     );
+    if (view.kind === "done" && me) {
+      return (
+        <Shell>
+          {header}
+          {error && <Banner tone="danger" className="mb-3">{error}</Banner>}
+          <EmptyState
+            title="Ты уже оценил эту игру"
+            description={me.full_name}
+            icon="✅"
+            action={
+              <Button asChild variant="secondary">
+                <Link to="/stats">Статистика игроков</Link>
+              </Button>
+            }
+          />
+          {notMeLink}
+        </Shell>
+      );
+    }
+    const list = me ? [me] : session.players;
     return (
       <Shell>
         {header}
@@ -227,7 +260,7 @@ export default function RateGamePage() {
         {list.length === 0 ? (
           <p className="py-6 text-[15px] text-muted">На этой игре ещё никого не отметили как пришедших.</p>
         ) : (
-          <div>
+          <div className="flex flex-col">
             {list.map((p) => (
               <ListRow
                 key={p.id}
@@ -235,9 +268,10 @@ export default function RateGamePage() {
                 muted={p.already_rated}
                 leading={<Avatar name={p.full_name} />}
                 title={p.full_name}
-                subtitle={p.already_rated ? "✓ уже оценил" : p.id === remembered ? "это ты в прошлый раз" : undefined}
+                subtitle={p.already_rated ? "✓ уже оценил" : me ? "это ты в прошлый раз" : undefined}
               />
             ))}
+            {me && notMeLink}
           </div>
         )}
       </Shell>
@@ -315,6 +349,7 @@ export default function RateGamePage() {
           onClick={() => {
             setDraft(null);
             clearDraft(id);
+            notMe();
             setStep("who");
           }}
         >
