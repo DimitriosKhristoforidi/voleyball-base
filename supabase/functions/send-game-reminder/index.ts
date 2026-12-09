@@ -12,6 +12,7 @@ import {
   sendTelegramReminder,
 } from "./_shared/telegram-send.ts";
 import { handleOptions, jsonResponse } from "./_shared/cors.ts";
+import { bishkekToday, ratingWindow, ratingWindowError } from "./_shared/rating-window.ts";
 
 Deno.serve(async (req) => {
   const options = handleOptions(req);
@@ -83,6 +84,12 @@ Deno.serve(async (req) => {
     if (mode === "rating") {
       if (!publicAppUrl) {
         return jsonResponse({ error: "Set PUBLIC_APP_URL to send rating links" }, 503);
+      }
+      const windowError = ratingWindowError(
+        ratingWindow(game.game_date, game.status, bishkekToday()),
+      );
+      if (windowError) {
+        return jsonResponse({ error: windowError }, 400);
       }
       if (!game.roster.some((r) => r.status === "attended")) {
         return jsonResponse({ error: "Сначала отметьте, кто пришёл" }, 400);

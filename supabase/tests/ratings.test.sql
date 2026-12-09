@@ -152,3 +152,39 @@ do $$ begin
   perform submit_ratings('10000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-000000000003', '[]');
 end $$;
 reset role;
+
+-- ── review fixes (20261209000000_ratings_review_fixes.sql) ──
+
+\echo '  1.0 is a valid score, 2.5 is not'
+insert into games (id, game_date, start_time, status) values
+  ('10000000-0000-0000-0000-000000000006', (select d from t_today), '20:00', 'completed');
+insert into game_participants (game_id, player_id, status) values
+  ('10000000-0000-0000-0000-000000000006', '00000000-0000-0000-0000-000000000001', 'attended'),
+  ('10000000-0000-0000-0000-000000000006', '00000000-0000-0000-0000-000000000002', 'attended');
+select pg_temp.expect_error($q$select submit_ratings('10000000-0000-0000-0000-000000000006', '00000000-0000-0000-0000-000000000001',
+  jsonb_build_array(pg_temp.r('00000000-0000-0000-0000-000000000002', 3) || '{"skill_power": 2.5}'))$q$, 'invalid_rating');
+do $$ begin
+  perform submit_ratings('10000000-0000-0000-0000-000000000006', '00000000-0000-0000-0000-000000000001',
+    jsonb_build_array(pg_temp.r('00000000-0000-0000-0000-000000000002', 3) || '{"skill_power": 1.0, "skill_block": 5.00}'));
+  assert (select skill_power from player_ratings where game_id = '10000000-0000-0000-0000-000000000006') = 1, '1.0 stored as 1';
+  assert (select skill_block from player_ratings where game_id = '10000000-0000-0000-0000-000000000006') = 5, '5.00 stored as 5';
+end $$;
+
+\echo '  ratings of a game cancelled later stop counting'
+do $$ declare e record; begin
+  select * into e from player_effective_skills() where player_id = '00000000-0000-0000-0000-000000000003';
+  assert e.peer_count = 3, format('before cancel: 3, got %s', e.peer_count);
+  update games set status = 'cancelled' where id = '10000000-0000-0000-0000-000000000004';
+  select * into e from player_effective_skills() where player_id = '00000000-0000-0000-0000-000000000003';
+  assert e.peer_count = 2 and e.source = 'manual', format('after cancel: 2/manual, got %s/%s', e.peer_count, e.source);
+  update games set status = 'completed' where id = '10000000-0000-0000-0000-000000000004';
+end $$;
+
+\echo '  security definer functions pin search_path with pg_temp'
+do $$ declare bad text; begin
+  select string_agg(p.proname, ', ') into bad
+  from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+  where n.nspname = 'public' and p.prosecdef
+    and not coalesce(p.proconfig @> array['search_path=public, pg_temp'], false);
+  assert bad is null, format('without pg_temp: %s', bad);
+end $$;

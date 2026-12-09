@@ -5,8 +5,10 @@ export interface Draft {
   raterId: string;
   /** Index of the card the user was on. */
   index: number;
-  /** Ratee id → scores, or "skip". */
+  /** Ratee id → confirmed scores («Дальше») or "skip". Only these are submitted. */
   scores: Record<string, SkillScores | "skip">;
+  /** Ratee id → edits on a card not yet confirmed. Shown on the card, never submitted. */
+  edits?: Record<string, SkillScores>;
 }
 
 const DRAFT = (gameId: string) => `vb-rate-draft:${gameId}`;
@@ -49,4 +51,21 @@ export function buildSubmission(order: string[], scores: Draft["scores"]): Ratin
     const s = scores[id];
     return s && s !== "skip" ? [{ ratee_id: id, ...s }] : [];
   });
+}
+
+/** What the card shows: pending edit → confirmed scores → prefill. */
+export function cardValues(d: Draft, rateeId: string, prefill: SkillScores): SkillScores {
+  const confirmed = d.scores[rateeId];
+  return d.edits?.[rateeId] ?? (confirmed && confirmed !== "skip" ? confirmed : prefill);
+}
+
+/** Change a score on a card; it stays pending until the card is confirmed. */
+export function editCard(d: Draft, rateeId: string, values: SkillScores): Draft {
+  return { ...d, edits: { ...d.edits, [rateeId]: values } };
+}
+
+/** «Дальше» (scores) or «Пропустить» ("skip"): fixes the card and drops its pending edit. */
+export function confirmCard(d: Draft, rateeId: string, mark: SkillScores | "skip"): Draft {
+  const { [rateeId]: _dropped, ...edits } = d.edits ?? {};
+  return { ...d, scores: { ...d.scores, [rateeId]: mark }, edits };
 }
