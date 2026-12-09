@@ -17,6 +17,7 @@ import { PageContainer } from "@/components/layout/PageContainer";
 import { PositionChips } from "@/components/players/PositionChips";
 import { SkillRadar } from "@/components/players/SkillRadar";
 import { PlayerFormModal } from "@/components/players/PlayerFormModal";
+import { MergePlayerModal } from "@/components/players/MergePlayerModal";
 import { playersService } from "@/services/playersService";
 import { telegramHref } from "@/lib/players";
 import { cn } from "@/lib/utils";
@@ -43,6 +44,8 @@ export default function PlayerDetailPage() {
   const [error, setError] = useState<string | null>(null);
   const [editOpen, setEditOpen] = useState(false);
   const [activeAsk, setActiveAsk] = useState(false);
+  const [mergeOpen, setMergeOpen] = useState(false);
+  const [reviewBusy, setReviewBusy] = useState(false);
   const [effective, setEffective] = useState<EffectiveSkillsRow | null>(null);
 
   const refresh = useCallback(async () => {
@@ -72,6 +75,18 @@ export default function PlayerDetailPage() {
     if (!player) return;
     await playersService.update(player.id, payload);
     await refresh();
+  }
+
+  async function confirmNewcomer() {
+    if (!player) return;
+    setReviewBusy(true);
+    try {
+      setPlayer(await playersService.markReviewed(player.id));
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Не удалось сохранить");
+    } finally {
+      setReviewBusy(false);
+    }
   }
 
   async function toggleActive() {
@@ -146,6 +161,24 @@ export default function PlayerDetailPage() {
         </div>
       </div>
 
+      {player.pending_review && (
+        <Card className="mt-4">
+          <p className="text-[15px] font-semibold">Добавлен ботом из Telegram</p>
+          <p className="mt-1 text-sm text-muted">
+            Нажал «Иду», а в списке его не было. Если это кто-то из своих, но без ника в карточке, —
+            объедините, чтобы не было двух карточек.
+          </p>
+          <div className="mt-3 flex flex-wrap gap-2">
+            <Button size="sm" onClick={() => void confirmNewcomer()} disabled={reviewBusy}>
+              Новый игрок, всё верно
+            </Button>
+            <Button size="sm" variant="secondary" className="bg-background hover:bg-border" onClick={() => setMergeOpen(true)} disabled={reviewBusy}>
+              Это дубль…
+            </Button>
+          </div>
+        </Card>
+      )}
+
       {player.positions && player.positions.length > 0 && (
         <PositionChips positions={player.positions} className="mt-4" />
       )}
@@ -197,6 +230,15 @@ export default function PlayerDetailPage() {
         initialValue={player}
         onClose={() => setEditOpen(false)}
         onSubmit={handleSubmit}
+      />
+      <MergePlayerModal
+        isOpen={mergeOpen}
+        duplicate={player}
+        onClose={() => setMergeOpen(false)}
+        onMerged={(into) => {
+          setMergeOpen(false);
+          navigate(`/players/${into.id}`, { replace: true });
+        }}
       />
       <ConfirmDialog
         isOpen={activeAsk}

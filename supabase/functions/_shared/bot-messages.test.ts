@@ -32,18 +32,17 @@ describe("rsvp buttons", () => {
 
 describe("rsvpAnswer", () => {
   it("explains every outcome", () => {
-    expect(rsvpAnswer({ result: "joined" }, "anya")).toBe("Записал! Ты в составе ✅");
-    expect(rsvpAnswer({ result: "waitlist", position: 2 }, "anya")).toBe("Мест нет — ты в резерве №2");
-    expect(rsvpAnswer({ result: "already", position: 1 }, "anya")).toBe("Ты уже в резерве №1");
-    expect(rsvpAnswer({ result: "already" }, "anya")).toBe("Ты уже в списке");
-    expect(rsvpAnswer({ result: "left" }, "anya")).toBe("Понял, ты не идёшь");
-    expect(rsvpAnswer({ result: "marked" }, "anya")).toBe("Отметка уже стоит — напиши админу");
-    expect(rsvpAnswer({ result: "closed" }, "anya")).toBe("Запись закрыта");
-    expect(rsvpAnswer({ result: "not_found" }, "anya")).toBe(
-      "Не нашёл тебя по нику @anya. Попроси админа добавить ник в профиль",
-    );
-    expect(rsvpAnswer({ result: "not_found" }, null)).toBe(
-      "У тебя нет ника в Telegram — попроси админа записать тебя",
+    expect(rsvpAnswer({ result: "joined" })).toBe("Записал! Ты в составе ✅");
+    expect(rsvpAnswer({ result: "waitlist", position: 2 })).toBe("Мест нет — ты в резерве №2");
+    expect(rsvpAnswer({ result: "already", position: 1 })).toBe("Ты уже в резерве №1");
+    expect(rsvpAnswer({ result: "already" })).toBe("Ты уже в списке");
+    expect(rsvpAnswer({ result: "left" })).toBe("Понял, ты не идёшь");
+    expect(rsvpAnswer({ result: "marked" })).toBe("Отметка уже стоит — напиши админу");
+    expect(rsvpAnswer({ result: "closed" })).toBe("Запись закрыта");
+    expect(rsvpAnswer({ result: "not_found" })).toBe("Тебя и так нет в списке этой игры 👌");
+    expect(rsvpAnswer({ result: "joined", created: true })).toBe("Привет! Добавил тебя в список игроков и записал ✅");
+    expect(rsvpAnswer({ result: "waitlist", position: 1, created: true })).toBe(
+      "Привет! Добавил тебя в список игроков. Мест нет — ты в резерве №1",
     );
   });
 });

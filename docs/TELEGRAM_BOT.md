@@ -127,9 +127,10 @@ Both include the game name, date, time, venue, map link, players who are
 going, the limit, and the reserve. Under the message there are buttons
 **«✅ Иду»** and **«❌ Не иду»**:
 
-- The bot finds the player by the Telegram nick of whoever tapped (the nick
-  must be filled in the player card). Unknown nick → «Не нашёл тебя в списке —
-  напиши админу».
+- The bot finds the player by their Telegram user id, then by nick (and
+  remembers the id). Someone unknown who taps «Иду» is added to the players
+  list (name and nick from Telegram) and signed up; the admin sees them under
+  «Новые из Telegram» and either confirms or merges a duplicate.
 - «Иду» when the limit is full → the player goes to the reserve (queue by
   time). «Не иду» frees a place → the first in the reserve becomes «идёт» and
   the bot posts «@ник, место освободилось — ты в игре!».

@@ -205,6 +205,8 @@ export type Database = {
           positions: string[] | null;
           telegram_url: string | null;
           telegram_username: string | null;
+          telegram_user_id: number | null;
+          pending_review: boolean;
           updated_at: string;
         };
         Insert: {
@@ -217,6 +219,8 @@ export type Database = {
           positions?: string[] | null;
           telegram_url?: string | null;
           telegram_username?: string | null;
+          telegram_user_id?: number | null;
+          pending_review?: boolean;
           updated_at?: string;
         };
         Update: {
@@ -229,6 +233,8 @@ export type Database = {
           positions?: string[] | null;
           telegram_url?: string | null;
           telegram_username?: string | null;
+          telegram_user_id?: number | null;
+          pending_review?: boolean;
           updated_at?: string;
         };
         Relationships: [];
@@ -337,6 +343,10 @@ export type Database = {
       rating_log_games: {
         Args: Record<string, never>;
         Returns: { game_id: string; game_date: string; start_time: string; venue_name: string | null; raters: number }[];
+      };
+      merge_players: {
+        Args: { p_from: string; p_into: string };
+        Returns: undefined;
       };
       set_rating_access: {
         Args: { p_user_id: string; p_can_view: boolean };

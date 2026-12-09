@@ -55,6 +55,8 @@ function player(
     phone: null,
     telegram_username: full_name.split(" ")[0].toLowerCase(),
     telegram_url: null,
+    telegram_user_id: null,
+    pending_review: false,
     created_at: NOW,
     updated_at: NOW,
   };
@@ -73,6 +75,8 @@ const players: Player[] = [
   player("p10", "Эмиль Жумабаев", ["outside_hitter"]),
   player("p11", "Александра Константинопольская-Белоусова", ["universal"]),
   player("p12", "Руслан Токтогулов", ["opposite"]),
+  // Added by the bot after «Иду»: waits for the admin to confirm or merge.
+  { ...player("p13", "Sasha K", []), telegram_username: "sashak", telegram_user_id: 5550001, pending_review: true },
   player("p13", "Игорь Неактивный", ["universal"], false),
   player("p14", "Вика Отпуск", ["libero"], false),
 ];

@@ -92,4 +92,15 @@ export const playersService = {
     const { error } = await supabase.from("players").delete().eq("id", id);
     if (error) throw error;
   },
+
+  /** The bot's newcomer is a real new player: drop the «Из Telegram» mark. */
+  async markReviewed(id: string): Promise<Player> {
+    return playersService.update(id, { pending_review: false });
+  },
+
+  /** Merge a duplicate into an existing player (games, ratings, Telegram link move over). */
+  async merge(fromId: string, intoId: string): Promise<void> {
+    const { error } = await supabase.rpc("merge_players", { p_from: fromId, p_into: intoId });
+    if (error) throw error;
+  },
 };

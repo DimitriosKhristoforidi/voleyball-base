@@ -33,15 +33,19 @@ export interface RsvpResult {
   position?: number;
   promoted_name?: string;
   promoted_username?: string | null;
+  /** The bot added this person to the players list just now. */
+  created?: boolean;
 }
 
 /** Popup text after a tap. */
-export function rsvpAnswer(r: RsvpResult, username: string | null): string {
+export function rsvpAnswer(r: RsvpResult): string {
   switch (r.result) {
     case "joined":
-      return "Записал! Ты в составе ✅";
+      return r.created ? "Привет! Добавил тебя в список игроков и записал ✅" : "Записал! Ты в составе ✅";
     case "waitlist":
-      return `Мест нет — ты в резерве №${r.position}`;
+      return r.created
+        ? `Привет! Добавил тебя в список игроков. Мест нет — ты в резерве №${r.position}`
+        : `Мест нет — ты в резерве №${r.position}`;
     case "already":
       return r.position ? `Ты уже в резерве №${r.position}` : "Ты уже в списке";
     case "left":
@@ -51,9 +55,8 @@ export function rsvpAnswer(r: RsvpResult, username: string | null): string {
     case "closed":
       return "Запись закрыта";
     case "not_found":
-      return username
-        ? `Не нашёл тебя по нику @${username}. Попроси админа добавить ник в профиль`
-        : "У тебя нет ника в Telegram — попроси админа записать тебя";
+      // Only «Не иду» from someone who isn't in the players list.
+      return "Тебя и так нет в списке этой игры 👌";
   }
 }
 
