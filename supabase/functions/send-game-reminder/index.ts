@@ -63,7 +63,9 @@ Deno.serve(async (req) => {
           ? "rating"
           : body?.mode === "debts"
             ? "debts"
-            : "reminder";
+            : body?.mode === "change"
+              ? "change"
+              : "reminder";
     if (!gameId && mode !== "debts") {
       return jsonResponse({ error: "game_id is required" }, 400);
     }
@@ -183,7 +185,9 @@ Deno.serve(async (req) => {
 
     const oldId = prev?.tg_message_id ? Number(prev.tg_message_id) : null;
     if (oldId && oldId !== sent.message_id) {
-      // Bots may delete their own messages for 48 h (longer as an admin).
+      // Unpin first: if the delete fails (bots may delete their own messages
+      // only for 48 h unless admin), the old one must not stay pinned.
+      await bot.api.unpinChatMessage(chatId, oldId).catch(() => {});
       await bot.api.deleteMessage(chatId, oldId).catch((err) =>
         console.warn("send-game-reminder: delete old reminder", err)
       );

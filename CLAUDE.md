@@ -71,7 +71,8 @@ React Router 6, Supabase. Пакетный менеджер — **pnpm**.
 | `pnpm dev:mock` | Работа на фейковых данных из `src/mocks/`, без входа и Supabase |
 | `pnpm test` | Юнит-тесты (vitest 2; **не обновлять до vitest 5**: он несовместим с vite 5) |
 | `pnpm test:sql` | Поднимает временный Postgres 16, применяет `supabase/tests/base_schema.sql` и все миграции, гоняет `supabase/tests/*.test.sql` |
-| `pnpm typecheck`, `pnpm build`, `pnpm lint` | Проверки |
+| `pnpm typecheck` | Типы фронтенда и edge-функций (`tsconfig.functions.json`: Deno-импорты `npm:`/`jsr:` указывают на пакеты из node_modules) |
+| `pnpm build`, `pnpm lint` | Проверки |
 | `node scripts/screenshots.mjs [маршруты]` | Скриншоты в мок-режиме в папку `screenshots/` |
 | `node scripts/ui-checks.mjs` | Проверки интерфейса в браузере |
 

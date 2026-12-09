@@ -180,14 +180,15 @@ drop trigger if exists participants_mark_tg_dirty on public.game_participants;
 create trigger participants_mark_tg_dirty after insert or update or delete on public.game_participants
   for each row execute function public.participants_mark_tg_dirty();
 
--- Venue renamed / moved: pinned messages of its games.
+-- Venue renamed / moved: recent messages of its games (pinned or not).
 create or replace function public.venues_mark_tg_dirty()
 returns trigger language plpgsql security definer
 set search_path = public, pg_temp as $$
 begin
   if (new.name, new.address, new.map_url, new.currency)
      is distinct from (old.name, old.address, old.map_url, old.currency) then
-    update public.games set tg_dirty_at = now() where venue_id = new.id and tg_pinned;
+    update public.games set tg_dirty_at = now()
+      where venue_id = new.id and tg_message_id is not null and game_date >= public.bishkek_today() - 2;
   end if;
   return null;
 end $$;
@@ -195,14 +196,14 @@ drop trigger if exists venues_mark_tg_dirty on public.venues;
 create trigger venues_mark_tg_dirty after update on public.venues
   for each row execute function public.venues_mark_tg_dirty();
 
--- Player renamed / new nick: pinned messages where they are listed.
+-- Player renamed / new nick: recent messages where they are listed.
 create or replace function public.players_mark_tg_dirty()
 returns trigger language plpgsql security definer
 set search_path = public, pg_temp as $$
 begin
   if (new.full_name, new.telegram_username) is distinct from (old.full_name, old.telegram_username) then
     update public.games g set tg_dirty_at = now()
-      where g.tg_pinned
+      where g.tg_message_id is not null and g.game_date >= public.bishkek_today() - 2
         and exists (select 1 from public.game_participants p where p.game_id = g.id and p.player_id = new.id);
   end if;
   return null;

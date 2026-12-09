@@ -109,7 +109,7 @@ export async function fetchGameForTelegram(
         ? Number(row.played_minutes)
         : null,
     });
-    const p = row.player as {
+    const p = row.player as unknown as {
       full_name: string;
       telegram_username: string | null;
     };

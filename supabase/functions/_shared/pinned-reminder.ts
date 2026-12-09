@@ -57,7 +57,7 @@ export async function editReminder(
   } catch (err) {
     const msg = err instanceof Error ? err.message : String(err);
     if (/message is not modified/i.test(msg)) return "unchanged";
-    if (/message to edit not found|message can't be edited|MESSAGE_ID_INVALID/i.test(msg)) return "gone";
+    if (/message to edit not found|MESSAGE_ID_INVALID/i.test(msg)) return "gone";
     throw err;
   }
 }

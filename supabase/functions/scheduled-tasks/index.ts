@@ -52,9 +52,19 @@ Deno.serve(async () => {
   const { data: unpins, error: uErr } = await admin.rpc("claim_reminder_unpins");
   if (uErr) return Response.json({ error: uErr.message }, { status: 500 });
   for (const u of (unpins ?? []) as { game_id: string; message_id: number }[]) {
-    await bot.api.unpinChatMessage(chatId, Number(u.message_id))
-      .then(() => done.unpinned++)
-      .catch((err) => console.warn("scheduled-tasks unpin", u.game_id, err));
+    try {
+      await bot.api.unpinChatMessage(chatId, Number(u.message_id));
+      done.unpinned++;
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      console.warn("scheduled-tasks unpin", u.game_id, msg);
+      // Not pinned any more / message gone: nothing to retry. Otherwise next run.
+      if (!/not found|not pinned|MESSAGE_ID_INVALID/i.test(msg)) {
+        done.failed++;
+        await admin.from("games").update({ tg_pinned: true })
+          .eq("id", u.game_id).eq("tg_message_id", u.message_id);
+      }
+    }
   }
 
   const { data: invites, error: iErr } = await admin.rpc("claim_rating_invites");
