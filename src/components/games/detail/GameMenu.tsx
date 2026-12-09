@@ -1,4 +1,4 @@
-import { ClipboardList, Ellipsis, Link2, Pencil, QrCode, Send, Star, Trash2 } from "lucide-react";
+import { ClipboardList, Ellipsis, HandCoins, Link2, Pencil, QrCode, Send, Star, Trash2 } from "lucide-react";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -22,6 +22,7 @@ interface GameMenuProps {
   /** null = rating invite available; otherwise why it is not. */
   ratingBlockedReason: string | null;
   onRatingInvite: () => void;
+  onDebts: () => void;
   onCopyRateLink: () => void;
   /** Set only for admins with rating-log access. */
   onOpenRatingLog?: () => void;
@@ -37,6 +38,7 @@ export function GameMenu({
   disabled,
   ratingBlockedReason,
   onRatingInvite,
+  onDebts,
   onCopyRateLink,
   onOpenRatingLog,
 }: GameMenuProps) {
@@ -83,6 +85,10 @@ export function GameMenu({
         <DropdownMenuItem disabled={disabled} onSelect={() => onReminder(true)}>
           <QrCode />
           Напоминание с QR
+        </DropdownMenuItem>
+        <DropdownMenuItem disabled={disabled} onSelect={onDebts}>
+          <HandCoins />
+          Напомнить об оплате
         </DropdownMenuItem>
         <DropdownMenuItem onSelect={onCopyLink}>
           <Link2 />

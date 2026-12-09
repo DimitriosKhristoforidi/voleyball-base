@@ -37,6 +37,7 @@ function part(
     team_id: null,
     attendance_note: null,
     payment_note: null,
+    waitlisted_at: null,
     created_at: "",
     updated_at: "",
     player: { id: `p${n}`, full_name: name } as ParticipantWithPlayer["player"],
@@ -62,6 +63,8 @@ function gameWith(
     notes: null,
     price_per_player: null,
     telegram_reminder_sent_at: null,
+    rating_invite_sent_at: null,
+    rating_nudge_sent_at: null,
     created_at: "",
     updated_at: "",
     venue: { currency: "KGS" } as GameDetail["venue"],
@@ -162,6 +165,7 @@ describe("rosterCounts", () => {
       billable: 10,
       unpaid: 2,
       absent: 2,
+      reserve: 0,
     });
   });
 });
@@ -280,5 +284,32 @@ describe("caption order", () => {
     const g = gameWith([owing]);
     const [row] = buildRoster(g, calculateParticipantPayments(g), "all");
     expect(row.caption).toBe("должен 4\u00a0000 сом · A");
+  });
+});
+
+describe("reserve (waitlist)", () => {
+  const r1 = part("Ян Резерв", "waitlist", { waitlisted_at: "2026-12-09T10:00:00Z" });
+  const r2 = part("Аня Резерв", "waitlist", { waitlisted_at: "2026-12-09T11:00:00Z" });
+  const g = gameWith([part("Борис", "confirmed"), r2, part("Отказ", "cancelled"), r1]);
+
+  it("is not going, not billable and not counted as absent", () => {
+    const c = rosterCounts(g);
+    expect(c.expected).toBe(1);
+    expect(c.reserve).toBe(2);
+    expect(c.absent).toBe(1);
+    expect(c.billable).toBe(1);
+    expect(defaultBillableForStatus("waitlist")).toBe(false);
+  });
+
+  it("sits after the going players in queue order with its number", () => {
+    const rows = buildRoster(g, calculateParticipantPayments(g), "all");
+    expect(rows.map((r) => r.participant.player.full_name)).toEqual(["Борис", "Ян Резерв", "Аня Резерв", "Отказ"]);
+    expect(rows[1].caption).toBe("в резерве №1");
+    expect(rows[2].caption).toBe("в резерве №2");
+  });
+
+  it("has its own filter", () => {
+    const rows = buildRoster(g, calculateParticipantPayments(g), "reserve");
+    expect(rows.map((r) => r.participant.player.full_name)).toEqual(["Ян Резерв", "Аня Резерв"]);
   });
 });

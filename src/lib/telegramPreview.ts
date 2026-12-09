@@ -1,7 +1,9 @@
 import { formatDateHeadingRu, formatDateRu, formatTimeRange } from "@/lib/date";
 import {
+  calculateParticipantPayments,
   effectivePlayedMinutes,
   getGameDurationMinutes,
+  isGoing,
   isParticipantBillable,
 } from "@/lib/payments";
 import { getPublicGameUrl, getRateGameUrl, getStatsUrl } from "@/lib/publicGameUrl";
@@ -70,6 +72,14 @@ function perPersonLine(game: GameDetail): string | null {
   return `Оплата по ${share} ${currencyLabel(game.venue?.currency)}`;
 }
 
+function reserveOf(game: GameDetail) {
+  return game.participants
+    .filter((p) => p.status === "waitlist")
+    .sort((a, b) =>
+      (a.waitlisted_at ?? a.created_at).localeCompare(b.waitlisted_at ?? b.created_at),
+    );
+}
+
 /** Text the group will see for a manual reminder. Mirrors the edge function. */
 export function buildReminderPreview(
   game: GameDetail,
@@ -93,19 +103,30 @@ export function buildReminderPreview(
     if (pay) lines.push("", pay);
   }
   lines.push("", `🔗 ${getPublicGameUrl(game.id)}`);
-  lines.push("", `Участники (${game.participants.length}):`);
-  if (game.participants.length === 0) {
+  const going = game.participants.filter((p) => isGoing(p.status));
+  const reserve = reserveOf(game);
+  lines.push("", `Участники (${going.length}):`);
+  if (going.length === 0) {
     lines.push("— пока никого нет");
   } else {
-    game.participants.forEach((p, i) => {
+    going.forEach((p, i) => {
       lines.push(
         `${i + 1}. ${displayName(p.player.full_name, p.player.telegram_username)}`,
       );
     });
   }
   if (game.max_players != null) {
-    lines.push("", `Лимит: ${game.participants.length}/${game.max_players}`);
+    lines.push("", `Лимит: ${going.length}/${game.max_players}`);
   }
+  if (reserve.length > 0) {
+    lines.push("", `Резерв (${reserve.length}):`);
+    reserve.forEach((p, i) => {
+      lines.push(
+        `${i + 1}. ${displayName(p.player.full_name, p.player.telegram_username)}`,
+      );
+    });
+  }
+  if (game.status === "cancelled") lines.push("", "⚠️ Игра отменена");
   if (game.notes) lines.push("", game.notes);
   return lines.join("\n");
 }
@@ -116,10 +137,11 @@ export function buildTeamsPreview(game: GameDetail): string {
   const title = game.title?.trim();
   if (title) lines.push(title, "");
   lines.push("🏐 Составы команд");
+  const going = game.participants.filter((p) => isGoing(p.status));
 
   const teams = [...game.teams].sort((a, b) => a.sort_order - b.sort_order);
   for (const team of teams) {
-    const members = game.participants.filter((p) => p.team_id === team.id);
+    const members = going.filter((p) => p.team_id === team.id);
     const emoji = TEAM_COLOR_EMOJI[team.color] ?? "⚪️";
     lines.push("", `${emoji} ${team.name} — ${members.length}`);
     if (members.length === 0) {
@@ -133,7 +155,7 @@ export function buildTeamsPreview(game: GameDetail): string {
     }
   }
 
-  const bench = game.participants.filter((p) => p.team_id == null);
+  const bench = going.filter((p) => p.team_id == null);
   if (bench.length > 0) {
     lines.push("", `⚪️ Без команды — ${bench.length}`);
     bench.forEach((m, i) => {
@@ -161,4 +183,60 @@ export function buildRatingPreview(game: Pick<GameDetail, "id" | "game_date" | "
     `📊 Статистика: ${getStatsUrl()}`,
   );
   return lines.join("\n");
+}
+
+/** One unpaid participant; amount is what the bot will print (rounded up). */
+export interface DebtItem {
+  participant_id: string;
+  amount: number;
+  full_name: string;
+  telegram_username: string | null;
+  game_date: string;
+  currency: string;
+}
+
+/** Billable, unpaid participants of a game with what is still owed. */
+export function debtItems(game: GameDetail): DebtItem[] {
+  if (game.status === "cancelled") return [];
+  const byId = new Map(game.participants.map((p) => [p.id, p]));
+  return calculateParticipantPayments(game)
+    .participants.filter(
+      (r) => r.is_billable && !r.has_paid && r.remaining_amount > 0,
+    )
+    .map((r) => {
+      const p = byId.get(r.participant_id)!;
+      return {
+        participant_id: r.participant_id,
+        amount: r.remaining_amount,
+        full_name: p.player.full_name,
+        telegram_username: p.player.telegram_username,
+        game_date: game.game_date,
+        currency: game.venue?.currency ?? "KGS",
+      };
+    });
+}
+
+const MONTHS_SHORT = ["янв", "фев", "мар", "апр", "мая", "июн", "июл", "авг", "сен", "окт", "ноя", "дек"];
+
+function mention(fullName: string, telegram: string | null): string {
+  const tg = telegram?.trim().replace(/^@/, "");
+  return tg ? `@${tg}` : fullName.trim();
+}
+
+/** Debts reminder. Same copy as buildDebtsMessage in the edge function. */
+export function buildDebtsPreview(items: DebtItem[]): string {
+  const sorted = [...items].sort(
+    (a, b) =>
+      b.game_date.localeCompare(a.game_date) ||
+      a.full_name.localeCompare(b.full_name, "ru"),
+  );
+  return [
+    "💸 Напоминание об оплате",
+    "",
+    ...sorted.map((d) => {
+      const [, m, day] = d.game_date.split("-").map(Number);
+      const amount = String(Math.ceil(d.amount)).replace(/\B(?=(\d{3})+(?!\d))/g, " ");
+      return `${mention(d.full_name, d.telegram_username)} — ${amount} ${currencyLabel(d.currency)} (${day} ${MONTHS_SHORT[m - 1]})`;
+    }),
+  ].join("\n");
 }

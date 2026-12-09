@@ -11,7 +11,7 @@ export interface TeamAssignment {
 }
 
 /** Participant statuses that shouldn't be distributed into teams. */
-const NON_PLAYING: ReadonlySet<string> = new Set(["cancelled", "absent"]);
+const NON_PLAYING: ReadonlySet<string> = new Set(["cancelled", "absent", "waitlist"]);
 
 function shuffle<T>(items: T[]): T[] {
   const out = [...items];

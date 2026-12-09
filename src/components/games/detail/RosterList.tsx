@@ -30,6 +30,7 @@ export function RosterList({
     { id: "all", label: "Все" },
     { id: "unpaid", label: `Не оплатили · ${counts.unpaid}` },
     { id: "absent", label: `Нет в зале · ${counts.absent}` },
+    ...(counts.reserve > 0 ? [{ id: "reserve" as const, label: `Резерв · ${counts.reserve}` }] : []),
   ];
   return (
     <div>
@@ -42,7 +43,7 @@ export function RosterList({
       </div>
       {rows.length === 0 ? (
         <div className="py-10 text-center text-sm text-muted">
-          {filter === "unpaid" ? "Все оплатили" : "Все в зале"}
+          {filter === "unpaid" ? "Все оплатили" : filter === "reserve" ? "Резерв пуст" : "Все в зале"}
         </div>
       ) : (
         <ul>

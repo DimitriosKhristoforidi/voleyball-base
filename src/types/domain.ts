@@ -69,6 +69,8 @@ export interface PublicGameView {
   max_players: number | null;
   venue: PublicGameVenue | null;
   players: PublicGamePlayer[];
+  /** Waitlist in queue order. */
+  reserve: PublicGamePlayer[];
 }
 
 // ---------- Constant arrays for select inputs / labels ----------
@@ -85,6 +87,7 @@ export const PARTICIPANT_STATUSES: readonly ParticipantStatus[] = [
   "attended",
   "absent",
   "cancelled",
+  "waitlist",
 ] as const;
 
 export const PAYMENT_METHODS: readonly PaymentMethod[] = [
@@ -105,6 +108,7 @@ export const PARTICIPANT_STATUS_LABEL_RU: Record<ParticipantStatus, string> = {
   attended: "Пришёл",
   absent: "Не пришёл",
   cancelled: "Отказался",
+  waitlist: "В резерве",
 };
 
 export const PAYMENT_METHOD_LABEL_RU: Record<PaymentMethod, string> = {
@@ -362,8 +366,17 @@ export interface PublicStats {
   group_avg: SkillValues;
 }
 
+/** Average rating from teammates for one calendar month (game date). */
+export interface RatingHistoryPoint {
+  month: string; // YYYY-MM
+  rating: number;
+  count: number;
+}
+
 export type PublicPlayer = PublicPlayerStats & {
   recent: { game_date: string; attended: boolean }[];
+  /** Last 12 months, oldest first; may be missing on an old server. */
+  history?: RatingHistoryPoint[];
   group_avg: SkillValues;
 };
 

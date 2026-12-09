@@ -21,7 +21,11 @@ const webhookUrl = functionSecret
   ? baseUrl
   : `${baseUrl}?secret=${encodeURIComponent(token)}`;
 
-const params = new URLSearchParams({ url: webhookUrl });
+const params = new URLSearchParams({
+  url: webhookUrl,
+  // «Иду / Не иду» buttons arrive as callback_query.
+  allowed_updates: JSON.stringify(["message", "callback_query"]),
+});
 if (functionSecret) {
   params.set("secret_token", functionSecret);
 }

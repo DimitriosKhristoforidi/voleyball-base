@@ -64,4 +64,20 @@ export const telegramService = {
     if (!payload?.ok || !payload.sent_at) throw new Error("Неожиданный ответ сервера");
     return { ok: true, sent_at: payload.sent_at };
   },
+
+  /** Debts reminder: @nick — amount (date) for each item, to the group chat. */
+  async sendDebts(
+    items: { participant_id: string; amount: number }[],
+  ): Promise<SendReminderResult> {
+    const { data, error } = await supabase.functions.invoke("send-game-reminder", {
+      body: { mode: "debts", items },
+    });
+    if (error) {
+      throw new Error(error.message || "Не удалось отправить напоминание об оплате");
+    }
+    const payload = data as { error?: string; ok?: boolean; sent_at?: string };
+    if (payload?.error) throw new Error(payload.error);
+    if (!payload?.ok || !payload.sent_at) throw new Error("Неожиданный ответ сервера");
+    return { ok: true, sent_at: payload.sent_at };
+  },
 };

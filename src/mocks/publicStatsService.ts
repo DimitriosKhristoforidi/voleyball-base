@@ -1,6 +1,6 @@
 import type * as Real from "../services/publicStatsService";
 import { db, sleep } from "./data";
-import { groupAvg, publicRow, recentFor } from "./derived";
+import { groupAvg, historyFor, publicRow, recentFor } from "./derived";
 
 export const publicStatsService: typeof Real.publicStatsService = {
   async getStats() {
@@ -17,6 +17,6 @@ export const publicStatsService: typeof Real.publicStatsService = {
     await sleep();
     const p = db.players.find((x) => x.id === id);
     if (!p) return null;
-    return { ...publicRow(p), recent: recentFor(p), group_avg: groupAvg() };
+    return { ...publicRow(p), recent: recentFor(p), history: historyFor(p), group_avg: groupAvg() };
   },
 };

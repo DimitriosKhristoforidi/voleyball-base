@@ -121,6 +121,8 @@ function game(
     notes: null,
     price_per_player: null,
     telegram_reminder_sent_at: null,
+    rating_invite_sent_at: null,
+    rating_nudge_sent_at: null,
     created_at: NOW,
     updated_at: NOW,
     ...over,
@@ -137,7 +139,11 @@ const games: Game[] = [
   game("game-rated-closed", -5, { status: "completed" }),
   game("game-past-2", -14, { status: "completed", venue_id: "v2", total_cost: 3000 }),
   game("game-nocost", 10, { total_cost: null, end_time: null, cost_source: "manual" }),
-  game("game-noend", 14, { end_time: null, total_cost: 3000, cost_source: "manual" }),
+  // Older months: only for the growth chart (outside the 90-day skill window).
+  game("game-old-1", -160, { status: "completed" }),
+  game("game-old-2", -125, { status: "completed" }),
+  game("game-old-3", -95, { status: "completed" }),
+  game("game-noend", 14, { end_time: null, total_cost: 3000, cost_source: "manual", max_players: 3 }),
 ];
 
 const teams: GameTeam[] = [
@@ -145,6 +151,7 @@ const teams: GameTeam[] = [
   { id: "t2", game_id: "game-today", name: "Белые", color: "amber", sort_order: 1, created_at: NOW, updated_at: NOW },
 ];
 
+let waitSeq = 10;
 function part(
   game_id: string,
   player_id: string,
@@ -166,6 +173,7 @@ function part(
     team_id,
     attendance_note: null,
     payment_note: null,
+    waitlisted_at: status === "waitlist" ? new Date(Date.now() - waitSeq++ * 60_000).toISOString() : null,
     created_at: NOW,
     updated_at: NOW,
   };
@@ -188,6 +196,7 @@ const participants: GameParticipant[] = [
   ...["p1", "p2"].map((p) => part("game-cancelled", p, "confirmed", false)),
   ...["p3", "p5", "p9"].map((p) => part("game-nocost", p, "invited", false)),
   ...["p1", "p4", "p8"].map((p) => part("game-noend", p, "confirmed", false)),
+  ...["p9", "p3"].map((p) => part("game-noend", p, "waitlist", false)),
   ...["p1", "p2", "p3", "p5", "p6", "p9"].map((p) => part("game-rated-closed", p, "attended", true)),
   ...["p1", "p2", "p5", "p7", "p8", "p12"].map((p) => part("game-past-2", p, "attended", true)),
 ];
@@ -222,6 +231,9 @@ seedRating("game-past", "p1", [["p5", 9, 8], ["p2", 7]]);
 seedRating("game-past", "p3", [["p5", 9], ["p2", 6], ["p1", 7]]);
 seedRating("game-rated-closed", "p6", [["p5", 8], ["p2", 7, 9], ["p1", 6]]);
 seedRating("game-past-2", "p8", [["p5", 10], ["p2", 8]]);
+seedRating("game-old-1", "p1", [["p5", 6, 5], ["p2", 6]]);
+seedRating("game-old-2", "p3", [["p5", 7], ["p2", 6]]);
+seedRating("game-old-3", "p6", [["p5", 8, 7], ["p2", 7]]);
 
 export const db = { players, venues, games, teams, participants, submissions, ratings };
 export type MockDb = typeof db;

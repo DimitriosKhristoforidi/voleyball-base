@@ -1,6 +1,6 @@
 import type * as Real from "../services/gamesService";
 import { todayISO } from "@/lib/date";
-import { defaultBillableForStatus } from "@/lib/payments";
+import { defaultBillableForStatus, isGoing } from "@/lib/payments";
 import type {
   Game,
   GameDetail,
@@ -98,11 +98,15 @@ export const gamesService: typeof Real.gamesService = {
         ? { name: d.venue.name, address: d.venue.address, map_url: d.venue.map_url }
         : null,
       players: d.participants
-        .filter((p) => p.status !== "cancelled")
+        .filter((p) => isGoing(p.status))
         .map((p) => ({
           full_name: p.player.full_name,
           telegram_username: p.player.telegram_username,
         })),
+      reserve: d.participants
+        .filter((p) => p.status === "waitlist")
+        .sort((a, b) => (a.waitlisted_at ?? "").localeCompare(b.waitlisted_at ?? ""))
+        .map((p) => ({ full_name: p.player.full_name, telegram_username: p.player.telegram_username })),
     };
   },
   async create(payload) {
@@ -208,6 +212,7 @@ function makeParticipant(
     team_id: null,
     attendance_note: null,
     payment_note: null,
+    waitlisted_at: null,
     created_at: NOW(),
     updated_at: NOW(),
   };

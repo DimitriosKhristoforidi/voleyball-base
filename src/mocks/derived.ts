@@ -55,3 +55,20 @@ export function groupAvg(): SkillValues {
   // Players without effective skills are all-null, so groupAverage skips them.
   return groupAverage(db.players.filter((p) => p.is_active).map((p) => effectiveFor(p).skills));
 }
+
+/** Monthly average rating from teammates, same rules as get_public_player.history. */
+export function historyFor(p: Player): { month: string; rating: number; count: number }[] {
+  const byMonth = new Map<string, { sum: number; n: number }>();
+  for (const r of db.ratings) {
+    const g = db.games.find((x) => x.id === r.game_id);
+    if (r.ratee_id !== p.id || !g || g.status === "cancelled") continue;
+    const month = g.game_date.slice(0, 7);
+    const avg = PLAYER_ALL_SKILL_FIELDS.reduce((a, f) => a + Number(r[f]), 0) / PLAYER_ALL_SKILL_FIELDS.length;
+    const cur = byMonth.get(month) ?? { sum: 0, n: 0 };
+    byMonth.set(month, { sum: cur.sum + avg, n: cur.n + 1 });
+  }
+  return [...byMonth.entries()]
+    .sort(([a], [b]) => a.localeCompare(b))
+    .slice(-12)
+    .map(([month, v]) => ({ month, rating: Math.round((v.sum / v.n) * 10) / 10, count: v.n }));
+}

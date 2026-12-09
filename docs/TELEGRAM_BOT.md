@@ -39,7 +39,9 @@ In [Supabase Dashboard](https://supabase.com/dashboard) → Project → **Edge F
 
 `SUPABASE_URL`, `SUPABASE_ANON_KEY`, and `SUPABASE_SERVICE_ROLE_KEY` are set automatically for Edge Functions.
 
-Reminders are **manual only** — sent from the admin panel. There is no automatic/scheduled sending.
+The game reminder is **manual** — sent from the admin panel. Only the
+post-game rating invite and the next-morning nudge are automatic (see
+«Scheduled tasks» below).
 
 ## 4. Deploy Edge Functions
 
@@ -48,6 +50,7 @@ supabase link --project-ref <your-project-ref>
 supabase secrets set TELEGRAM_BOT_TOKEN=... TELEGRAM_GROUP_CHAT_ID=... PUBLIC_APP_URL=...
 supabase functions deploy send-game-reminder --use-api
 supabase functions deploy telegram-bot --use-api --no-verify-jwt
+supabase functions deploy scheduled-tasks --use-api --no-verify-jwt
 # or, without the Supabase CLI:
 SUPABASE_ACCESS_TOKEN=... pnpm deploy:functions
 ```
@@ -90,7 +93,10 @@ Easiest: run `TELEGRAM_BOT_TOKEN=xxx node scripts/telegram-set-webhook.mjs` (enc
 https://api.telegram.org/bot<BOT_TOKEN>/getWebhookInfo
 ```
 
-Look at `url`, `last_error_message`, and `pending_update_count`. Then open the bot in Telegram and tap **Start** again.
+Look at `url`, `last_error_message`, and `pending_update_count`.
+`allowed_updates` must be empty (= all) or include `callback_query`, otherwise
+the «Иду / Не иду» buttons do nothing. `scripts/telegram-set-webhook.mjs`
+sets `["message", "callback_query"]`. Then open the bot in Telegram and tap **Start** again.
 
 Quick health check (no Telegram): open in browser:
 
@@ -117,7 +123,19 @@ On **Game detail** there are two buttons (both **manual**):
 - **«Напоминание (текст)»** — text only
 - **«Напоминание (с картинкой)»** — photo from Storage + caption + «Оплата по N» line (requires image secrets below)
 
-Both include the game name, date, time, venue, map link, and full player list.
+Both include the game name, date, time, venue, map link, players who are
+going, the limit, and the reserve. Under the message there are buttons
+**«✅ Иду»** and **«❌ Не иду»**:
+
+- The bot finds the player by the Telegram nick of whoever tapped (the nick
+  must be filled in the player card). Unknown nick → «Не нашёл тебя в списке —
+  напиши админу».
+- «Иду» when the limit is full → the player goes to the reserve (queue by
+  time). «Не иду» frees a place → the first in the reserve becomes «идёт» and
+  the bot posts «@ник, место освободилось — ты в игре!».
+- If the player is already marked «Пришёл» / «Не пришёл», the bot changes
+  nothing.
+- The message is updated in place with the new list.
 
 Your project already has a public bucket `Image` with an uploaded photo — set:
 
@@ -128,7 +146,7 @@ TELEGRAM_REMINDER_IMAGE_PATH=photo_2026-06-04 22.21.47.jpeg
 
 (Use the exact file name from Storage → Buckets → Image.)
 
-There is **no automatic sending** — you decide when to send from the admin panel.
+You decide when to send the reminder from the admin panel.
 
 ### Post-game rating invite
 
@@ -137,9 +155,47 @@ Game screen → «⋯» → «Позвать оценить» sends a message wi
 `mode: "rating"`). Requires the `PUBLIC_APP_URL` secret and at least one
 participant marked «Пришёл». Available from game day until two days after.
 
+### Debts reminder
+
+Game «⋯» → «Напомнить об оплате», or «Кто должен» → «Напомнить» on the home
+screen. The admin app computes who owes what (same numbers as on screen),
+shows a preview and sends `send-game-reminder` with
+`{ mode: "debts", items: [{ participant_id, amount }] }`. The message is
+«@ник — 480 сом (9 дек)» per line.
+
+## Scheduled tasks (automatic rating invite + nudge)
+
+`scheduled-tasks` (no JWT, idempotent: each game is claimed in the database
+before sending) does two things on every call:
+
+1. 30 minutes after a game ends (end time, or start + 2 h) → «Оценим игру»
+   with the link, if someone is marked «Пришёл» and the invite wasn't sent
+   manually.
+2. Next day from 10:00 (Bishkek) → «Ещё не оценили игру …» with the list of
+   those who came but haven't rated. If everyone rated, nothing is sent.
+
+Run it every 10 minutes with pg_cron (SQL editor, once, on the project):
+
+```sql
+select cron.schedule(
+  'scheduled-tasks',
+  '*/10 * * * *',
+  $$select net.http_post(
+      url := 'https://<PROJECT_REF>.supabase.co/functions/v1/scheduled-tasks',
+      headers := '{"Content-Type": "application/json"}'::jsonb,
+      body := '{}'::jsonb
+    )$$
+);
+-- check: select * from cron.job; select * from cron.job_run_details order by start_time desc limit 5;
+-- stop:  select cron.unschedule('scheduled-tasks');
+```
+
 ## Functions
 
 | Function | Auth | Purpose |
 |----------|------|---------|
-| `telegram-bot` | Webhook secret | `/start`, `/chatid` |
-| `send-game-reminder` | User JWT | Manual send from admin UI |
+| `telegram-bot` | Webhook secret | `/start`, `/chatid`, «Иду / Не иду» buttons |
+| `send-game-reminder` | User JWT | Manual send from admin UI: reminder, teams, rating, debts |
+| `scheduled-tasks` | none (idempotent) | Rating invite + nudge, called by pg_cron |
+
+Shared code lives in `supabase/functions/_shared/`.

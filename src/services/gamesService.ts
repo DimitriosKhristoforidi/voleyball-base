@@ -152,21 +152,22 @@ export const gamesService = {
   },
 };
 
+function parsePublicPlayers(list: unknown): PublicGameView["players"] {
+  if (!Array.isArray(list)) return [];
+  return list.map((p) => {
+    const row = p as Record<string, unknown>;
+    return {
+      full_name: String(row.full_name ?? ""),
+      telegram_username: row.telegram_username != null ? String(row.telegram_username) : null,
+    };
+  });
+}
+
 function parsePublicGameView(data: unknown): PublicGameView | null {
   if (!data || typeof data !== "object" || !("id" in data)) return null;
   const raw = data as Record<string, unknown>;
-  const players = Array.isArray(raw.players)
-    ? raw.players.map((p) => {
-        const row = p as Record<string, unknown>;
-        return {
-          full_name: String(row.full_name ?? ""),
-          telegram_username:
-            row.telegram_username != null
-              ? String(row.telegram_username)
-              : null,
-        };
-      })
-    : [];
+  const players = parsePublicPlayers(raw.players);
+  const reserve = parsePublicPlayers(raw.reserve);
 
   let venue: PublicGameView["venue"] = null;
   if (raw.venue && typeof raw.venue === "object") {
@@ -189,6 +190,7 @@ function parsePublicGameView(data: unknown): PublicGameView | null {
       raw.max_players != null ? Number(raw.max_players) : null,
     venue,
     players,
+    reserve,
   };
 }
 
