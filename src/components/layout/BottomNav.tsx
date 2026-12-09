@@ -1,6 +1,6 @@
 import { NavLink } from "react-router-dom";
 import { cn } from "@/lib/utils";
-import { useNavItems } from "./NavLinks";
+import { useNavItems } from "./navItems";
 
 /** Fixed bottom tab bar for phones (hidden from md up). */
 export function BottomNav() {

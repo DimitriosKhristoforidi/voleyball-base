@@ -2,7 +2,7 @@ import { Card } from "@/components/ui";
 import { PLAYER_ALL_SKILL_FIELDS, type PlayerSkillField, type RatingLogSubmission } from "@/types/domain";
 
 /** Short skill labels for the log grid, in rating-page order. */
-export const SKILL_SHORT_RU: Record<PlayerSkillField, string> = {
+const SKILL_SHORT_RU: Record<PlayerSkillField, string> = {
   skill_power: "Сила",
   skill_speed: "Скор",
   skill_jumping: "Прыж",

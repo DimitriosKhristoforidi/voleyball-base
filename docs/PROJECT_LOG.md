@@ -24,6 +24,14 @@
    «Позвать оценить».
 3. Отозвать временный токен Supabase и удалить его из окружения.
 
+## 2026-12-09 — починен `pnpm lint`
+
+ESLint не был установлен в проекте и не имел конфига. Добавлены eslint 10,
+typescript-eslint, react-hooks, react-refresh и `eslint.config.js`. Из
+react-hooks v7 взяты только `rules-of-hooks` и `exhaustive-deps`: новые правила
+React Compiler ругаются на обычную загрузку данных в `useEffect`, а она тут
+везде. `supabase/functions` (Deno) не проверяются.
+
 ## 2026-12-09 — журнал оценок с доступом
 
 Владелец хочет видеть, кто какие оценки ставит, чтобы ловить нечестные.
