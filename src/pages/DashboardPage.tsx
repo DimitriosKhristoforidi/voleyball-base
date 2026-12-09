@@ -188,7 +188,6 @@ function NextGameCard({ game, breakdown }: { game: GameDetail; breakdown: CostBr
   );
 }
 
-/** Theme + sign out for phones (the desktop header has them). */
 /** Copies the public stats link (for pinning in the group chat). */
 function StatsLinkButton() {
   const [copied, setCopied] = useState(false);

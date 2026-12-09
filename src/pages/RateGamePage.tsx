@@ -21,7 +21,18 @@ import {
 import { ratingsService } from "@/services/ratingsService";
 import { RatingError } from "@/services/ratingErrors";
 import { formatDateHeadingRu, formatTimeRange } from "@/lib/date";
-import { buildSubmission, clearDraft, loadDraft, loadMe, saveDraft, saveMe, type Draft } from "@/lib/ratingDraft";
+import {
+  buildSubmission,
+  cardValues,
+  clearDraft,
+  confirmCard,
+  editCard,
+  loadDraft,
+  loadMe,
+  saveDraft,
+  saveMe,
+  type Draft,
+} from "@/lib/ratingDraft";
 import {
   PLAYER_SKILL_FIELDS,
   PLAYER_SKILL_LABEL_ALL,
@@ -79,6 +90,30 @@ export default function RateGamePage() {
     saveDraft(id, next);
   }
 
+  /** Reload the session after the roster changed; drop players who are no longer listed. */
+  async function reconcile(current: Draft) {
+    const fresh = await ratingsService.getSession(id).catch(() => null);
+    if (!fresh) return;
+    setSession(fresh);
+    const ids = new Set(fresh.players.map((p) => p.id));
+    if (!ids.has(current.raterId)) {
+      clearDraft(id);
+      setDraft(null);
+      setStep("who");
+      setError("Тебя больше нет в списке пришедших на эту игру");
+      return;
+    }
+    const keep = <T,>(rec: Record<string, T> | undefined) =>
+      Object.fromEntries(Object.entries(rec ?? {}).filter(([pid]) => ids.has(pid)));
+    const others = fresh.players.filter((p) => p.id !== current.raterId);
+    update({
+      ...current,
+      scores: keep(current.scores),
+      edits: keep(current.edits),
+      index: Math.min(current.index, Math.max(0, others.length - 1)),
+    });
+  }
+
   function pickMe(playerId: string) {
     saveMe(playerId);
     setError(null);
@@ -103,6 +138,10 @@ export default function RateGamePage() {
         await load();
       } else if (e instanceof RatingError && e.code === "rating_closed") {
         setError("Оценка уже закрыта");
+      } else if (e instanceof RatingError && e.code === "not_attended") {
+        // The admin changed who attended while this person was rating.
+        setError("Список пришедших изменился — проверь оценки и отправь ещё раз");
+        await reconcile(draft);
       } else {
         setError("Не удалось отправить. Проверьте интернет и попробуйте ещё раз");
       }
@@ -245,21 +284,20 @@ export default function RateGamePage() {
       </Shell>
     );
   }
-  const current = draft.scores[ratee.id];
-  const values: SkillScores = current && current !== "skip" ? current : ratee.skills;
+  const values: SkillScores = cardValues(draft, ratee.id, ratee.skills);
 
   function setScore(field: PlayerSkillField, v: number | null) {
     if (v == null || !draft) return;
-    update({ ...draft, scores: { ...draft.scores, [ratee.id]: { ...values, [field]: v } } });
+    update(editCard(draft, ratee.id, { ...values, [field]: v }));
   }
   function go(nextIndex: number, mark: SkillScores | "skip") {
     if (!draft) return;
-    const scores = { ...draft.scores, [ratee.id]: mark };
+    const next = confirmCard(draft, ratee.id, mark);
     if (nextIndex >= others.length) {
-      update({ ...draft, scores, index: others.length - 1 });
+      update({ ...next, index: others.length - 1 });
       setStep("summary");
     } else {
-      update({ ...draft, scores, index: nextIndex });
+      update({ ...next, index: nextIndex });
     }
     window.scrollTo({ top: 0 });
   }

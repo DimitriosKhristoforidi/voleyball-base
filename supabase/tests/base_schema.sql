@@ -15,8 +15,6 @@ create type payment_method as enum ('cash', 'bank_transfer', 'other');
 create or replace function public.set_updated_at() returns trigger
 language plpgsql as $$ begin new.updated_at = now(); return new; end $$;
 
-create type cost_source as enum ('manual', 'venue_auto');
-
 create table players (
   id uuid primary key default gen_random_uuid(),
   full_name text not null,
@@ -41,7 +39,7 @@ create table games (
   start_time time not null, end_time time,
   status game_status not null default 'planned',
   venue_id uuid references venues(id),
-  total_cost numeric, cost_source cost_source not null default 'manual',
+  total_cost numeric, cost_source text not null default 'manual' check (cost_source in ('manual', 'venue_auto')),
   max_players int, notes text, price_per_player numeric,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
