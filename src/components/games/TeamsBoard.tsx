@@ -239,7 +239,7 @@ function TeamColumn({
 }: TeamColumnProps) {
   const c = colorOf(team.color);
   const skillTotal = members.reduce(
-    (acc, m) => acc + playerSkillTotal(skillsByPlayer?.get(m.player_id) ?? m.player),
+    (acc, m) => acc + playerSkillTotal(skillsByPlayer?.get(m.player_id) ?? {}),
     0,
   );
   return (

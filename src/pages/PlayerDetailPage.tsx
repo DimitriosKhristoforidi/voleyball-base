@@ -26,7 +26,6 @@ import {
   PLAYER_SKILL_MAX,
   PLAYER_SKILL_RADAR_ORDER,
   PLAYER_VOLLEY_SKILL_FIELDS,
-  playerHasSkills,
   playerSkillAverage,
   type PlayerSkillField,
   type EffectiveSkillsRow,
@@ -92,10 +91,9 @@ export default function PlayerDetailPage() {
     );
   }
 
-  // Effective skills: peer average when there are enough ratings, else manual.
-  const skills: SkillValues = effective?.skills ?? player;
-  const average = playerSkillAverage(skills);
-  const hasSkills = playerHasSkills(skills);
+  // Skills come only from peers (>= 3 ratings in 90 days).
+  const skills: SkillValues | null = effective?.source === "peers" ? effective.skills : null;
+  const average = skills ? playerSkillAverage(skills) : null;
   const telegram = telegramHref(player);
 
   return (
@@ -130,7 +128,7 @@ export default function PlayerDetailPage() {
             <span>
               {effective?.source === "peers"
                 ? `оценки ребят · ${effective.peer_count}`
-                : "стартовые навыки"}
+                : "мало оценок"}
             </span>
             {telegram && (
               <a
@@ -162,7 +160,7 @@ export default function PlayerDetailPage() {
       )}
 
       <SectionTitle>Навыки</SectionTitle>
-      {hasSkills ? (
+      {skills ? (
         <div className="flex flex-col gap-4">
           <Card>
             <SkillGroup
@@ -183,13 +181,10 @@ export default function PlayerDetailPage() {
         </div>
       ) : (
         <Card className="px-6 py-8 text-center">
-          <p className="text-[15px] font-semibold">Навыки не заданы</p>
+          <p className="text-[15px] font-semibold">Пока мало оценок</p>
           <p className="mt-1 text-sm text-muted">
-            Оцените игрока (0–5), чтобы балансировать команды.
+            Навыки появятся, когда ребята оценят игрока 3 раза за 90 дней.
           </p>
-          <Button className="mt-4" onClick={() => setEditOpen(true)}>
-            Оценить навыки
-          </Button>
         </Card>
       )}
 
@@ -229,7 +224,7 @@ function SkillGroup({
   title: string;
   radarFields: readonly PlayerSkillField[];
   barFields: readonly PlayerSkillField[];
-  player: SkillValues | Player;
+  player: SkillValues;
 }) {
   return (
     <div>
