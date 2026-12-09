@@ -342,7 +342,7 @@ export default function RateGamePage() {
           <div className="flex flex-col gap-3">
             {group.fields.map((f) => (
               <Rating
-                key={f}
+                key={`${ratee.id}:${f}`}
                 label={`${ratee.full_name}: ${PLAYER_SKILL_LABEL_ALL[f]}`}
                 caption={PLAYER_SKILL_LABEL_ALL[f]}
                 value={values[f]}
@@ -359,12 +359,12 @@ export default function RateGamePage() {
             <ArrowLeft />
           </Button>
         )}
-        <Button variant="secondary" size="lg" className="flex-1" onClick={() => go(index + 1, "skip")}>
+        <Button variant="secondary" size="lg" className="min-w-0 flex-1 px-3" onClick={() => go(index + 1, "skip")}>
           Пропустить
         </Button>
-        <Button size="lg" className="flex-1" onClick={() => go(index + 1, values)}>
+        <Button size="lg" className="min-w-0 flex-1 px-3" onClick={() => go(index + 1, values)}>
           Дальше
-          <ArrowRight />
+          <ArrowRight className="max-[359px]:hidden" />
         </Button>
       </ActionBar>
     </Shell>
