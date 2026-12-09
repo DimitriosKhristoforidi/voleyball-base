@@ -366,3 +366,39 @@ export type PublicPlayer = PublicPlayerStats & {
   recent: { game_date: string; attended: boolean }[];
   group_avg: SkillValues;
 };
+
+// ---------- Rating log (who rated whom; owner + granted admins only) ----------
+
+export interface RatingAccess {
+  can_view: boolean;
+  is_owner: boolean;
+}
+
+export interface RatingAccessRow extends RatingAccess {
+  user_id: string;
+  email: string;
+}
+
+export interface RatingLogGame {
+  game_id: string;
+  game_date: string;
+  start_time: string;
+  venue_name: string | null;
+  /** How many players submitted ratings for this game. */
+  raters: number;
+}
+
+export type RatingLogEntry = SkillScores & {
+  ratee_id: string;
+  ratee_name: string;
+  /** Mean of the 11 scores, one decimal. */
+  avg: number;
+};
+
+export interface RatingLogSubmission {
+  id: string;
+  rater_id: string;
+  rater_name: string;
+  created_at: string;
+  entries: RatingLogEntry[];
+}

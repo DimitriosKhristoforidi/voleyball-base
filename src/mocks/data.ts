@@ -193,6 +193,7 @@ export interface MockSubmission {
   id: string;
   game_id: string;
   rater_id: string;
+  created_at: string;
 }
 export type MockRating = { submission_id: string; game_id: string; ratee_id: string } & SkillScores;
 
@@ -207,7 +208,7 @@ const submissions: MockSubmission[] = [];
 const ratings: MockRating[] = [];
 function seedRating(game_id: string, rater_id: string, rated: [string, number, number?][]) {
   const id = uid("rs");
-  submissions.push({ id, game_id, rater_id });
+  submissions.push({ id, game_id, rater_id, created_at: new Date(Date.now() - (10 - submissions.length) * 3_600_000).toISOString() });
   for (const [ratee_id, base, serve] of rated) {
     ratings.push({ submission_id: id, game_id, ratee_id, ...scores(base, serve) });
   }
