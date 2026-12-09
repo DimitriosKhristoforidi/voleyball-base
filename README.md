@@ -197,7 +197,8 @@ pnpm dev:mock
 
 1. Применить миграцию `supabase/migrations/20261203000000_peer_ratings_public_stats.sql`
    (например, `supabase db push` или SQL Editor в панели Supabase).
-2. Передеплоить функцию: `supabase functions deploy send-game-reminder --use-api`
+2. Передеплоить функцию: `SUPABASE_ACCESS_TOKEN=… pnpm deploy:functions send-game-reminder`
+   (или `supabase functions deploy send-game-reminder --use-api`)
    (нужен секрет `PUBLIC_APP_URL` — адрес сайта, на него ведут ссылки).
 
 ### Ошибочная оценка

@@ -1,77 +1,142 @@
 #!/usr/bin/env node
 /**
- * Deploy Telegram edge functions via Supabase Management API.
- * Requires: SUPABASE_ACCESS_TOKEN (from `supabase login` or dashboard token)
- *           SUPABASE_PROJECT_REF
+ * Деплой edge-функций через Supabase Management API (multipart/form-data).
  *
- * Usage: node scripts/deploy-edge-functions.mjs
+ * Нужно:
+ *   SUPABASE_ACCESS_TOKEN — персональный токен (Account → Access Tokens).
+ *   SUPABASE_PROJECT_REF  — ref проекта; если не задан, берётся из
+ *                           VITE_SUPABASE_URL (окружение или .env).
+ *
+ * Запуск:
+ *   node scripts/deploy-edge-functions.mjs                       # все функции
+ *   node scripts/deploy-edge-functions.mjs send-game-reminder    # только одна
+ *   node scripts/deploy-edge-functions.mjs --dry-run             # показать, что уйдёт
+ *
+ * Файлы функции собираются из её папки целиком (кроме тестов).
  */
 import fs from "node:fs";
 import path from "node:path";
 
-const PROJECT_REF = process.env.SUPABASE_PROJECT_REF;
-const TOKEN = process.env.SUPABASE_ACCESS_TOKEN;
-
-if (!TOKEN) {
-  console.error(
-    "Set SUPABASE_ACCESS_TOKEN (run: supabase login, then export token)",
-  );
-  process.exit(1);
-}
-
 const ROOT = path.resolve(import.meta.dirname, "..");
+const FUNCTIONS_DIR = path.join(ROOT, "supabase/functions");
 
-function collectFiles(dir) {
-  const base = path.join(ROOT, "supabase/functions", dir);
-  const files = [];
-  for (const rel of [
-    "index.ts",
-    "_shared/cors.ts",
-    "_shared/game-data.ts",
-    "_shared/telegram-message.ts",
-    "_shared/telegram-send.ts",
-    "_shared/telegram-payments.ts",
-  ]) {
-    const p = path.join(base, rel);
-    if (!fs.existsSync(p)) throw new Error(`Missing ${p}`);
-    files.push({ name: rel, content: fs.readFileSync(p, "utf8") });
+/** verify_jwt для каждой функции. telegram-bot вызывает Telegram — без JWT. */
+export const FUNCTIONS = {
+  "send-game-reminder": { verifyJwt: true },
+  "telegram-bot": { verifyJwt: false },
+};
+
+const SOURCE_EXT = /\.(ts|tsx|js|mjs|json)$/;
+const SKIP = /(^|\/)(node_modules|\.[^/]+)(\/|$)|\.test\.[^/]+$/;
+
+export function collectFiles(name, functionsDir = FUNCTIONS_DIR) {
+  const base = path.join(functionsDir, name);
+  if (!fs.existsSync(path.join(base, "index.ts"))) {
+    throw new Error(`Нет ${path.relative(ROOT, base)}/index.ts`);
   }
-  return files;
+  const files = [];
+  const walk = (dir) => {
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+      const abs = path.join(dir, entry.name);
+      const rel = path.relative(base, abs).split(path.sep).join("/");
+      if (SKIP.test(rel)) continue;
+      if (entry.isDirectory()) walk(abs);
+      else if (SOURCE_EXT.test(entry.name)) {
+        files.push({ name: rel, content: fs.readFileSync(abs) });
+      }
+    }
+  };
+  walk(base);
+  return files.sort((a, b) => a.name.localeCompare(b.name));
 }
 
-async function deploy(name, verifyJwt, files) {
+export function buildForm(name, verifyJwt, files) {
+  const form = new FormData();
+  form.append(
+    "metadata",
+    new Blob(
+      [JSON.stringify({ entrypoint_path: "index.ts", name, verify_jwt: verifyJwt })],
+      { type: "application/json" },
+    ),
+  );
+  for (const f of files) {
+    form.append("file", new Blob([f.content], { type: "application/typescript" }), f.name);
+  }
+  return form;
+}
+
+function readProjectRef() {
+  if (process.env.SUPABASE_PROJECT_REF) return process.env.SUPABASE_PROJECT_REF;
+  let url = process.env.VITE_SUPABASE_URL;
+  const envFile = path.join(ROOT, ".env");
+  if (!url && fs.existsSync(envFile)) {
+    url = fs.readFileSync(envFile, "utf8").match(/^VITE_SUPABASE_URL=(.+)$/m)?.[1]?.trim();
+  }
+  return url?.match(/^https:\/\/([a-z0-9]+)\.supabase\.co/)?.[1];
+}
+
+async function deploy({ apiBase, projectRef, token, name, verifyJwt, files }) {
   const res = await fetch(
-    `https://api.supabase.com/v1/projects/${PROJECT_REF}/functions/deploy?slug=${name}`,
+    `${apiBase}/v1/projects/${projectRef}/functions/deploy?slug=${encodeURIComponent(name)}`,
     {
       method: "POST",
-      headers: {
-        Authorization: `Bearer ${TOKEN}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        slug: name,
-        name,
-        entrypoint_path: "index.ts",
-        verify_jwt: verifyJwt,
-        files,
-      }),
+      headers: { Authorization: `Bearer ${token}` },
+      body: buildForm(name, verifyJwt, files),
     },
   );
   const text = await res.text();
-  if (!res.ok) {
-    throw new Error(`Deploy ${name} failed ${res.status}: ${text}`);
+  if (!res.ok) throw new Error(`Деплой ${name}: ${res.status} ${text}`);
+  let info = {};
+  try {
+    info = JSON.parse(text);
+  } catch {
+    /* ответ не JSON — покажем как есть */
   }
-  console.log(`Deployed ${name}:`, text);
+  console.log(
+    `✓ ${name}: версия ${info.version ?? "?"}, ${info.status ?? text.slice(0, 200)}, verify_jwt=${info.verify_jwt ?? verifyJwt}`,
+  );
 }
 
-const telegramBot = fs.readFileSync(
-  path.join(ROOT, "supabase/functions/telegram-bot/index.ts"),
-  "utf8",
-);
+async function main() {
+  const args = process.argv.slice(2);
+  const dryRun = args.includes("--dry-run");
+  const names = args.filter((a) => !a.startsWith("--"));
+  for (const n of names) {
+    if (!FUNCTIONS[n]) {
+      console.error(`Неизвестная функция «${n}». Есть: ${Object.keys(FUNCTIONS).join(", ")}`);
+      process.exit(1);
+    }
+  }
+  const targets = names.length ? names : Object.keys(FUNCTIONS);
 
-await deploy("send-game-reminder", true, collectFiles("send-game-reminder"));
-await deploy("telegram-bot", false, [
-  { name: "index.ts", content: telegramBot },
-]);
+  const projectRef = readProjectRef();
+  const token = process.env.SUPABASE_ACCESS_TOKEN;
+  if (!dryRun && !token) {
+    console.error("Задай SUPABASE_ACCESS_TOKEN (Supabase → Account → Access Tokens).");
+    process.exit(1);
+  }
+  if (!projectRef) {
+    console.error("Не найден ref проекта: задай SUPABASE_PROJECT_REF или VITE_SUPABASE_URL в .env.");
+    process.exit(1);
+  }
 
-console.log("All functions deployed.");
+  const apiBase = process.env.SUPABASE_API_URL ?? "https://api.supabase.com";
+  for (const name of targets) {
+    const { verifyJwt } = FUNCTIONS[name];
+    const files = collectFiles(name);
+    if (dryRun) {
+      console.log(`${name} → ${projectRef} (verify_jwt=${verifyJwt})`);
+      for (const f of files) console.log(`  ${f.name}  ${f.content.length} байт`);
+      continue;
+    }
+    await deploy({ apiBase, projectRef, token, name, verifyJwt, files });
+  }
+  if (!dryRun) console.log("Готово.");
+}
+
+if (import.meta.url === `file://${process.argv[1]}`) {
+  main().catch((e) => {
+    console.error(e.message);
+    process.exit(1);
+  });
+}

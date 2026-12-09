@@ -121,10 +121,12 @@ React Router 6, Supabase. Пакетный менеджер — **pnpm**.
 - Фронтенд деплоится сам: Vercel собирает каждый push в `main`.
 - Миграции: `supabase/migrations/`, применяются `supabase db push` или
   через Management API.
-- Edge-функции деплоим так: `supabase functions deploy <имя> --use-api`
-  или Management API **multipart** (`curl -F`). Скрипт
-  `scripts/deploy-edge-functions.mjs` сломан: шлёт JSON и получает
-  «Invalid multipart boundary».
+- Edge-функции: `pnpm deploy:functions [имя] [--dry-run]`
+  (`scripts/deploy-edge-functions.mjs`, multipart в Management API, файлы
+  собирает из папки функции сам; `verify_jwt` задан в скрипте:
+  `send-game-reminder` — true, `telegram-bot` — false). Нужен
+  `SUPABASE_ACCESS_TOKEN`; ref берётся из `.env`. Альтернатива —
+  `supabase functions deploy <имя> --use-api`.
 - Секреты функций задаются в Supabase → Edge Functions → Secrets:
   `TELEGRAM_BOT_TOKEN`, `TELEGRAM_GROUP_CHAT_ID`, `PUBLIC_APP_URL`. Подробнее
   в `docs/TELEGRAM_BOT.md`.
