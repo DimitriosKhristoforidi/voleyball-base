@@ -1,11 +1,11 @@
 import { useEffect, useState } from "react";
+import { PublicGameSkeleton } from "@/components/skeletons/ScreenSkeletons";
 import { useParams } from "react-router-dom";
 import { MapPin, Volleyball } from "lucide-react";
 import {
   Banner,
   Button,
   Card,
-  Spinner,
 } from "@/components/ui";
 
 import { gamesService } from "@/services/gamesService";
@@ -54,10 +54,7 @@ export default function PublicGamePage() {
   if (loading) {
     return (
       <PageShell>
-        <div className="flex flex-col items-center gap-3 py-16">
-          <Spinner size="lg" color="accent" />
-          <span className="text-sm text-muted">Загрузка…</span>
-        </div>
+        <PublicGameSkeleton />
       </PageShell>
     );
   }

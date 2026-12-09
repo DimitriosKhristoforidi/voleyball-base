@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
+import { RatingsSkeleton } from "@/components/skeletons/ScreenSkeletons";
 import { KeyRound } from "lucide-react";
-import { Banner, EmptyState, IconButton, ListRow, LoadingState, ScreenHeader } from "@/components/ui";
+import { Banner, EmptyState, IconButton, ListRow, ScreenHeader, SkeletonGroup, SkeletonList } from "@/components/ui";
 import { PageContainer } from "@/components/layout/PageContainer";
 import { useNavigate } from "react-router-dom";
 import { formatDateRu, formatTime } from "@/lib/date";
@@ -32,7 +33,7 @@ export default function RatingsPage() {
       .catch((e: unknown) => setError(e instanceof Error ? e.message : "Ошибка загрузки"));
   }, [access?.can_view]);
 
-  if (!access) return <LoadingState />;
+  if (!access) return <RatingsSkeleton />;
   if (!access.can_view) return <NoRatingAccess />;
 
   return (
@@ -54,7 +55,9 @@ export default function RatingsPage() {
         </Banner>
       )}
       {!games && !error ? (
-        <LoadingState />
+        <SkeletonGroup>
+          <SkeletonList rows={4} trailing="text" />
+        </SkeletonGroup>
       ) : games?.length === 0 ? (
         <EmptyState icon="⭐" title="Оценок пока нет" description="Здесь появятся игры, которые ребята оценили." />
       ) : (

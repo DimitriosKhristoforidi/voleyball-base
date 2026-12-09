@@ -25,8 +25,11 @@ export function uid(prefix = "id"): string {
   return `${prefix}-${Date.now().toString(36)}-${counter}`;
 }
 
+/** `?slow` in the URL keeps mock requests pending forever (to look at skeletons). */
+const SLOW = typeof window !== "undefined" && new URLSearchParams(window.location.search).has("slow");
+
 export function sleep(ms = 150): Promise<void> {
-  return new Promise((r) => setTimeout(r, ms));
+  return new Promise((r) => (SLOW ? undefined : setTimeout(r, ms)));
 }
 
 function isoDate(offsetDays: number): string {

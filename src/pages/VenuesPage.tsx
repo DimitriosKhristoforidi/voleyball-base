@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { VenuesSkeleton } from "@/components/skeletons/ScreenSkeletons";
 import { MapPin, Plus } from "lucide-react";
 import {
   Banner,
@@ -7,7 +8,6 @@ import {
   EmptyState,
   IconButton,
   ListRow,
-  LoadingState,
   ScreenHeader,
 } from "@/components/ui";
 import { PageContainer } from "@/components/layout/PageContainer";
@@ -61,7 +61,7 @@ export default function VenuesPage() {
     }
   }
 
-  if (loading) return <LoadingState />;
+  if (loading) return <VenuesSkeleton />;
 
   return (
     <PageContainer narrow>

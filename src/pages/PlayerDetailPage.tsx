@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { PlayerDetailSkeleton } from "@/components/skeletons/ScreenSkeletons";
 import { useNavigate, useParams } from "react-router-dom";
 import { ChevronLeft, ExternalLink, Pencil } from "lucide-react";
 import {
@@ -9,7 +10,6 @@ import {
   ConfirmDialog,
   EmptyState,
   IconButton,
-  LoadingState,
   Rating,
   SectionTitle,
 } from "@/components/ui";
@@ -80,7 +80,7 @@ export default function PlayerDetailPage() {
     await refresh();
   }
 
-  if (loading) return <LoadingState />;
+  if (loading) return <PlayerDetailSkeleton />;
   if (!player) {
     return (
       <EmptyState

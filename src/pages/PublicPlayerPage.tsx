@@ -1,4 +1,5 @@
 /** /stats/:id — public player profile: skills vs group, attendance. No login. */
+import { PublicPlayerSkeleton } from "@/components/skeletons/ScreenSkeletons";
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { ChevronLeft, GitCompare } from "lucide-react";
@@ -8,7 +9,6 @@ import {
   Button,
   Card,
   EmptyState,
-  LoadingState,
   Rating,
   SectionTitle,
 } from "@/components/ui";
@@ -40,7 +40,7 @@ export default function PublicPlayerPage() {
   }, [id]);
 
   if (error) return <PublicShell><Banner tone="danger">{error}</Banner></PublicShell>;
-  if (player === undefined) return <PublicShell><LoadingState /></PublicShell>;
+  if (player === undefined) return <PublicShell><PublicPlayerSkeleton /></PublicShell>;
   if (player === null) {
     return (
       <PublicShell>

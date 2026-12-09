@@ -3,6 +3,7 @@
  * Steps: who are you → one card per other player → summary → thanks.
  * One submission per (game, rater) is enforced by the server.
  */
+import { RateWhoSkeleton } from "@/components/skeletons/ScreenSkeletons";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { ArrowLeft, ArrowRight, Check, Volleyball } from "lucide-react";
@@ -13,7 +14,6 @@ import {
   Button,
   EmptyState,
   ListRow,
-  LoadingState,
   ProgressBar,
   Rating,
   SectionTitle,
@@ -160,7 +160,7 @@ export default function RateGamePage() {
     }
   }
 
-  if (loading) return <Shell><LoadingState /></Shell>;
+  if (loading) return <Shell><RateWhoSkeleton /></Shell>;
   if (!session) {
     return (
       <Shell>

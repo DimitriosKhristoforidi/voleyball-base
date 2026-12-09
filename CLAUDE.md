@@ -88,6 +88,12 @@ React Router 6, Supabase. Пакетный менеджер — **pnpm**.
   - поле времени `TimeField`: пилюли + барабан;
   - поле даты `DateField`;
   - `Rating`, `TapToggle`, `Pill`, `Segmented` и др.
+- **Загрузка экрана — только скелетон**, не крутилка: блоки `Skeleton*` из
+  `@/components/ui`, готовые скелетоны экранов в
+  `src/components/skeletons/ScreenSkeletons.tsx`. Скелетон повторяет отступы
+  загруженного экрана, чтобы ничего не прыгало. В мок-режиме `?slow` в адресе
+  держит загрузку вечно — так удобно смотреть скелетоны. Крутилки остаются
+  только в кнопках при сохранении.
 - Анимации — классы `anim-*` в `global.css`. В keyframes используем
   `opacity`, `scale` и `translate`, **но не `transform`**: Tailwind v4
   центрирует модалки свойством `translate`, и `transform` их сдвигает.

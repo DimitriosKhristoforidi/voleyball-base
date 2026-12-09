@@ -1,4 +1,5 @@
 /** /stats — public list of players: rating and attendance. No login. */
+import { StatsSkeleton } from "@/components/skeletons/ScreenSkeletons";
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { GitCompare } from "lucide-react";
@@ -8,7 +9,6 @@ import {
   Button,
   EmptyState,
   ListRow,
-  LoadingState,
   Pill,
   Rating,
   ScreenHeader,
@@ -56,7 +56,7 @@ export default function StatsPage() {
       />
       {error && <Banner tone="danger" className="mb-3">{error}</Banner>}
       {!stats && !error ? (
-        <LoadingState />
+        <StatsSkeleton />
       ) : players.length === 0 ? (
         <EmptyState title="Пока пусто" description="Игроков ещё нет" icon="🏐" />
       ) : (

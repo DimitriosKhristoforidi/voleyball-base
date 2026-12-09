@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { GameDetailSkeleton } from "@/components/skeletons/ScreenSkeletons";
 import { useNavigate, useParams } from "react-router-dom";
 import {
   Banner,
   Button,
   ConfirmDialog,
   EmptyState,
-  LoadingState,
   Segmented,
 } from "@/components/ui";
 import { PageContainer } from "@/components/layout/PageContainer";
@@ -377,7 +377,7 @@ export default function GameDetailPage() {
     });
   }
 
-  if (loading) return <LoadingState />;
+  if (loading) return <GameDetailSkeleton />;
   if (!game || !breakdown) {
     return (
       <EmptyState

@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
+import { RatingAccessSkeleton } from "@/components/skeletons/ScreenSkeletons";
 import { useNavigate } from "react-router-dom";
 import { ChevronLeft } from "lucide-react";
-import { AppSwitch, Banner, IconButton, ListRow, LoadingState } from "@/components/ui";
+import { AppSwitch, Banner, IconButton, ListRow, SkeletonGroup, SkeletonList } from "@/components/ui";
 import { PageContainer } from "@/components/layout/PageContainer";
 import { useRatingAccess } from "@/lib/useRatingAccess";
 import { ratingLogService } from "@/services/ratingLogService";
@@ -37,7 +38,7 @@ export default function RatingAccessPage() {
     }
   }
 
-  if (!access) return <LoadingState />;
+  if (!access) return <RatingAccessSkeleton />;
   if (!access.is_owner) return <NoRatingAccess />;
 
   return (
@@ -51,7 +52,11 @@ export default function RatingAccessPage() {
       </div>
       {error && <Banner tone="danger">{error}</Banner>}
       {!rows ? (
-        !error && <LoadingState />
+        !error && (
+          <SkeletonGroup>
+            <SkeletonList rows={4} trailing="switch" />
+          </SkeletonGroup>
+        )
       ) : (
         <div>
           {rows.map((r) => (

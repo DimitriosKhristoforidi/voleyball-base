@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
+import { RatingLogSkeleton } from "@/components/skeletons/ScreenSkeletons";
 import { useNavigate, useParams } from "react-router-dom";
 import { ChevronLeft } from "lucide-react";
-import { Banner, EmptyState, IconButton, LoadingState } from "@/components/ui";
+import { Banner, EmptyState, IconButton } from "@/components/ui";
 import { PageContainer } from "@/components/layout/PageContainer";
 import { RatingLogCard } from "@/components/ratings/RatingLogCard";
 import { formatDateHeadingRu, formatTime } from "@/lib/date";
@@ -30,8 +31,9 @@ export default function RatingLogPage() {
       .catch((e: unknown) => setError(e instanceof Error ? e.message : "Ошибка загрузки"));
   }, [access?.can_view, gameId]);
 
-  if (!access) return <LoadingState />;
+  if (!access) return <RatingLogSkeleton />;
   if (!access.can_view) return <NoRatingAccess />;
+  if (!log && !error) return <RatingLogSkeleton />;
 
   return (
     <PageContainer narrow className="flex flex-col gap-4">
@@ -49,9 +51,7 @@ export default function RatingLogPage() {
         )}
       </div>
       {error && <Banner tone="danger">{error}</Banner>}
-      {!log && !error ? (
-        <LoadingState />
-      ) : log?.length === 0 ? (
+      {log?.length === 0 ? (
         <EmptyState icon="⭐" title="Пока никто не оценил" />
       ) : (
         log?.map((s) => <RatingLogCard key={s.id} submission={s} />)
