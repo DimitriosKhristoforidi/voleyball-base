@@ -32,6 +32,11 @@ describe("parseAmounts", () => {
     expect(parseAmounts("Сумма перевода\n480")).toEqual([480]);
   });
 
+  it("keeps an amount glued to its currency but drops letter+digit ids", () => {
+    expect(parseAmounts("Итого 305,00с\nЧек 7ef6b929fa80891b0ae7\nOptima24")).toEqual([305]);
+    expect(parseAmounts("Сумма 250KGS")).toEqual([250]);
+  });
+
   it("returns nothing for empty text", () => {
     expect(parseAmounts("")).toEqual([]);
   });
