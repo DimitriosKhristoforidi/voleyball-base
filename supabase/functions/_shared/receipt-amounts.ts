@@ -28,8 +28,8 @@ function isIdWord(word: string): boolean {
   return /\d/.test(word) && LETTER.test(word) && !AMOUNT_WORD.test(word);
 }
 
-/** Lines that hold codes and account numbers, never the paid amount. */
-const ID_LINES = /(код|rrn|идентификатор|номер|сч[её]т|аккаунт|квитанц|телефон|поддержк|\bid\b)/i;
+/** Lines that hold codes, account numbers, phones, licences or the phone status bar (LTE), never the paid amount. */
+const ID_LINES = /(код|rrn|идентификатор|номер|сч[её]т|аккаунт|квитанц|телефон|поддержк|лицензи|\bid\b|\b(?:lte|[345]g)\b)/i;
 
 const AMOUNT = /(?<![\d.,])(\d{1,3}(?:[  ]\d{3})+|\d+)(?:[.,](\d{1,2}))?(?![\d.,:])/g;
 
