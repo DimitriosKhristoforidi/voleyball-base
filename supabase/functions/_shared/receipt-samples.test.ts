@@ -173,6 +173,24 @@ c8582df2c6be
 По вопросам зачисления обратитесь к отправителю
 Телефон службы поддержки 3333`;
 
+const optimaPdf = `Квитанция
+№ QT135405270
+260
+Исполнен
+Получатель
+Чынгыз М.
+Дата и время 12 дек. 2026 01:33
+Поставщик услуг c2c.mbank.kg
+Отправитель Дмитрий Х.
+Откуда ••• 5372
+Операция Перевод по QR
+Комиссия Без комиссии
+ELQR ID 85518aa1-ae1f-42d4-b
+cc5-9eb2b207a6ba
+По всем вопросам
+обращайтесь в службу
+поддержки: 9595`;
+
 describe("parseAmounts on the owner's receipts", () => {
   it.each([
     ["Optima24", optima, [250]],
@@ -183,6 +201,7 @@ describe("parseAmounts on the owner's receipts", () => {
     ["Simba PDF, labels and values apart", simbaColumns, [260]],
     ["Bakai PDF", bakai, [250]],
     ["Simbank PDF", simbankPdf, [250]],
+    ["Optima24 PDF: bare amount, support number below", optimaPdf, [260]],
   ])("%s: only the paid amount", (_name, text, expected) => {
     expect(parseAmounts(text)).toEqual(expected);
   });
