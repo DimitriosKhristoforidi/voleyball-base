@@ -331,3 +331,30 @@ export function PaymentQrSkeleton() {
     </PageContainer>
   );
 }
+
+export function ReceiptsSkeleton() {
+  return (
+    <PageContainer narrow>
+      <SkeletonGroup>
+        <SkeletonScreenHeader subtitle />
+        <div className="flex flex-col gap-3">
+          {[0, 1].map((i) => (
+            <div key={i} className="flex flex-col gap-3 rounded-[20px] bg-surface-secondary p-4">
+              <div className="flex justify-between gap-3">
+                <Skeleton className="h-5 w-40" />
+                <Skeleton className="h-4 w-24" />
+              </div>
+              <Skeleton className="h-4 w-56" />
+              <Skeleton className="h-4 w-32" />
+              <Skeleton className="aspect-[3/4] max-h-[360px] w-full rounded-2xl" />
+              <div className="flex gap-2">
+                <Skeleton className="h-11 w-40 rounded-full" />
+                <Skeleton className="h-11 w-32 rounded-full" />
+              </div>
+            </div>
+          ))}
+        </div>
+      </SkeletonGroup>
+    </PageContainer>
+  );
+}

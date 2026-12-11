@@ -21,6 +21,7 @@ const RatingsPage = lazy(() => import("@/pages/RatingsPage"));
 const RatingLogPage = lazy(() => import("@/pages/RatingLogPage"));
 const RatingAccessPage = lazy(() => import("@/pages/RatingAccessPage"));
 const PaymentQrPage = lazy(() => import("@/pages/PaymentQrPage"));
+const ReceiptsPage = lazy(() => import("@/pages/ReceiptsPage"));
 
 /** The /ui showcase exists only in dev and mock mode; production builds drop it. */
 const SHOWCASE = import.meta.env.DEV || import.meta.env.MODE === "mock";
@@ -57,6 +58,7 @@ export function App() {
           <Route path="/ratings/access" element={<RatingAccessPage />} />
           <Route path="/ratings/:gameId" element={<RatingLogPage />} />
           <Route path="/qr" element={<PaymentQrPage />} />
+          <Route path="/receipts" element={<ReceiptsPage />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Route>
       )}

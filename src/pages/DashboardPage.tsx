@@ -20,6 +20,7 @@ import { PageContainer } from "@/components/layout/PageContainer";
 import { gameParticipantsService, gamesService } from "@/services/gamesService";
 import { telegramService } from "@/services/telegramService";
 import { playersService } from "@/services/playersService";
+import { receiptsService } from "@/services/receiptsService";
 import { TelegramPreviewModal } from "@/components/games/TelegramPreviewModal";
 import { buildDebtsPreview, debtItems, type DebtItem } from "@/lib/telegramPreview";
 import { calculateParticipantPayments, type CostBreakdown } from "@/lib/payments";
@@ -36,6 +37,7 @@ interface DashboardData {
   nextBreakdown: CostBreakdown | null;
   unpaid: ParticipantWithPlayer[];
   newcomers: number;
+  receipts: number;
 }
 
 export default function DashboardPage() {
@@ -50,10 +52,11 @@ export default function DashboardPage() {
     setLoading(true);
     setError(null);
     try {
-      const [upcoming, unpaid, players] = await Promise.all([
+      const [upcoming, unpaid, players, receipts] = await Promise.all([
         gamesService.listUpcoming(10),
         gameParticipantsService.listUnpaidUpcoming(),
         playersService.list().catch(() => []),
+        receiptsService.countForReview().catch(() => 0),
       ]);
       const next = upcoming[0] ? await gamesService.getDetail(upcoming[0].id) : null;
       setData({
@@ -62,6 +65,7 @@ export default function DashboardPage() {
         nextBreakdown: next ? calculateParticipantPayments(next) : null,
         unpaid,
         newcomers: players.filter((p) => p.pending_review).length,
+        receipts,
       });
     } catch (err) {
       setError(err instanceof Error ? err.message : "Ошибка загрузки");
@@ -141,6 +145,18 @@ export default function DashboardPage() {
           <span>
             <b>Новые из Telegram: {data.newcomers}</b>
             <span className="block text-muted">Бот добавил тех, кто нажал «Иду». Проверьте, нет ли дублей</span>
+          </span>
+          <ChevronRight className="size-5 shrink-0 text-muted" />
+        </Link>
+      )}
+      {data.receipts > 0 && (
+        <Link
+          to="/receipts"
+          className="mb-3 flex items-center justify-between gap-3 rounded-2xl bg-surface-secondary px-4 py-3 text-sm"
+        >
+          <span>
+            <b>Чеки на проверку: {data.receipts}</b>
+            <span className="block text-muted">Бот не смог сам отметить оплату по этим чекам</span>
           </span>
           <ChevronRight className="size-5 shrink-0 text-muted" />
         </Link>

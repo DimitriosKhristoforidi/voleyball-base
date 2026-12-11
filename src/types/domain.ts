@@ -415,3 +415,26 @@ export interface RatingLogSubmission {
   created_at: string;
   entries: RatingLogEntry[];
 }
+
+/** Payment receipt sent to the bot (statuses as in `payment_receipts`). */
+export type ReceiptStatus =
+  | "new"
+  | "auto_paid"
+  | "awaiting_choice"
+  | "paid_by_choice"
+  | "needs_review"
+  | "no_debt"
+  | "resolved"
+  | "dismissed";
+
+export interface PaymentReceipt {
+  id: string;
+  created_at: string;
+  status: ReceiptStatus;
+  reason: string | null;
+  player: { id: string; full_name: string } | null;
+  telegram_user_id: number | null;
+  amounts_found: number[];
+  amount_paid: number | null;
+  participant_ids: string[];
+}
