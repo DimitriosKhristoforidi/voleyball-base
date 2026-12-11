@@ -3,6 +3,7 @@ import { Bot, webhookCallback } from "npm:grammy@^1.34.0";
 import { createAdminClient, fetchGameForTelegram } from "../_shared/game-data.ts";
 import {
   buildPromotedMessage,
+  chatIdAllowed,
   parseRsvpData,
   rsvpAnswer,
   type RsvpResult,
@@ -20,7 +21,7 @@ import { loadPlayerDebts } from "../_shared/receipt-debts.ts";
 import { downloadTelegramFile, pickReceiptFile, type ReceiptFile } from "../_shared/telegram-file.ts";
 import { ocrSpace } from "../_shared/ocr.ts";
 import { bishkekToday } from "../_shared/rating-window.ts";
-import type { Api } from "npm:grammy@^1.34.0";
+import type { Api, Context } from "npm:grammy@^1.34.0";
 
 function trimEnv(name: string): string | undefined {
   const v = Deno.env.get(name)?.trim();
@@ -52,40 +53,23 @@ bot.catch((err) => {
   console.error("telegram-bot handler error:", err);
 });
 
-async function replyChatId(ctx: {
-  chat?: { id?: number; type?: string };
-  reply: (text: string) => Promise<unknown>;
-}) {
-  const id = ctx.chat?.id;
-  if (id == null) {
-    await ctx.reply("Не удалось определить chat id.");
-    return;
-  }
-  const where =
-    ctx.chat?.type === "private"
-      ? "личного чата"
-      : "этого чата (группы/канала)";
-  await ctx.reply(
-    `Chat ID (${where}):\n${id}\n\nСкопируйте число в Supabase Secret TELEGRAM_GROUP_CHAT_ID.`,
-  );
+/** Group chat id for setup (TELEGRAM_GROUP_CHAT_ID): group admins only, players see nothing. */
+async function replyChatId(ctx: Context) {
+  const chat = ctx.chat;
+  const from = ctx.from;
+  if (!chat || !from) return;
+  const member = await ctx.api.getChatMember(chat.id, from.id).catch(() => null);
+  if (!chatIdAllowed(chat.type, member?.status ?? "")) return;
+  await ctx.reply(`Chat ID этой группы:\n${chat.id}\n\nДля секрета TELEGRAM_GROUP_CHAT_ID в Supabase.`);
 }
 
 bot.command("start", async (ctx) => {
-  // Private chat (also «Отправить чек» → /start pay): explain how to send a receipt.
-  if (ctx.chat.type === "private" && (ctx.match === "pay" || ctx.match === "")) {
+  // Private chat (also «Отправить чек» → /start pay): only how to send a receipt.
+  if (ctx.chat.type === "private") {
     await ctx.reply(START_PAY_TEXT);
-    if (ctx.match === "pay") return;
+    return;
   }
-  await ctx.reply(
-    [
-      "Привет! Я бот группы по волейболу.",
-      "",
-      "Команды:",
-      "/chatid — показать ID этого чата (для TELEGRAM_GROUP_CHAT_ID в Supabase)",
-      "",
-      "В группе используйте /chatid@имя_бота, если бот не отвечает.",
-    ].join("\n"),
-  );
+  await ctx.reply("Привет! Я бот группы по волейболу.");
 });
 
 bot.command("chatid", replyChatId);

@@ -9,9 +9,10 @@ The app uses [grammY](https://grammy.dev) on **Supabase Edge Functions** to post
 
 ## 2. Get the group Chat ID (`/chatid`)
 
-**Easiest:** open a **private chat** with your bot (not the group) and send `/chatid`. The bot always sees commands there.
+`/chatid` answers **only in a group and only to its admins** (players must not
+see it; in a private chat the bot stays silent).
 
-**In a group**, Telegram often hides commands from bots unless:
+In a group, Telegram often hides commands from bots unless:
 
 - You use `/chatid@YourBotUsername` (replace with your bot’s username from BotFather), **or**
 - The bot is a **group admin**, **or**
@@ -110,7 +111,7 @@ If `bot_token_set` is `false`, add `TELEGRAM_BOT_TOKEN` in Edge Function secrets
 |--------|-----|
 | **“An error occurred”** when pressing Start | Webhook missing or wrong secret → step 5; run `getWebhookInfo` and check `last_error_message` |
 | `FUNCTION_SECRET` set but webhook uses bot token only | Add same `FUNCTION_SECRET` via `secret_token` in setWebhook, or remove `FUNCTION_SECRET` from Supabase |
-| Nothing happens in group | **Private chat** + `/chatid`, or `/chatid@BotName` in group |
+| Nothing happens in group | `/chatid@BotName` in the group (you must be a group admin) |
 | `send-game-reminder` 503 | Set `TELEGRAM_BOT_TOKEN` + `TELEGRAM_GROUP_CHAT_ID` secrets |
 | Health check `bot_token_set: false` | Add `TELEGRAM_BOT_TOKEN` in Edge Function secrets |
 
