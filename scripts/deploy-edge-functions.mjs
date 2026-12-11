@@ -23,13 +23,14 @@ const ROOT = path.resolve(import.meta.dirname, "..");
 const FUNCTIONS_DIR = path.join(ROOT, "supabase/functions");
 
 /**
- * verify_jwt для каждой функции. telegram-bot вызывает Telegram, scheduled-tasks —
+ * verify_jwt для каждой функции. receipt-file — только для админов (JWT). telegram-bot вызывает Telegram, scheduled-tasks —
  * pg_cron; обе без JWT (scheduled-tasks безопасно вызывать кому угодно).
  */
 export const FUNCTIONS = {
   "send-game-reminder": { verifyJwt: true },
   "telegram-bot": { verifyJwt: false },
   "scheduled-tasks": { verifyJwt: false },
+  "receipt-file": { verifyJwt: true },
 };
 
 const SHARED = "_shared";
