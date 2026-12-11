@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
   buildChangeMessage,
-  chatIdAllowed,
   buildDebtsMessage,
   buildNudgeMessage,
   buildPromotedMessage,
@@ -120,15 +119,5 @@ describe("buildChangeMessage", () => {
         { game_date: "2026-12-12", time: "20:00", venue: "Зал" },
       ),
     ).toBe("❌ Игра Сб, 12 декабря отменена");
-  });
-});
-
-describe("chatIdAllowed", () => {
-  it("only a group admin sees the chat id", () => {
-    expect(chatIdAllowed("supergroup", "administrator")).toBe(true);
-    expect(chatIdAllowed("group", "creator")).toBe(true);
-    expect(chatIdAllowed("supergroup", "member")).toBe(false);
-    expect(chatIdAllowed("private", "member")).toBe(false);
-    expect(chatIdAllowed("private", "creator")).toBe(false);
   });
 });

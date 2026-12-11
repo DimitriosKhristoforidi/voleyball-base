@@ -165,9 +165,3 @@ export function buildChangeMessage(after: GameFacts, before: GameFacts): string 
   if (lines.length === 0) return null;
   return [`📌 Изменения в игре ${formatDateHeading(after.game_date)}:`, ...lines].join("\n");
 }
-
-/** /chatid is a setup tool: answered only in a group, only to its admins. */
-export function chatIdAllowed(chatType: string, memberStatus: string): boolean {
-  return (chatType === "group" || chatType === "supergroup")
-    && (memberStatus === "administrator" || memberStatus === "creator");
-}
