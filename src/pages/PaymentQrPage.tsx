@@ -1,0 +1,112 @@
+import { useEffect, useRef, useState } from "react";
+import { ImageUp, QrCode, Trash2 } from "lucide-react";
+import { Banner, Button, Card, ConfirmDialog, EmptyState, ScreenHeader } from "@/components/ui";
+import { PageContainer } from "@/components/layout/PageContainer";
+import { PaymentQrSkeleton } from "@/components/skeletons/ScreenSkeletons";
+import { prepareQrImage } from "@/lib/qrImage";
+import { paymentQrService, type PaymentQr } from "@/services/paymentQrService";
+
+/** /qr — the signed-in admin's own payment QR for the reminder «С QR». */
+export default function PaymentQrPage() {
+  const [qr, setQr] = useState<PaymentQr | null | undefined>(undefined);
+  const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [uploading, setUploading] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const input = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    paymentQrService
+      .getMine()
+      .then(setQr)
+      .catch((e: unknown) => {
+        setQr(null);
+        setError(e instanceof Error ? e.message : "Не удалось загрузить QR-код");
+      });
+  }, []);
+
+  async function onFile(file: File | undefined) {
+    if (!file) return;
+    setError(null);
+    setNotice(null);
+    setUploading(true);
+    try {
+      const saved = await paymentQrService.upload(await prepareQrImage(file));
+      setQr(saved);
+      setNotice("QR-код сохранён");
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Не удалось сохранить QR-код");
+    } finally {
+      setUploading(false);
+      if (input.current) input.current.value = "";
+    }
+  }
+
+  if (qr === undefined) return <PaymentQrSkeleton />;
+
+  const pick = () => input.current?.click();
+
+  return (
+    <PageContainer narrow>
+      <ScreenHeader title="Мой QR-код" subtitle="Уходит в группу с напоминанием «С QR»" />
+      <input
+        ref={input}
+        type="file"
+        accept="image/*"
+        className="hidden"
+        onChange={(e) => void onFile(e.target.files?.[0])}
+      />
+      {error && <Banner tone="danger" className="mb-3">{error}</Banner>}
+      {notice && <Banner tone="success" className="mb-3">{notice}</Banner>}
+      {qr ? (
+        <Card className="flex flex-col items-center gap-4">
+          <img
+            src={qr.url}
+            alt="Мой QR-код для оплаты"
+            className="aspect-square w-full max-w-[280px] rounded-2xl bg-white object-contain"
+          />
+          <div className="flex flex-wrap justify-center gap-2">
+            <Button variant="secondary" loading={uploading} onClick={pick}>
+              <ImageUp />
+              Заменить
+            </Button>
+            <Button variant="ghost" disabled={uploading} onClick={() => setConfirmDelete(true)}>
+              <Trash2 />
+              Удалить
+            </Button>
+          </div>
+        </Card>
+      ) : (
+        <EmptyState
+          icon={QrCode}
+          title="QR-кода пока нет"
+          description="Загрузите картинку с QR для оплаты: её получит группа, когда вы отправите напоминание «С QR»."
+          action={
+            <Button loading={uploading} onClick={pick}>
+              <ImageUp />
+              Загрузить QR
+            </Button>
+          }
+        />
+      )}
+      <ConfirmDialog
+        isOpen={confirmDelete}
+        title="Удалить QR-код?"
+        description="Напоминание «С QR» не отправится, пока вы не загрузите новый."
+        confirmLabel="Удалить"
+        destructive
+        onClose={() => setConfirmDelete(false)}
+        onConfirm={async () => {
+          setError(null);
+          setNotice(null);
+          try {
+            await paymentQrService.remove();
+            setQr(null);
+          } catch (e) {
+            setError(e instanceof Error ? e.message : "Не удалось удалить QR-код");
+          }
+        }}
+      />
+    </PageContainer>
+  );
+}

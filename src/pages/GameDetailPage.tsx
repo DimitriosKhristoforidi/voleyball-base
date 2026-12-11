@@ -25,6 +25,7 @@ import { gameParticipantsService, gamesService } from "@/services/gamesService";
 import { playersService } from "@/services/playersService";
 import { venuesService } from "@/services/venuesService";
 import { telegramService } from "@/services/telegramService";
+import { paymentQrService } from "@/services/paymentQrService";
 import { getPublicGameUrl, getRateGameUrl } from "@/lib/publicGameUrl";
 import { ratingWindow } from "@/lib/ratingWindow";
 import { todayInBishkek } from "@/lib/date";
@@ -87,6 +88,7 @@ export default function GameDetailPage() {
   const [preview, setPreview] = useState<null | {
     title: string;
     text: string;
+    photo?: { url: string | null };
     run: () => Promise<void>;
   }>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -390,11 +392,21 @@ export default function GameDetailPage() {
     }
   }
 
-  function openReminderPreview(withImage: boolean) {
+  async function openReminderPreview(withImage: boolean) {
     if (!game) return;
+    let photo: { url: string | null } | undefined;
+    if (withImage) {
+      try {
+        photo = { url: (await paymentQrService.getMine())?.url ?? null };
+      } catch (err) {
+        setError(err instanceof Error ? err.message : "Не удалось загрузить ваш QR-код");
+        return;
+      }
+    }
     setPreview({
       title: withImage ? "Напоминание с QR" : "Напоминание без QR",
       text: buildReminderPreview(game, withImage),
+      photo,
       run: () => handleSendTelegramReminder(withImage),
     });
   }
@@ -509,7 +521,7 @@ export default function GameDetailPage() {
             breakdown={breakdown}
             disabled={cancelled}
             onEdit={() => void openEdit()}
-            onReminder={openReminderPreview}
+            onReminder={(withImage) => void openReminderPreview(withImage)}
             onCopyLink={() => void copyPublicLink()}
             onDelete={() => setDeleteOpen(true)}
             ratingBlockedReason={ratingBlockedReason}
@@ -594,7 +606,7 @@ export default function GameDetailPage() {
       <GameActionBar
         reminderDisabled={cancelled}
         reminderPending={reminderSending !== null}
-        onReminder={openReminderPreview}
+        onReminder={(withImage) => void openReminderPreview(withImage)}
         onAdd={() => setAddOpen(true)}
       />
 
@@ -663,6 +675,7 @@ export default function GameDetailPage() {
         isOpen={preview != null}
         title={preview?.title ?? "Telegram"}
         text={preview?.text ?? ""}
+        photo={preview?.photo}
         pending={reminderSending !== null || teamsSending}
         onClose={() => setPreview(null)}
         onConfirm={() => {

@@ -32,10 +32,6 @@ In [Supabase Dashboard](https://supabase.com/dashboard) → Project → **Edge F
 | `WEBHOOK_SECRET` | Alias for `FUNCTION_SECRET` |
 | `TELEGRAM_GROUP_CHAT_ID` | From `/chatid` in the group |
 | `PUBLIC_APP_URL` | `https://your-app.vercel.app` (for links in messages) |
-| `TELEGRAM_REMINDER_IMAGE_BUCKET` | Storage bucket name (default: `Image`) |
-| `TELEGRAM_REMINDER_IMAGE_PATH` | File path in bucket, e.g. `photo_2026-06-04 22.21.47.jpeg` |
-| `TELEGRAM_REMINDER_IMAGE_URL` | Optional: full public URL instead of bucket + path |
-| `TELEGRAM_REMINDER_IMAGE_SIGNED` | Set to `true` if the bucket is **not** public (uses signed URL) |
 
 `SUPABASE_URL`, `SUPABASE_ANON_KEY`, and `SUPABASE_SERVICE_ROLE_KEY` are set automatically for Edge Functions.
 
@@ -153,14 +149,13 @@ rating invite waits until a time is set. After changing date, time or place
 (or cancelling) the admin app offers «Сообщить в чат?» — a short reply to the
 pinned message; it is sent only if the admin confirms.
 
-Your project already has a public bucket `Image` with an uploaded photo — set:
+### Payment QR («С QR»)
 
-```
-TELEGRAM_REMINDER_IMAGE_BUCKET=Image
-TELEGRAM_REMINDER_IMAGE_PATH=photo_2026-06-04 22.21.47.jpeg
-```
-
-(Use the exact file name from Storage → Buckets → Image.)
+Each admin keeps their own QR: menu → «Мой QR-код» (`/qr`). The file goes to
+the public bucket `payment-qr` into the folder `<user id>/`; the row is in
+`admin_payment_qr` (RLS: only your own). The reminder «С QR» sends the QR of
+the admin who presses the button; without one the app asks to add it first.
+The old `TELEGRAM_REMINDER_IMAGE_*` secrets are no longer used.
 
 You decide when to send the reminder from the admin panel.
 

@@ -6,42 +6,31 @@ export const CAPTION_LIMIT = 1024;
 
 const CAPTION_MAX = 1024;
 
-function trimEnv(name: string): string | undefined {
-  const v = Deno.env.get(name)?.trim();
-  return v || undefined;
+/** Public Storage URL of an object (bucket and every path segment encoded). */
+export function publicStorageUrl(supabaseUrl: string, bucket: string, path: string): string {
+  const base = supabaseUrl.replace(/\/$/, "");
+  const encodedPath = path.split("/").map((segment) => encodeURIComponent(segment)).join("/");
+  return `${base}/storage/v1/object/public/${encodeURIComponent(bucket)}/${encodedPath}`;
 }
 
-/** Public or signed URL for the reminder image in Supabase Storage. */
-export async function resolveReminderImageUrl(
+/**
+ * The payment QR of the admin who sends the reminder (table admin_payment_qr),
+ * or null when they have not added one.
+ */
+export async function resolveAdminQrUrl(
   admin: SupabaseClient,
+  userId: string,
 ): Promise<string | null> {
-  const direct = trimEnv("TELEGRAM_REMINDER_IMAGE_URL");
-  if (direct) return direct;
-
-  const bucket = trimEnv("TELEGRAM_REMINDER_IMAGE_BUCKET") ?? "Image";
-  const objectPath = trimEnv("TELEGRAM_REMINDER_IMAGE_PATH");
-  if (!objectPath) return null;
-
-  const supabaseUrl = trimEnv("SUPABASE_URL")?.replace(/\/$/, "");
-  if (!supabaseUrl) return null;
-
-  if (trimEnv("TELEGRAM_REMINDER_IMAGE_SIGNED") === "true") {
-    const { data, error } = await admin.storage
-      .from(bucket)
-      .createSignedUrl(objectPath, 3600);
-    if (error) {
-      console.error("reminder image signed url:", error);
-      return null;
-    }
-    return data.signedUrl;
-  }
-
-  const encodedPath = objectPath
-    .split("/")
-    .map((segment) => encodeURIComponent(segment))
-    .join("/");
-  const encodedBucket = encodeURIComponent(bucket);
-  return `${supabaseUrl}/storage/v1/object/public/${encodedBucket}/${encodedPath}`;
+  const { data, error } = await admin
+    .from("admin_payment_qr")
+    .select("bucket, path")
+    .eq("user_id", userId)
+    .maybeSingle();
+  if (error) throw error;
+  const supabaseUrl = Deno.env.get("SUPABASE_URL")?.trim();
+  if (!data || !supabaseUrl) return null;
+  const row = data as { bucket: string; path: string };
+  return publicStorageUrl(supabaseUrl, row.bucket, row.path);
 }
 
 export async function sendTelegramReminder(

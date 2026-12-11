@@ -288,6 +288,26 @@ export type Database = {
         Update: never;
         Relationships: [];
       };
+      admin_payment_qr: {
+        Row: {
+          user_id: string;
+          bucket: string;
+          path: string;
+          updated_at: string;
+        };
+        Insert: {
+          user_id: string;
+          bucket?: string;
+          path: string;
+          updated_at?: string;
+        };
+        Update: {
+          bucket?: string;
+          path?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
       venues: {
         Row: {
           address: string | null;

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { DashboardSkeleton } from "@/components/skeletons/ScreenSkeletons";
-import { Link } from "react-router-dom";
-import { BarChart3, Check, ChevronRight, Ellipsis, LogOut, Moon, Sun, Volleyball } from "lucide-react";
+import { Link, useNavigate } from "react-router-dom";
+import { BarChart3, Check, ChevronRight, Ellipsis, LogOut, Moon, QrCode, Sun, Volleyball } from "lucide-react";
 import {
   Avatar,
   Banner,
@@ -299,6 +299,7 @@ function StatsLinkButton() {
 }
 
 function MobileAccountMenu() {
+  const navigate = useNavigate();
   const { signOut } = useAuth();
   const { theme, toggleTheme } = useTheme();
   return (
@@ -310,6 +311,10 @@ function MobileAccountMenu() {
           </IconButton>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
+          <DropdownMenuItem onSelect={() => navigate("/qr")}>
+            <QrCode />
+            Мой QR-код
+          </DropdownMenuItem>
           <DropdownMenuItem onSelect={toggleTheme}>
             {theme === "dark" ? <Sun /> : <Moon />}
             {theme === "dark" ? "Светлая тема" : "Тёмная тема"}
