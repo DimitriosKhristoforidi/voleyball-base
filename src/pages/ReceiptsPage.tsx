@@ -204,9 +204,11 @@ function ReceiptCard({ receipt: r, players, onDone, onError }: ReceiptCardProps)
         </div>
         {r.reason && <p className="text-sm">{r.reason}</p>}
         <p className="text-sm text-muted">
-          {r.amounts_found.length > 0
-            ? `Суммы в чеке: ${r.amounts_found.join(" · ")}`
-            : "Сумму в чеке найти не удалось"}
+          {r.amounts_found == null
+            ? "Бот не читал сумму: чек на проверке без разбора"
+            : r.amounts_found.length > 0
+              ? `Суммы в чеке: ${r.amounts_found.join(" · ")}`
+              : "Сумму в чеке найти не удалось"}
         </p>
 
         <ReceiptImage receiptId={r.id} className="max-h-[360px]" onClick={() => setZoom(true)} />

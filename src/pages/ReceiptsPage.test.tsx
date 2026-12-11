@@ -78,6 +78,16 @@ describe("ReceiptsPage", () => {
     await waitFor(() => expect(resolve).toHaveBeenCalledWith("r1", "dismissed"));
   });
 
+  it("a receipt the bot never read says so instead of «not found»", async () => {
+    receipts.push({ ...receipts[0], id: "r3", reason: "Этот чек уже присылали", amounts_found: null });
+    try {
+      await renderPage();
+      expect(await screen.findByText("Бот не читал сумму: чек на проверке без разбора")).toBeTruthy();
+    } finally {
+      receipts.pop();
+    }
+  });
+
   it("an unknown sender has no payment buttons until a player is chosen", async () => {
     await renderPage();
     const card = (await screen.findByText("Незнакомый в Telegram")).closest("article")!;
