@@ -8,7 +8,19 @@ import {
   type RsvpResult,
 } from "../_shared/bot-messages.ts";
 import { editReminder, reminderContent } from "../_shared/pinned-reminder.ts";
-import { botUsername } from "../_shared/receipt-messages.ts";
+import {
+  botUsername,
+  NOT_A_RECEIPT_TEXT,
+  parseReceiptCallback,
+  REVIEW_TEXT,
+  START_PAY_TEXT,
+} from "../_shared/receipt-messages.ts";
+import { handleReceipt, handleReceiptChoice, type ReceiptDeps, type ReceiptRow } from "../_shared/receipt-flow.ts";
+import { loadPlayerDebts } from "../_shared/receipt-debts.ts";
+import { downloadTelegramFile, pickReceiptFile, type ReceiptFile } from "../_shared/telegram-file.ts";
+import { ocrSpace } from "../_shared/ocr.ts";
+import { bishkekToday } from "../_shared/rating-window.ts";
+import type { Api } from "npm:grammy@^1.34.0";
 
 function trimEnv(name: string): string | undefined {
   const v = Deno.env.get(name)?.trim();
@@ -59,6 +71,11 @@ async function replyChatId(ctx: {
 }
 
 bot.command("start", async (ctx) => {
+  // Private chat (also «Отправить чек» → /start pay): explain how to send a receipt.
+  if (ctx.chat.type === "private" && (ctx.match === "pay" || ctx.match === "")) {
+    await ctx.reply(START_PAY_TEXT);
+    if (ctx.match === "pay") return;
+  }
   await ctx.reply(
     [
       "Привет! Я бот группы по волейболу.",
@@ -79,6 +96,136 @@ bot.on("message:pinned_message", async (ctx) => {
   await ctx.deleteMessage().catch((err) => console.warn("telegram-bot: delete pin notice", err));
 });
 bot.hears(/^\/chatid(@\w+)?\s*$/i, replyChatId);
+
+// Receipts: only in a private chat with the bot, never in the group.
+function receiptDeps(api: Api, chatId: number): ReceiptDeps & { loadReceipt(id: string): Promise<ReceiptRow | null> } {
+  const admin = createAdminClient();
+  const rpc = async (fn: string, args: Record<string, unknown>) => {
+    const { data, error } = await admin.rpc(fn, args);
+    if (error) throw error;
+    return data;
+  };
+  return {
+    findPlayer: async (userId, username) =>
+      (await rpc("receipt_player", { p_user_id: userId, p_username: username ?? "" })) as string | null,
+    save: async (r) => {
+      const rows = (await rpc("receipt_save", {
+        p_chat_id: r.chat_id,
+        p_message_id: r.message_id,
+        p_user_id: r.user_id,
+        p_player_id: r.player_id,
+        p_file_id: r.file.file_id,
+        p_file_unique_id: r.file.file_unique_id,
+        p_mime: r.file.mime,
+      })) as { id: string; created: boolean; duplicate: boolean }[];
+      return rows[0];
+    },
+    update: async (id, p) => {
+      await rpc("receipt_update", {
+        p_id: id,
+        p_status: p.status,
+        p_reason: p.reason ?? null,
+        p_ocr_text: p.ocr_text ?? null,
+        p_amounts: p.amounts ?? null,
+        p_amount_shown: p.amount_shown ?? null,
+        p_options: p.options ?? null,
+        p_question_message_id: p.question_message_id ?? null,
+      });
+    },
+    apply: async (id, items, status, amount) =>
+      (await rpc("receipt_apply", { p_id: id, p_items: items, p_status: status, p_amount: amount })) === true,
+    debts: (playerId) => loadPlayerDebts(admin, playerId, bishkekToday()),
+    readText: async (file: ReceiptFile) => {
+      if (file.size != null && file.size > 1_000_000) return { error: "файл больше 1 МБ" };
+      try {
+        const { bytes } = await downloadTelegramFile(token!, api, file.file_id);
+        return await ocrSpace(bytes, file.mime, trimEnv("OCR_SPACE_API_KEY"));
+      } catch (err) {
+        return { error: err instanceof Error ? err.message : String(err) };
+      }
+    },
+    reply: async (text, keyboard) => {
+      const m = await api.sendMessage(chatId, text, keyboard ? { reply_markup: keyboard } : {});
+      return { message_id: m.message_id };
+    },
+    editQuestion: async (messageId, text) => {
+      await api.editMessageText(chatId, messageId, text, { reply_markup: { inline_keyboard: [] } })
+        .catch((err) => console.warn("receipt: edit question", err));
+    },
+    loadReceipt: async (id) => {
+      const { data, error } = await admin
+        .from("payment_receipts")
+        .select("id, status, telegram_user_id, player_id, options, question_message_id")
+        .eq("id", id)
+        .maybeSingle();
+      if (error) throw error;
+      if (!data) return null;
+      return {
+        ...data,
+        telegram_user_id: data.telegram_user_id == null ? null : Number(data.telegram_user_id),
+        question_message_id: data.question_message_id == null ? null : Number(data.question_message_id),
+      } as ReceiptRow;
+    },
+  };
+}
+
+/** OCR can take seconds: answer Telegram at once, finish in the background. */
+function inBackground(work: Promise<unknown>): Promise<void> | void {
+  if (typeof EdgeRuntime !== "undefined") {
+    EdgeRuntime.waitUntil(work);
+    return;
+  }
+  return work.then(() => {});
+}
+
+bot.on(["message:photo", "message:document"], async (ctx) => {
+  if (ctx.chat.type !== "private") return;
+  const file = pickReceiptFile(ctx.message);
+  if (!file) {
+    await ctx.reply(NOT_A_RECEIPT_TEXT);
+    return;
+  }
+  await ctx.api.sendChatAction(ctx.chat.id, "typing").catch(() => {});
+  const deps = receiptDeps(ctx.api, ctx.chat.id);
+  const work = handleReceipt(deps, {
+    chat_id: ctx.chat.id,
+    message_id: ctx.message.message_id,
+    from_id: ctx.from.id,
+    username: ctx.from.username ?? null,
+    file,
+  }).catch(async (err) => {
+    console.error("receipt:", err);
+    await deps.reply(REVIEW_TEXT).catch(() => {});
+  });
+  await inBackground(work);
+});
+
+bot.on("message:text", async (ctx, next) => {
+  if (ctx.chat.type !== "private" || ctx.message.text.startsWith("/")) return next();
+  await ctx.reply(NOT_A_RECEIPT_TEXT);
+});
+
+// «За что оплата?» buttons under a receipt question.
+bot.callbackQuery(/^rc:/, async (ctx) => {
+  const parsed = parseReceiptCallback(ctx.callbackQuery.data);
+  const chatId = ctx.callbackQuery.message?.chat.id;
+  const messageId = ctx.callbackQuery.message?.message_id;
+  if (!parsed || chatId == null || messageId == null) {
+    await ctx.answerCallbackQuery();
+    return;
+  }
+  try {
+    const toast = await handleReceiptChoice(receiptDeps(ctx.api, chatId), {
+      ...parsed,
+      from_id: ctx.from.id,
+      message_id: messageId,
+    });
+    await ctx.answerCallbackQuery({ text: toast });
+  } catch (err) {
+    console.error("receipt choice:", err);
+    await ctx.answerCallbackQuery({ text: "Не получилось, попробуй ещё раз", show_alert: true });
+  }
+});
 
 // «Иду / Не иду» under a reminder: record the answer, refresh the list in that message.
 bot.on("callback_query:data", async (ctx) => {
