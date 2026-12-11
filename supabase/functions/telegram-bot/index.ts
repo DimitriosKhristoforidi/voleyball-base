@@ -8,6 +8,7 @@ import {
   type RsvpResult,
 } from "../_shared/bot-messages.ts";
 import { editReminder, reminderContent } from "../_shared/pinned-reminder.ts";
+import { botUsername } from "../_shared/receipt-messages.ts";
 
 function trimEnv(name: string): string | undefined {
   const v = Deno.env.get(name)?.trim();
@@ -119,6 +120,7 @@ bot.on("callback_query:data", async (ctx) => {
       const content = reminderContent(game, trimEnv("PUBLIC_APP_URL") ?? "", {
         photo,
         withPayment: rsvp.withPayment,
+        botUsername: await botUsername(ctx.api),
       });
       try {
         await editReminder(ctx.api, message.chat.id, message.message_id, photo, content);

@@ -26,4 +26,11 @@ describe("reminderContent", () => {
     expect(c.keyboard.inline_keyboard).toEqual([]);
     expect(c.text).toContain("⚠️ Игра отменена");
   });
+  it("payment reminder gets «Отправить чек» when the bot name is known", () => {
+    const c = reminderContent(game, "https://x.app", { photo: true, withPayment: true, botUsername: "vb_bot" });
+    expect(c.keyboard.inline_keyboard[1]).toEqual([{ text: "💸 Отправить чек", url: "https://t.me/vb_bot?start=pay" }]);
+    expect(reminderContent(game, "https://x.app", { photo: false, withPayment: false, botUsername: "vb_bot" }).keyboard.inline_keyboard).toHaveLength(1);
+    expect(reminderContent(game, "https://x.app", { photo: true, withPayment: true }).keyboard.inline_keyboard).toHaveLength(1);
+    expect(reminderContent({ ...game, status: "cancelled" }, "https://x.app", { photo: true, withPayment: true, botUsername: "vb_bot" }).keyboard.inline_keyboard).toEqual([]);
+  });
 });

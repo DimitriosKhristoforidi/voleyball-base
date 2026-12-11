@@ -21,6 +21,7 @@ import {
   type GameFacts,
 } from "../_shared/bot-messages.ts";
 import { reminderContent } from "../_shared/pinned-reminder.ts";
+import { botUsername, payButtonRow } from "../_shared/receipt-messages.ts";
 
 Deno.serve(async (req) => {
   const options = handleOptions(req);
@@ -93,8 +94,12 @@ Deno.serve(async (req) => {
       if (lines.length === 0) {
         return jsonResponse({ error: "Нет долгов для напоминания" }, 400);
       }
-      for (const part of splitMessage(buildDebtsMessage(lines))) {
-        await sendTelegramReminder(bot, chatId, part, null);
+      const parts = splitMessage(buildDebtsMessage(lines));
+      const username = await botUsername(bot.api);
+      for (const [i, part] of parts.entries()) {
+        // The last part carries «Отправить чек»: it opens a private chat with the bot.
+        const markup = i === parts.length - 1 && username ? { inline_keyboard: [payButtonRow(username)] } : undefined;
+        await sendTelegramReminder(bot, chatId, part, null, markup);
       }
       return jsonResponse({ ok: true, sent_at: new Date().toISOString(), mode, count: lines.length });
     }
@@ -165,7 +170,11 @@ Deno.serve(async (req) => {
       return jsonResponse({ error: "Сначала добавьте свой QR-код: меню → «Мой QR-код»" }, 400);
     }
     const photo = imageUrl != null;
-    const content = reminderContent(game, publicAppUrl, { photo, withPayment: withImage });
+    const content = reminderContent(game, publicAppUrl, {
+      photo,
+      withPayment: withImage,
+      botUsername: withImage ? await botUsername(bot.api) : null,
+    });
     const sent = imageUrl != null
       ? await bot.api.sendPhoto(chatId, imageUrl, { caption: content.text, reply_markup: content.keyboard })
       : await bot.api.sendMessage(chatId, content.text, {

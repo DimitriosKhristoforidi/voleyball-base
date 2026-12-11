@@ -4,6 +4,7 @@ import type { GameRow } from "./game-data.ts";
 import { buildReminderMessage } from "./telegram-message.ts";
 import { rsvpKeyboard, type InlineKeyboard } from "./bot-messages.ts";
 import { CAPTION_LIMIT } from "./telegram-send.ts";
+import { payButtonRow } from "./receipt-messages.ts";
 
 export interface ReminderContent {
   text: string;
@@ -18,16 +19,20 @@ export interface ReminderContent {
 export function reminderContent(
   game: GameRow,
   appUrl: string,
-  opts: { photo: boolean; withPayment: boolean },
+  opts: { photo: boolean; withPayment: boolean; botUsername?: string | null },
 ): ReminderContent {
   const base = { includePaymentLine: opts.withPayment };
   let text = buildReminderMessage(game, appUrl, base);
   if (opts.photo && text.length > CAPTION_LIMIT) {
     text = buildReminderMessage(game, appUrl, { ...base, compact: true }).slice(0, CAPTION_LIMIT);
   }
-  const keyboard = game.status === "cancelled"
+  const keyboard: InlineKeyboard = game.status === "cancelled"
     ? { inline_keyboard: [] }
     : rsvpKeyboard(game.id, opts.withPayment);
+  // «С QR»: players pay right after reading it, so the receipt button goes here.
+  if (game.status !== "cancelled" && opts.withPayment && opts.botUsername) {
+    keyboard.inline_keyboard.push(payButtonRow(opts.botUsername));
+  }
   return { text, keyboard };
 }
 

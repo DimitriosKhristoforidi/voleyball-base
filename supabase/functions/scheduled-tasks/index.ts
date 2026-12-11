@@ -13,6 +13,7 @@ import { buildRatingMessage } from "../_shared/telegram-message.ts";
 import { buildNudgeMessage } from "../_shared/bot-messages.ts";
 import { sendTelegramReminder } from "../_shared/telegram-send.ts";
 import { editReminder, reminderContent } from "../_shared/pinned-reminder.ts";
+import { botUsername } from "../_shared/receipt-messages.ts";
 
 const env = (n: string) => Deno.env.get(n)?.trim() || undefined;
 
@@ -34,7 +35,11 @@ Deno.serve(async () => {
     try {
       const game = await fetchGameForTelegram(admin, r.game_id);
       if (!game) continue;
-      const content = reminderContent(game, appUrl, { photo: r.photo, withPayment: r.with_payment });
+      const content = reminderContent(game, appUrl, {
+        photo: r.photo,
+        withPayment: r.with_payment,
+        botUsername: r.with_payment ? await botUsername(bot.api) : null,
+      });
       const outcome = await editReminder(bot.api, chatId, Number(r.message_id), r.photo, content);
       if (outcome === "gone") {
         // Deleted in the chat by hand: stop tracking it.
