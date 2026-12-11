@@ -54,7 +54,8 @@
 - Прод: https://voleyball-base.vercel.app. Vercel собирает `main`
   автоматически.
 - Supabase: проект `bjyqdsyxjfjpknzjsvdp` (Postgres, Auth, RLS, Edge
-  Functions `send-game-reminder`, `telegram-bot` и `scheduled-tasks`).
+  Functions `send-game-reminder`, `telegram-bot`, `scheduled-tasks` и
+  `receipt-file`).
 - Админ входит по email и паролю. Все `authenticated` — админы. Публичные
   данные отдаются только через RPC `SECURITY DEFINER`, которые разрешены
   `anon`.
@@ -112,7 +113,7 @@ React Router 6, Supabase. Пакетный менеджер — **pnpm**.
   - Публичные: `/games/:id/view`, `/games/:id/rate`, `/stats`,
     `/stats/:id`, `/stats/compare?a=&b=`.
   - Админские: `/`, `/players`, `/venues`, `/games`, `/games/:id`,
-    `/ratings`, `/ratings/:gameId`, `/ratings/access`, `/qr`.
+    `/ratings`, `/ratings/:gameId`, `/ratings/access`, `/qr`, `/receipts`.
 
 ## Предметные правила
 
@@ -137,6 +138,12 @@ React Router 6, Supabase. Пакетный менеджер — **pnpm**.
 - **QR для оплаты — у каждого админа свой** (`/qr`, таблица
   `admin_payment_qr`, бакет `payment-qr`, папка `<user id>/`). Напоминание
   «С QR» берёт QR того, кто отправляет; без QR отправить нельзя.
+- **Чеки об оплате — только в личке бота**, в группу бот о них не пишет.
+  Сумму читает OCR.space (`OCR_SPACE_API_KEY`). Подходит к долгу — сразу
+  «оплачено» (`bank_transfer`, «Чек в Telegram»); иначе бот спрашивает «За что
+  оплата?», а спорное уходит админу на `/receipts` (таблица
+  `payment_receipts`). Файлы чеков не копируем в Storage: храним `file_id`,
+  показываем через функцию `receipt-file`.
 - **Игра без времени.** `start_time` может быть пустым («время уточняется»):
   запись открыта до конца дня игры, автоприглашение оценить ждёт времени.
 
@@ -177,14 +184,15 @@ React Router 6, Supabase. Пакетный менеджер — **pnpm**.
 - Edge-функции: `pnpm deploy:functions [имя] [--dry-run]`
   (`scripts/deploy-edge-functions.mjs`, multipart в Management API, файлы
   собирает из папки функции и общую папку `supabase/functions/_shared/`;
-  `verify_jwt` задан в скрипте: `send-game-reminder` — true, `telegram-bot`
-  и `scheduled-tasks` — false). Нужен
+  `verify_jwt` задан в скрипте: `send-game-reminder` и `receipt-file` — true,
+  `telegram-bot` и `scheduled-tasks` — false). Нужен
   `SUPABASE_ACCESS_TOKEN`; ref берётся из `.env`. Альтернатива —
   `supabase functions deploy <имя> --use-api`. В облачном чате Claude
   запускать с `NODE_USE_ENV_PROXY=1` (иначе Node fetch не видит прокси) и
   `SUPABASE_ACCESS_TOKEN=dummy`: настоящий токен подставляет секрет окружения.
 - Секреты функций задаются в Supabase → Edge Functions → Secrets:
-  `TELEGRAM_BOT_TOKEN`, `TELEGRAM_GROUP_CHAT_ID`, `PUBLIC_APP_URL`. Подробнее
+  `TELEGRAM_BOT_TOKEN`, `TELEGRAM_GROUP_CHAT_ID`, `PUBLIC_APP_URL`,
+  `OCR_SPACE_API_KEY`. Подробнее
   в `docs/TELEGRAM_BOT.md`.
 - `scheduled-tasks` дёргает pg_cron каждую минуту (команда в
   `docs/TELEGRAM_BOT.md`); расписание живёт на проде, не в миграциях.
