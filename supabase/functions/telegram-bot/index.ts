@@ -66,7 +66,7 @@ async function replyChatId(ctx: {
       ? "личного чата"
       : "этого чата (группы/канала)";
   await ctx.reply(
-    `Chat ID (${where}):\n${id}\n\nСкопируйте число в Supabase Secret TELEGRAM_GROUP_CHAT_ID.`,
+    `Chat ID (${where}):\n${id}`,
   );
 }
 
@@ -81,7 +81,7 @@ bot.command("start", async (ctx) => {
       "Привет! Я бот группы по волейболу.",
       "",
       "Команды:",
-      "/chatid — показать ID этого чата (для TELEGRAM_GROUP_CHAT_ID в Supabase)",
+      "/chatid — показать ID этого чата",
       "",
       "В группе используйте /chatid@имя_бота, если бот не отвечает.",
     ].join("\n"),
