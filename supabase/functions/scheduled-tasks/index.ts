@@ -13,6 +13,7 @@ import { buildRatingMessage } from "../_shared/telegram-message.ts";
 import { buildNudgeMessage } from "../_shared/bot-messages.ts";
 import { sendTelegramReminder } from "../_shared/telegram-send.ts";
 import { editReminder, reminderContent } from "../_shared/pinned-reminder.ts";
+import { botUsername, EXPIRED_TEXT } from "../_shared/receipt-messages.ts";
 
 const env = (n: string) => Deno.env.get(n)?.trim() || undefined;
 
@@ -25,7 +26,7 @@ Deno.serve(async () => {
   }
   const admin = createAdminClient();
   const bot = new Bot(token);
-  const done = { refreshed: 0, unpinned: 0, invites: 0, nudges: 0, skipped: 0, failed: 0 };
+  const done = { refreshed: 0, unpinned: 0, invites: 0, nudges: 0, expired: 0, skipped: 0, failed: 0 };
 
   // Pinned reminders: redraw what changed since the last run.
   const { data: refresh, error: rErr } = await admin.rpc("claim_reminder_refreshes");
@@ -34,7 +35,11 @@ Deno.serve(async () => {
     try {
       const game = await fetchGameForTelegram(admin, r.game_id);
       if (!game) continue;
-      const content = reminderContent(game, appUrl, { photo: r.photo, withPayment: r.with_payment });
+      const content = reminderContent(game, appUrl, {
+        photo: r.photo,
+        withPayment: r.with_payment,
+        botUsername: r.with_payment ? await botUsername(bot.api) : null,
+      });
       const outcome = await editReminder(bot.api, chatId, Number(r.message_id), r.photo, content);
       if (outcome === "gone") {
         // Deleted in the chat by hand: stop tracking it.
@@ -98,6 +103,27 @@ Deno.serve(async () => {
       console.error("scheduled-tasks nudge", id, err);
       done.failed++;
       await admin.rpc("release_rating_claim", { p_game_id: id, p_kind: "nudge" });
+    }
+  }
+
+  // Receipts whose question went unanswered for a day go to the admin.
+  const { data: expired, error: eErr } = await admin.rpc("receipt_expire");
+  if (eErr) {
+    console.error("scheduled-tasks receipt_expire", eErr.message);
+    done.failed++;
+  }
+  for (const e of (expired ?? []) as { id: string; telegram_chat_id: number; question_message_id: number | null }[]) {
+    done.expired++;
+    try {
+      if (e.question_message_id) {
+        await bot.api.editMessageReplyMarkup(e.telegram_chat_id, Number(e.question_message_id), {
+          reply_markup: { inline_keyboard: [] },
+        }).catch(() => undefined);
+      }
+      await bot.api.sendMessage(e.telegram_chat_id, EXPIRED_TEXT);
+    } catch (err) {
+      // The receipt is already with the admin; a lost notice is not retried.
+      console.warn("scheduled-tasks receipt notice", e.id, err instanceof Error ? err.message : err);
     }
   }
 

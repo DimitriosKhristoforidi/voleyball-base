@@ -288,6 +288,34 @@ export type Database = {
         Update: never;
         Relationships: [];
       };
+      payment_receipts: {
+        Row: {
+          id: string;
+          player_id: string | null;
+          telegram_user_id: number | null;
+          telegram_chat_id: number;
+          telegram_message_id: number;
+          file_id: string;
+          file_unique_id: string;
+          mime: string | null;
+          ocr_text: string | null;
+          amounts_found: number[] | null;
+          amount_shown: number | null;
+          options: unknown;
+          question_message_id: number | null;
+          status: string;
+          reason: string | null;
+          participant_ids: string[];
+          amount_paid: number | null;
+          created_at: string;
+          answered_at: string | null;
+          resolved_by: string | null;
+          resolved_at: string | null;
+        };
+        Insert: never;
+        Update: never;
+        Relationships: [];
+      };
       admin_payment_qr: {
         Row: {
           user_id: string;
@@ -378,6 +406,15 @@ export type Database = {
       rating_log_games: {
         Args: Record<string, never>;
         Returns: { game_id: string; game_date: string; start_time: string | null; venue_name: string | null; raters: number }[];
+      };
+      resolve_receipt: {
+        Args: {
+          p_id: string;
+          p_status: "resolved" | "dismissed";
+          p_player_id?: string | null;
+          p_participant_ids?: string[] | null;
+        };
+        Returns: undefined;
       };
       merge_players: {
         Args: { p_from: string; p_into: string };

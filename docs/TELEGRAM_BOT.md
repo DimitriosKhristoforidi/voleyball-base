@@ -32,6 +32,7 @@ In [Supabase Dashboard](https://supabase.com/dashboard) → Project → **Edge F
 | `WEBHOOK_SECRET` | Alias for `FUNCTION_SECRET` |
 | `TELEGRAM_GROUP_CHAT_ID` | From `/chatid` in the group |
 | `PUBLIC_APP_URL` | `https://your-app.vercel.app` (for links in messages) |
+| `OCR_SPACE_API_KEY` | Free key from [ocr.space](https://ocr.space/ocrapi) — reads amounts in payment receipts. Without it receipts go to the admin unread |
 
 `SUPABASE_URL`, `SUPABASE_ANON_KEY`, and `SUPABASE_SERVICE_ROLE_KEY` are set automatically for Edge Functions.
 
@@ -47,6 +48,7 @@ supabase secrets set TELEGRAM_BOT_TOKEN=... TELEGRAM_GROUP_CHAT_ID=... PUBLIC_AP
 supabase functions deploy send-game-reminder --use-api
 supabase functions deploy telegram-bot --use-api --no-verify-jwt
 supabase functions deploy scheduled-tasks --use-api --no-verify-jwt
+supabase functions deploy receipt-file --use-api
 # or, without the Supabase CLI:
 SUPABASE_ACCESS_TOKEN=... pnpm deploy:functions
 ```
@@ -174,6 +176,36 @@ shows a preview and sends `send-game-reminder` with
 `{ mode: "debts", items: [{ participant_id, amount }] }`. The message is
 «@ник — 480 сом (9 дек)» per line.
 
+### Payment receipts (bot DM)
+
+A player sends the bot, **in a private chat**, a photo, screenshot or PDF
+(jpeg/png/pdf) of a transfer. Nothing is posted in the group. The button
+«💸 Отправить чек» (`https://t.me/<bot>?start=pay`) sits under the debts
+reminder and under the pinned reminder sent «С QR»; `/start pay` explains
+what to send.
+
+1. The sender is found by Telegram id, then by nick (as for «Иду»). Unknown
+   sender → admin review.
+2. The receipt row goes to `payment_receipts`; the file stays in Telegram
+   (only `file_id` is kept — no Storage use). The same picture sent again
+   (`file_unique_id`) → review «Этот чек уже присылали».
+3. No debts → «Долгов нет», no OCR call. Otherwise OCR.space reads the text
+   (photos: the largest size under 1 MB), amounts are picked from it.
+4. Amount fits a debt (within 1 сом; the per-person price rounded up also
+   counts): one past debt → all past debts (2+) → one future game. Fits →
+   marked paid at once (`bank_transfer`, note «Чек в Telegram»), the bot
+   replies what it marked. Otherwise the bot asks «За что оплата?» with
+   buttons (games, «Все», «За другого игрока», «Сумма не та»). Less than the
+   debt → recorded as a partial payment only after the player picks.
+   «За другого» / «Сумма не та» / no amount / no answer in 24 h → admin.
+5. Admin review: home banner «Чеки на проверку: N» → `/receipts`. There the
+   admin sees the receipt, binds an unknown sender to a player, marks debts
+   paid or dismisses. The participant sheet shows «Чек» for paid shares.
+
+The admin app shows receipt files through `receipt-file` (JWT): it downloads
+the file from Telegram by `file_id`; if Telegram no longer has it, it answers
+410 «Чек больше недоступен в Telegram».
+
 ## Scheduled tasks (automatic rating invite + nudge)
 
 `scheduled-tasks` (no JWT, idempotent: each game is claimed in the database
@@ -185,8 +217,9 @@ before sending) does two things on every call:
 2. Next day from 10:00 (Bishkek) → «Ещё не оценили игру …» with the list of
    those who came but haven't rated. If everyone rated, nothing is sent.
 
-It also redraws outdated pinned reminders and unpins finished/cancelled
-games. Run it **every minute** with pg_cron (SQL editor, once, on the project):
+It also redraws outdated pinned reminders, unpins finished/cancelled
+games, and hands receipts whose question went unanswered for 24 h to the
+admin (the bot removes the buttons and tells the player). Run it **every minute** with pg_cron (SQL editor, once, on the project):
 
 ```sql
 select cron.schedule(
@@ -207,8 +240,9 @@ select cron.schedule(
 
 | Function | Auth | Purpose |
 |----------|------|---------|
-| `telegram-bot` | Webhook secret | `/start`, `/chatid`, «Иду / Не иду» buttons |
+| `telegram-bot` | Webhook secret | `/start`, `/chatid`, «Иду / Не иду» buttons, payment receipts in DM |
 | `send-game-reminder` | User JWT | Manual send from admin UI: reminder, teams, rating, debts |
-| `scheduled-tasks` | none (idempotent) | Pinned reminder refresh/unpin, rating invite + nudge, called by pg_cron every minute |
+| `scheduled-tasks` | none (idempotent) | Pinned reminder refresh/unpin, rating invite + nudge, receipt question expiry, called by pg_cron every minute |
+| `receipt-file` | User JWT | Receipt file from Telegram for the admin app |
 
 Shared code lives in `supabase/functions/_shared/`.

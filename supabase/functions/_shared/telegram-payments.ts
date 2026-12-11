@@ -1,4 +1,26 @@
-import type { GameRow } from "./game-data.ts";
+import type { ParticipantBillingRow } from "./game-data.ts";
+
+/** What the cost split needs from a game (a GameRow fits). */
+export interface BillingCore {
+  total_cost: number | null;
+  start_time: string | null;
+  end_time: string | null;
+  participants_billing: ParticipantBillingRow[];
+}
+
+/** A game with per-participant payment fields, for debts. */
+export interface BillingGame extends BillingCore {
+  participants_billing: (ParticipantBillingRow & {
+    id: string;
+    has_paid: boolean;
+    paid_amount: number | null;
+  })[];
+}
+
+function round2(n: number): number {
+  if (!Number.isFinite(n)) return 0;
+  return Math.round(n * 100) / 100;
+}
 
 function diffTimeMinutes(start: string | null, end: string | null): number | null {
   if (!start || !end) return null;
@@ -34,7 +56,7 @@ function effectivePlayedMinutes(
 }
 
 /** Per-person share (Math.ceil), aligned with proportional cost split in the admin app. */
-export function computeCeilPerPersonPayment(game: GameRow): number | null {
+export function computeCeilPerPersonPayment(game: BillingCore): number | null {
   const totalCost = game.total_cost;
   if (totalCost == null || totalCost <= 0) return null;
 
@@ -58,6 +80,22 @@ export function computeCeilPerPersonPayment(game: GameRow): number | null {
   // One line for the group: round up the typical full-session share.
   const typicalOwed = Math.max(...owedAmounts);
   return Math.ceil(typicalOwed);
+}
+
+/**
+ * What a participant still owes, same formula as calculateParticipantPayments
+ * in src/lib/payments.ts (proportional to played minutes). 0 when paid or not billable.
+ */
+export function participantRemaining(game: BillingGame, participantId: string): number {
+  const p = game.participants_billing.find((x) => x.id === participantId);
+  if (!p || p.has_paid || !isParticipantBillable(p) || game.total_cost == null) return 0;
+  const duration = diffTimeMinutes(game.start_time, game.end_time);
+  const total = game.participants_billing
+    .filter(isParticipantBillable)
+    .reduce((acc, x) => acc + effectivePlayedMinutes(x, duration), 0);
+  if (total <= 0) return 0;
+  const owed = (game.total_cost * effectivePlayedMinutes(p, duration)) / total;
+  return round2(Math.max(0, owed - Number(p.paid_amount ?? 0)));
 }
 
 export function mapCurrencyLabel(code: string): string {

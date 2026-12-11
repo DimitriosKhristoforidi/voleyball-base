@@ -5,8 +5,10 @@ import { mapCurrencyLabel } from "./telegram-payments.ts";
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const MONTHS_SHORT = ["янв", "фев", "мар", "апр", "мая", "июн", "июл", "авг", "сен", "окт", "ноя", "дек"];
 
+export type InlineButton = { text: string; callback_data: string } | { text: string; url: string };
+
 export interface InlineKeyboard {
-  inline_keyboard: { text: string; callback_data: string }[][];
+  inline_keyboard: InlineButton[][];
 }
 
 /** «Иду / Не иду» under a reminder. `p` marks the image variant (it has the payment line). */

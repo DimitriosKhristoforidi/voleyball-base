@@ -1,7 +1,8 @@
-import type { ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
-import { ExternalLink, UserMinus } from "lucide-react";
+import { ChevronRight, ExternalLink, ReceiptText, UserMinus } from "lucide-react";
 import {
+  AppModal,
   AppSwitch,
   Avatar,
   Button,
@@ -26,6 +27,8 @@ import {
   type PaymentMethod,
 } from "@/types/domain";
 import { CommitField } from "./CommitField";
+import { ReceiptImage } from "@/components/receipts/ReceiptImage";
+import { receiptsService } from "@/services/receiptsService";
 
 interface ParticipantSheetProps {
   participant: ParticipantWithPlayer | null;
@@ -169,6 +172,7 @@ export function ParticipantSheet({
                 onChange={onMethod}
                 options={PAYMENT_METHODS.map((m) => ({ value: m, label: PAYMENT_METHOD_LABEL_RU[m] }))}
               />
+              <ParticipantReceipt participantId={p.id} hasPaid={p.has_paid} />
             </Section>
 
             <Button variant="danger-soft" size="lg" className="mt-8" onClick={onRemove}>
@@ -190,5 +194,41 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
       </h3>
       {children}
     </section>
+  );
+}
+
+/** «Чек» row when the payment came with a receipt sent to the bot. */
+function ParticipantReceipt({ participantId, hasPaid }: { participantId: string; hasPaid: boolean }) {
+  const [receiptId, setReceiptId] = useState<string | null>(null);
+  const [open, setOpen] = useState(false);
+
+  useEffect(() => {
+    let alive = true;
+    setReceiptId(null);
+    receiptsService
+      .forParticipant(participantId)
+      .then((r) => alive && setReceiptId(r?.id ?? null))
+      .catch(() => undefined);
+    return () => {
+      alive = false;
+    };
+  }, [participantId, hasPaid]);
+
+  if (!receiptId) return null;
+  return (
+    <>
+      <button
+        type="button"
+        onClick={() => setOpen(true)}
+        className="mt-3 flex w-full items-center gap-3 rounded-xl bg-surface-secondary px-3 py-2.5 text-left text-sm"
+      >
+        <ReceiptText className="size-5 shrink-0 text-muted" />
+        <span className="flex-1 font-medium">Чек</span>
+        <ChevronRight className="size-4 shrink-0 text-muted" />
+      </button>
+      <AppModal isOpen={open} onOpenChange={setOpen} title="Чек" size="md">
+        <ReceiptImage receiptId={receiptId} />
+      </AppModal>
+    </>
   );
 }
