@@ -18,7 +18,7 @@ function toReceipt(r: Row): PaymentReceipt {
   return {
     ...r,
     status: r.status as ReceiptStatus,
-    amounts_found: (r.amounts_found ?? []).map(Number),
+    amounts_found: r.amounts_found == null ? null : r.amounts_found.map(Number),
     participant_ids: r.participant_ids ?? [],
     amount_paid: r.amount_paid == null ? null : Number(r.amount_paid),
   };

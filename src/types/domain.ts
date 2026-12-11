@@ -434,7 +434,8 @@ export interface PaymentReceipt {
   reason: string | null;
   player: { id: string; full_name: string } | null;
   telegram_user_id: number | null;
-  amounts_found: number[];
+  /** null: the bot did not read the receipt (duplicate, unknown sender, OCR failed). */
+  amounts_found: number[] | null;
   amount_paid: number | null;
   participant_ids: string[];
 }

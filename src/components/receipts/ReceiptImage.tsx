@@ -46,8 +46,9 @@ export function ReceiptImage({ receiptId, className, onClick }: ReceiptImageProp
   if (!file) return <Skeleton className={cn(box, "aspect-[3/4]")} />;
   if (file.pdf) {
     return (
-      <div className={cn(box, "flex flex-col gap-2")}>
-        <object data={file.url} type="application/pdf" className="aspect-[3/4] w-full rounded-2xl" aria-label="Чек (PDF)" />
+      // The height limit goes on the document itself: on the wrapper the PDF spilled over the buttons.
+      <div className="flex w-full flex-col gap-2">
+        <object data={file.url} type="application/pdf" className={cn(box, "aspect-[3/4]")} aria-label="Чек (PDF)" />
         <a href={file.url} target="_blank" rel="noreferrer" className="text-center text-sm underline underline-offset-4">
           Открыть PDF
         </a>
