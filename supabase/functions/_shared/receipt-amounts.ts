@@ -7,12 +7,29 @@ const MAX_AMOUNT = 100_000;
 /** Removed before looking for amounts. */
 const NOT_MONEY: RegExp[] = [
   /\+?\d[\d  \-()]{8,}\d/g, // phone numbers (and other long spaced digit runs)
-  /[*•xX·]{2,}\s*\d{2,4}/g, // masked card / account
+  /(?:[*•·]+|[xX]{2,})\s*\d{2,4}/g, // masked card / account: «**** 1234», «*2223»
   /\b\d{1,2}[./-]\d{1,2}[./-]\d{2,4}\b/g, // dates
+  /\b\d{1,2}\s+(?:янв|фев|мар|апр|ма[йя]|июн|июл|авг|сен|окт|ноя|дек)[а-яё]*\.?,?\s+\d{4}/gi, // «03 окт. 2026»
   /\b\d{1,2}:\d{2}(?::\d{2})?\b/g, // times
   /№\s*\S+/g, // operation numbers
-  /\d{7,}/g, // long ids
+  /\d+(?:[.,]\d+)?\s*(?:%|[kKmMкКмМ][bBбБ]\/[sSсС])/g, // phone status bar: «67 %», «1 kB/s»
 ];
+
+/** A number glued to its currency: «305,00с», «250KGS» — the only letter+digit word kept. */
+const AMOUNT_WORD = /^[-+]?\d[\d.,]*(?:с|c|сом|kgs|⃀)$/i;
+const LETTER = /[a-zа-яё]/i;
+
+/**
+ * Words that are ids, not money: a digit run of 7+ («561/996779050561/»), or
+ * letters mixed with digits («d50d53b2-0f01-470c-8852-», «Optima24», «P1128…»).
+ */
+function isIdWord(word: string): boolean {
+  if (/\d{7,}/.test(word)) return true;
+  return /\d/.test(word) && LETTER.test(word) && !AMOUNT_WORD.test(word);
+}
+
+/** Lines that hold codes and account numbers, never the paid amount. */
+const ID_LINES = /(код|rrn|идентификатор|номер|сч[её]т|аккаунт|квитанц|\bid\b)/i;
 
 const AMOUNT = /(?<![\d.,])(\d{1,3}(?:[  ]\d{3})+|\d+)(?:[.,](\d{1,2}))?(?![\d.,:])/g;
 
@@ -21,7 +38,9 @@ const CURRENCY = /(сом|kgs|⃀|\d\s*с(?![а-яё]))/i;
 const SIDE_WORDS = /(комисси|кэшб|кешб|бонус|баланс|остат|доступн)/i;
 
 function amountsIn(line: string): number[] {
-  let clean = line;
+  if (ID_LINES.test(line)) return [];
+  // Whole id words go first: cutting a phone out of «561/996779050561/» would leave «561».
+  let clean = line.split(/\s+/).filter((w) => !isIdWord(w)).join(" ");
   for (const re of NOT_MONEY) clean = clean.replace(re, " ");
   const out: number[] = [];
   for (const m of clean.matchAll(AMOUNT)) {
