@@ -314,3 +314,20 @@ export function RatingAccessSkeleton() {
     </PageContainer>
   );
 }
+
+export function PaymentQrSkeleton() {
+  return (
+    <PageContainer narrow>
+      <SkeletonGroup>
+        <SkeletonScreenHeader subtitle />
+        <div className="flex flex-col items-center gap-4 rounded-[20px] bg-surface-secondary p-4">
+          <Skeleton className="aspect-square w-full max-w-[280px] rounded-2xl" />
+          <div className="flex gap-2">
+            <Skeleton className="h-11 w-32 rounded-full" />
+            <Skeleton className="h-11 w-28 rounded-full" />
+          </div>
+        </div>
+      </SkeletonGroup>
+    </PageContainer>
+  );
+}

@@ -8,7 +8,7 @@ import {
   formatTimeRange,
 } from "../_shared/telegram-message.ts";
 import {
-  resolveReminderImageUrl,
+  resolveAdminQrUrl,
   sendTelegramReminder,
 } from "../_shared/telegram-send.ts";
 import { handleOptions, jsonResponse } from "../_shared/cors.ts";
@@ -159,7 +159,11 @@ Deno.serve(async (req) => {
     const { data: prev, error: prevError } = await admin
       .from("games").select("tg_message_id").eq("id", game.id).single();
     if (prevError) throw prevError;
-    const imageUrl = withImage ? await resolveReminderImageUrl(admin) : null;
+    // «С QR»: the QR of the admin who sends it.
+    const imageUrl = withImage ? await resolveAdminQrUrl(admin, user.id) : null;
+    if (withImage && !imageUrl) {
+      return jsonResponse({ error: "Сначала добавьте свой QR-код: меню → «Мой QR-код»" }, 400);
+    }
     const photo = imageUrl != null;
     const content = reminderContent(game, publicAppUrl, { photo, withPayment: withImage });
     const sent = imageUrl != null
