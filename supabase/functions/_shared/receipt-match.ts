@@ -68,8 +68,10 @@ export function matchReceipt(amounts: number[], debts: PlayerDebt[]): MatchResul
 
   const ordered = [...past, ...future];
   const ceiling = ordered.reduce((s, d) => s + Math.max(d.remaining, d.per_person), 0) + TOLERANCE;
+  // parseAmounts ranks labelled sums first: the first one in range is the payment,
+  // a bigger number further down is likely a balance or an operation code.
   const inRange = amounts.filter((a) => a <= ceiling);
-  const amount = Math.max(...(inRange.length > 0 ? inRange : amounts));
+  const amount = inRange.length > 0 ? inRange[0] : Math.max(...amounts);
   return {
     kind: "ask",
     amount,

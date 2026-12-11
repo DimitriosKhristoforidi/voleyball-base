@@ -26,7 +26,8 @@ export interface ReceiptOptions {
 }
 
 export interface ReceiptPatch {
-  status: string;
+  /** Omitted: keep the current status. The database never changes a closed receipt. */
+  status?: string;
   reason?: string;
   ocr_text?: string;
   amounts?: number[];
@@ -89,7 +90,13 @@ export async function handleReceipt(
   deps: ReceiptDeps,
   msg: { chat_id: number; message_id: number; from_id: number; username: string | null; file: ReceiptFile },
 ): Promise<void> {
-  const playerId = await deps.findPlayer(msg.from_id, msg.username);
+  let playerId: string | null = null;
+  let lookupError: unknown = null;
+  try {
+    playerId = await deps.findPlayer(msg.from_id, msg.username);
+  } catch (err) {
+    lookupError = err;
+  }
   const saved = await deps.save({
     chat_id: msg.chat_id,
     message_id: msg.message_id,
@@ -99,13 +106,31 @@ export async function handleReceipt(
   });
   if (!saved.created) return; // Telegram retried the webhook
   const id = saved.id;
+  try {
+    if (lookupError) throw lookupError;
+    await process(deps, id, playerId, saved.duplicate, msg.file);
+  } catch (err) {
+    // Whatever broke, the receipt must reach the admin, not stay «new».
+    console.error("receipt:", err);
+    const why = err instanceof Error ? err.message : String(err);
+    await deps.update(id, { status: "needs_review", reason: `Ошибка обработки: ${why}` });
+    await deps.reply(REVIEW_TEXT);
+  }
+}
 
+async function process(
+  deps: ReceiptDeps,
+  id: string,
+  playerId: string | null,
+  duplicate: boolean,
+  file: ReceiptFile,
+): Promise<void> {
   if (!playerId) {
     await deps.update(id, { status: "needs_review", reason: "Незнакомый отправитель в Telegram" });
     await deps.reply(NOT_FOUND_TEXT);
     return;
   }
-  if (saved.duplicate) {
+  if (duplicate) {
     await deps.update(id, { status: "needs_review", reason: "Этот чек уже присылали" });
     await deps.reply(DUPLICATE_TEXT);
     return;
@@ -118,7 +143,7 @@ export async function handleReceipt(
     return;
   }
 
-  const read = await deps.readText(msg.file);
+  const read = await deps.readText(file);
   if ("error" in read) {
     await deps.update(id, { status: "needs_review", reason: `Не удалось прочитать чек: ${read.error}` });
     await deps.reply(NO_AMOUNT_TEXT);
@@ -149,7 +174,8 @@ export async function handleReceipt(
       // Options are stored before the buttons appear, so a quick tap finds them.
       await deps.update(id, { status: "awaiting_choice", amount_shown: result.amount, options });
       const q = await deps.reply(askText(result.amount, currency), askKeyboard(id, result.options, result.all, currency));
-      await deps.update(id, { status: "awaiting_choice", question_message_id: q.message_id });
+      // No status here: a quick tap may already have paid it.
+      await deps.update(id, { question_message_id: q.message_id });
       return;
     }
   }
@@ -187,6 +213,9 @@ export async function handleReceiptChoice(
     await deps.editQuestion(messageId, paidText(lines(res.items, current), r.options.currency));
     return "Готово";
   }
+  // Another tap got there first: its answer stands.
+  const now = await deps.loadReceipt(r.id);
+  if (now && now.status !== "awaiting_choice") return "Уже обработано";
   await deps.update(r.id, { status: "needs_review", reason: "Не удалось отметить оплату" });
   await deps.editQuestion(messageId, REVIEW_TEXT);
   return "Передал админу";

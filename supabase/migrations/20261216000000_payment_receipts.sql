@@ -108,16 +108,18 @@ security definer
 set search_path = public, pg_temp
 as $$
 begin
+  -- Only an open receipt changes: a late write never undoes a payment or a review.
+  -- p_status null keeps the status (e.g. storing the question message id).
   update public.payment_receipts set
-    status = p_status,
+    status = coalesce(p_status, status),
     reason = coalesce(p_reason, reason),
     ocr_text = coalesce(p_ocr_text, ocr_text),
     amounts_found = coalesce(p_amounts, amounts_found),
     amount_shown = coalesce(p_amount_shown, amount_shown),
     options = coalesce(p_options, options),
     question_message_id = coalesce(p_question_message_id, question_message_id),
-    answered_at = case when p_status in ('awaiting_choice', 'new') then answered_at else coalesce(answered_at, now()) end
-  where id = p_id;
+    answered_at = case when coalesce(p_status, status) in ('awaiting_choice', 'new') then answered_at else coalesce(answered_at, now()) end
+  where id = p_id and status in ('new', 'awaiting_choice');
 end $$;
 
 -- Marks payments from a receipt, all or nothing. false: the receipt was already handled.
@@ -155,13 +157,20 @@ begin
 end $$;
 
 -- Questions nobody answered for 24 hours go to the admin; returned once so the bot
--- can remove the buttons.
+-- can remove the buttons. Receipts the bot never finished (still «new» after 10
+-- minutes: the worker died) go to the admin silently.
 create or replace function public.receipt_expire()
 returns table (id uuid, telegram_chat_id bigint, question_message_id bigint)
 language sql
 security definer
 set search_path = public, pg_temp
 as $$
+  with stuck as (
+    update public.payment_receipts s set
+      status = 'needs_review', reason = 'Бот не закончил разбор чека', answered_at = now()
+    where s.status = 'new' and s.created_at < now() - interval '10 minutes'
+    returning s.id
+  )
   update public.payment_receipts r set
     status = 'needs_review', reason = 'Игрок не ответил на вопрос', answered_at = now()
   where r.status = 'awaiting_choice' and r.created_at < now() - interval '24 hours'

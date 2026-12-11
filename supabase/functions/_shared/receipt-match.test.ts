@@ -55,6 +55,12 @@ describe("matchReceipt", () => {
     expect(matchReceipt([5, 480], [debt("a", "2026-12-05", 480)])).toMatchObject({ kind: "paid", amount: 480 });
   });
 
+  it("the amount shown follows the parser's ranking, not the largest number", () => {
+    // parseAmounts puts the labelled «Сумма» first; 650 (a balance or an operation code) comes later.
+    const d = [debt("a", "2026-12-05", 480), debt("b", "2026-12-20", 480, { past: false })];
+    expect(matchReceipt([300, 650], d)).toMatchObject({ kind: "ask", amount: 300 });
+  });
+
   it("asks with at most 6 earliest debts and «all» when there are 2+", () => {
     const d = Array.from({ length: 8 }, (_, i) => debt(`d${i}`, `2026-12-0${i + 1}`, 480));
     const r = matchReceipt([100], d);

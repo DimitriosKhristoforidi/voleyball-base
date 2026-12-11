@@ -123,7 +123,7 @@ function receiptDeps(api: Api, chatId: number): ReceiptDeps & { loadReceipt(id: 
     update: async (id, p) => {
       await rpc("receipt_update", {
         p_id: id,
-        p_status: p.status,
+        p_status: p.status ?? null,
         p_reason: p.reason ?? null,
         p_ocr_text: p.ocr_text ?? null,
         p_amounts: p.amounts ?? null,

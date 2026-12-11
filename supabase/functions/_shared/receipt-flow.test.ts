@@ -91,7 +91,7 @@ describe("handleReceipt", () => {
       status: "awaiting_choice", amount_shown: 300,
       options: { amount: 300, currency: "сом", list: [{ participant_ids: ["a"] }], all: null },
     });
-    expect(log.updates[2]).toEqual({ status: "awaiting_choice", question_message_id: 77 });
+    expect(log.updates[2]).toEqual({ question_message_id: 77 });
   });
 });
 
@@ -136,5 +136,47 @@ describe("handleReceiptChoice", () => {
       expect(log.edits).toEqual([{ messageId: 77, text: REVIEW_TEXT }]);
       expect(log.applies).toEqual([]);
     }
+  });
+});
+
+describe("receipt robustness (final review)", () => {
+  it("a crash after saving puts the receipt on the admin's list", async () => {
+    const { deps, log } = fake({ debts: async () => { throw new Error("db down"); } });
+    await handleReceipt(deps, msg);
+    expect(log.updates).toEqual([{ status: "needs_review", reason: "Ошибка обработки: db down" }]);
+    expect(log.replies[0]).toMatchObject({ text: REVIEW_TEXT });
+  });
+
+  it("player lookup failing still saves the receipt for the admin", async () => {
+    const saved: unknown[] = [];
+    const { deps, log } = fake({
+      findPlayer: async () => { throw new Error("timeout"); },
+      save: async (r) => { saved.push(r.player_id); return { id: RID, created: true, duplicate: false }; },
+    });
+    await handleReceipt(deps, msg);
+    expect(saved).toEqual([null]);
+    expect(log.updates).toEqual([{ status: "needs_review", reason: "Ошибка обработки: timeout" }]);
+  });
+
+  it("storing the question id does not touch the status", async () => {
+    const { deps, log } = fake({ readText: async () => ({ text: "Сумма 300 сом" }) });
+    await handleReceipt(deps, msg);
+    expect(log.updates.at(-1)).toEqual({ question_message_id: 77 });
+  });
+
+  it("a second tap that lost the race leaves the paid receipt alone", async () => {
+    const row: ReceiptRow = {
+      id: RID, status: "awaiting_choice", telegram_user_id: 111, player_id: "p1", question_message_id: 77,
+      options: { amount: 480, currency: "сом", list: [{ participant_ids: ["a"], label_date: "2026-12-12", remaining: 480 }], all: null },
+    };
+    let loads = 0;
+    const { deps, log } = fake({
+      apply: async () => false,
+      loadReceipt: async () => (loads++ === 0 ? row : { ...row, status: "paid_by_choice" }),
+    });
+    const toast = await handleReceiptChoice(deps, { receiptId: RID, choice: 0, from_id: 111, message_id: 77 });
+    expect(toast).toBe("Уже обработано");
+    expect(log.updates).toEqual([]);
+    expect(log.edits).toEqual([]);
   });
 });

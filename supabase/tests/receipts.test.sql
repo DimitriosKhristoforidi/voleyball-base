@@ -90,6 +90,27 @@ do $$ declare r record; old_id uuid; fresh_id uuid; begin
   assert (select count(*) from receipt_expire()) = 0, 'claimed once';
 end $$;
 
+\echo '  receipts: a final status is never overwritten; null status keeps it'
+do $$ declare rid uuid; begin
+  insert into payment_receipts (telegram_chat_id, telegram_message_id, file_id, file_unique_id, status)
+    values (1, 900, 'f900', 'u900', 'paid_by_choice') returning id into rid;
+  perform receipt_update(rid, 'awaiting_choice', null, null, null, null, null, 901);
+  assert (select status = 'paid_by_choice' and question_message_id is null from payment_receipts where id = rid), 'paid stays paid';
+  update payment_receipts set status = 'awaiting_choice' where id = rid;
+  perform receipt_update(rid, null, null, null, null, null, null, 902);
+  assert (select status = 'awaiting_choice' and question_message_id = 902 from payment_receipts where id = rid), 'null keeps status';
+  delete from payment_receipts where id = rid;
+end $$;
+
+\echo '  receipts: a receipt stuck in «new» goes to the admin after 10 minutes'
+do $$ declare rid uuid; begin
+  insert into payment_receipts (telegram_chat_id, telegram_message_id, file_id, file_unique_id, status, created_at)
+    values (1, 910, 'f910', 'u910', 'new', now() - interval '11 minutes') returning id into rid;
+  assert not exists (select 1 from receipt_expire() e where e.id = rid), 'no notice for a stuck one';
+  assert (select status = 'needs_review' and reason = 'Бот не закончил разбор чека' from payment_receipts where id = rid);
+  delete from payment_receipts where id = rid;
+end $$;
+
 \echo '  receipts: admin resolves, binding an unknown sender to a player'
 do $$ declare unknown uuid; begin
   select id into unknown from receipt_save(1, 30, 999, null, 'f', 'u-30', 'image/jpeg');
