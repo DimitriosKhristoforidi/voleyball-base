@@ -144,6 +144,35 @@ b76b-971b794cae4a
 Комментарий
 22:53 11.12.2026`;
 
+const bakai = `250.00 KGS
+Дата создания: 03.10.2026 12:24:59
+Тип операции: Платеж по QR
+Получатель: Чынгыз М. chingiz m
+Поставщик услуг: QR.Optima.C2C
+Реквизит: 996700333226
+ELQR ID: 7cc3ab62-e797-489d-a7de-81483c7
+1a32c
+Комиссия: 0.00 KGS
+Сумма платежа: 250.00 KGS
+Сумма итого: 250.00 KGS
+Счет списания: 1242070034048943 KGS
+Номер квитанции: 1781597445`;
+
+const simbankPdf = `Услуга Перевод по QR
+Реквизит 996779050561
+Поставщик услуги qr.dcb.kg
+Реквизит Нуржан Ш.
+Получатель Нуржан Ш.
+Идентификатор 01kdq0apz252megsyt5cx6gqb7
+транзакции
+ID ELQR 0f43c96c-bf3f-4eaf-b0fe-
+c8582df2c6be
+Дата и время 28.11.2026 10:40
+Итого 250,00 ~
+Квитанция №P1128044001034
+По вопросам зачисления обратитесь к отправителю
+Телефон службы поддержки 3333`;
+
 describe("parseAmounts on the owner's receipts", () => {
   it.each([
     ["Optima24", optima, [250]],
@@ -152,6 +181,8 @@ describe("parseAmounts on the owner's receipts", () => {
     ["O!Деньги", odengi, [305]],
     ["Simba PDF, rows", simbaRows, [260]],
     ["Simba PDF, labels and values apart", simbaColumns, [260]],
+    ["Bakai PDF", bakai, [250]],
+    ["Simbank PDF", simbankPdf, [250]],
   ])("%s: only the paid amount", (_name, text, expected) => {
     expect(parseAmounts(text)).toEqual(expected);
   });

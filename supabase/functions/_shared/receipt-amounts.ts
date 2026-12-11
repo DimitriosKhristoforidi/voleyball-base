@@ -29,7 +29,7 @@ function isIdWord(word: string): boolean {
 }
 
 /** Lines that hold codes and account numbers, never the paid amount. */
-const ID_LINES = /(код|rrn|идентификатор|номер|сч[её]т|аккаунт|квитанц|\bid\b)/i;
+const ID_LINES = /(код|rrn|идентификатор|номер|сч[её]т|аккаунт|квитанц|телефон|\bid\b)/i;
 
 const AMOUNT = /(?<![\d.,])(\d{1,3}(?:[  ]\d{3})+|\d+)(?:[.,](\d{1,2}))?(?![\d.,:])/g;
 
