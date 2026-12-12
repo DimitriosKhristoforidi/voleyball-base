@@ -8,9 +8,11 @@ import type {
   GameTeam,
   GameWithVenue,
   ParticipantWithPlayer,
+  PublicGameCard,
   PublicGameView,
 } from "@/types/domain";
 import { db, sleep, uid } from "./data";
+import { mockRounds } from "./roundsService";
 
 export type GamesListFilter = Real.GamesListFilter;
 
@@ -84,6 +86,33 @@ export const gamesService: typeof Real.gamesService = {
     await sleep();
     const g = db.games.find((x) => x.id === id);
     return g ? detail(g) : null;
+  },
+  async getPublicList() {
+    await sleep();
+    const today = todayISO();
+    const card = (g: Game): PublicGameCard => {
+      const live = mockRounds.find((r) => r.game_id === g.id && r.status === "playing");
+      const teamName = (tid: string) => db.teams.find((t) => t.id === tid)?.name ?? "";
+      return {
+        id: g.id,
+        title: g.title,
+        game_date: g.game_date,
+        start_time: g.start_time,
+        end_time: g.end_time,
+        status: g.status,
+        venue_name: db.venues.find((v) => v.id === g.venue_id)?.name ?? null,
+        going: db.participants.filter((p) => p.game_id === g.id && isGoing(p.status)).length,
+        max_players: g.max_players,
+        playing: live
+          ? { team_a: teamName(live.team_a_id), team_b: teamName(live.team_b_id), score_a: live.score_a, score_b: live.score_b }
+          : null,
+      };
+    };
+    const key = (g: Game) => g.game_date + (g.start_time ?? "99");
+    return {
+      upcoming: db.games.filter((g) => g.game_date >= today).sort((a, b) => key(a).localeCompare(key(b))).map(card),
+      past: db.games.filter((g) => g.game_date < today).sort((a, b) => key(b).localeCompare(key(a))).slice(0, 20).map(card),
+    };
   },
   async getPublicView(id): Promise<PublicGameView | null> {
     await sleep();

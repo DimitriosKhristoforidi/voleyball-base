@@ -18,3 +18,13 @@ export function usePublicGame(id: string) {
     enabled: id !== "",
   });
 }
+
+/** «Игры» tab; refreshes every 5 s while a round is being played somewhere. */
+export function usePublicGames() {
+  return useQuery({
+    queryKey: qk.public("games"),
+    queryFn: () => gamesService.getPublicList(),
+    refetchInterval: (query) =>
+      [...(query.state.data?.upcoming ?? []), ...(query.state.data?.past ?? [])].some((g) => g.playing) ? 5000 : false,
+  });
+}

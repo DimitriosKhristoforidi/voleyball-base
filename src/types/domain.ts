@@ -76,6 +76,29 @@ export interface PublicGameView {
   reserve: PublicGamePlayer[];
 }
 
+/** A game on the public «Игры» tab (RPC get_public_games). */
+export interface PublicGameCard {
+  id: string;
+  title: string | null;
+  game_date: string;
+  start_time: string | null;
+  end_time: string | null;
+  status: GameStatus;
+  venue_name: string | null;
+  /** Going players: everyone but cancelled, absent and waitlist. */
+  going: number;
+  max_players: number | null;
+  /** The round being played now, with its live score. */
+  playing: { team_a: string; team_b: string; score_a: number | null; score_b: number | null } | null;
+}
+
+export interface PublicGamesList {
+  /** From today (Bishkek), soonest first. */
+  upcoming: PublicGameCard[];
+  /** The last 20, newest first. */
+  past: PublicGameCard[];
+}
+
 // ---------- Constant arrays for select inputs / labels ----------
 
 export const GAME_STATUSES: readonly GameStatus[] = [

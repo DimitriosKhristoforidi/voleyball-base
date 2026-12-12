@@ -193,6 +193,18 @@ export function StatsSkeleton() {
   );
 }
 
+/** «Игры» tab: under the real header, a section title and game cards. */
+export function PublicGamesSkeleton() {
+  return (
+    <SkeletonGroup className="flex flex-col gap-2">
+      <Skeleton className="mb-1 h-5 w-28" />
+      {[0, 1, 2, 3].map((i) => (
+        <Skeleton key={i} className="h-[84px] w-full rounded-2xl" />
+      ))}
+    </SkeletonGroup>
+  );
+}
+
 /** Inside PublicShell, under the real «Сравнение» header. */
 export function CompareSkeleton() {
   return (
