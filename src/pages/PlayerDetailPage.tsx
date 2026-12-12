@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { invalidatePlayers, useEffectiveRows, usePlayer } from "@/queries/listQueries";
+import { afterMerge, invalidatePlayers, useEffectiveRows, usePlayer } from "@/queries/listQueries";
 import { qk } from "@/queries/keys";
 import { PlayerDetailSkeleton } from "@/components/skeletons/ScreenSkeletons";
 import { useNavigate, useParams } from "react-router-dom";
@@ -229,6 +229,7 @@ export default function PlayerDetailPage() {
         onClose={() => setMergeOpen(false)}
         onMerged={(into) => {
           setMergeOpen(false);
+          void afterMerge(client, player.id);
           navigate(`/players/${into.id}`, { replace: true });
         }}
       />

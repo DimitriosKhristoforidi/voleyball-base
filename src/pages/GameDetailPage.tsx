@@ -34,6 +34,7 @@ import {
   useActivePlayers,
   useAssignTeams,
   useEffectiveSkills,
+  useFreshGame,
   useGameDetail,
   usePatchParticipant,
   useRounds,
@@ -92,6 +93,7 @@ export default function GameDetailPage() {
   const rounds = useRounds(gameId).data ?? [];
   const { patch, rowErrors } = usePatchParticipant(gameId);
   const assignTeams = useAssignTeams(gameId);
+  const ensureFresh = useFreshGame(gameId);
   const [error, setError] = useState<string | null>(null);
   const refresh = () => invalidateGame(client, gameId);
 
@@ -202,8 +204,23 @@ export default function GameDetailPage() {
     patchParticipant(p.id, next, next);
   }
 
-  function handleTogglePaid(p: ParticipantWithPlayer, owed: number) {
-    const next = nextPaidPatch(p, owed);
+  async function handleTogglePaid(p: ParticipantWithPlayer, owed: number) {
+    // The amount is computed here: compute it from server data, not from a
+    // cache saved yesterday (instant once the screen has refreshed).
+    let row = p;
+    let amount = owed;
+    try {
+      const fresh = await ensureFresh();
+      if (fresh) {
+        row = fresh.participants.find((x) => x.id === p.id) ?? p;
+        amount =
+          calculateParticipantPayments(fresh).participants.find((r) => r.participant_id === p.id)
+            ?.owed_amount ?? owed;
+      }
+    } catch {
+      /* offline: the write below fails and shows its own error */
+    }
+    const next = nextPaidPatch(row, amount);
     patchParticipant(p.id, next, next);
   }
 

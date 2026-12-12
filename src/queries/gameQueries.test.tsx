@@ -30,7 +30,7 @@ vi.mock("@/services/playersService", () => ({
 }));
 vi.mock("@/services/roundsService", () => ({ roundsService: { listByGame: svc.listByGame } }));
 
-import { useAssignTeams, useGameDetail, usePatchParticipant } from "./gameQueries";
+import { useAssignTeams, useFreshGame, useGameDetail, usePatchParticipant } from "./gameQueries";
 
 function deferred<T = void>() {
   let resolve!: (v: T) => void;
@@ -88,6 +88,19 @@ describe("usePatchParticipant", () => {
     first.reject(new Error("late failure"));
     await act(async () => {});
     expect(statusOf("a")).toBe("confirmed");
+  });
+
+  it("same-row writes reach the server in tap order", async () => {
+    const first = deferred();
+    svc.update.mockReturnValueOnce(first.promise).mockResolvedValueOnce(undefined);
+    const { result } = renderHook(() => usePatchParticipant("g1"), { wrapper });
+    act(() => result.current.patch("a", { status: "attended" }));
+    act(() => result.current.patch("a", { status: "confirmed" }));
+    expect(statusOf("a")).toBe("confirmed");
+    expect(svc.update).toHaveBeenCalledTimes(1);
+    await act(async () => first.resolve());
+    expect(svc.update).toHaveBeenCalledTimes(2);
+    expect(svc.update).toHaveBeenLastCalledWith("a", { status: "confirmed" });
   });
 
   it("rollback touches only the failed row", async () => {
@@ -164,5 +177,23 @@ describe("useAssignTeams", () => {
     });
     expect(teamOf("a")).toBeNull();
     expect(teamOf("b")).toBeNull();
+  });
+});
+
+describe("useFreshGame", () => {
+  it("waits for server data once after opening, then uses the cache", async () => {
+    const fresh = { ...game(), title: "new" } as unknown as GameDetail;
+    svc.getDetail.mockResolvedValue(fresh);
+    const { result } = renderHook(() => useFreshGame("g1"), { wrapper });
+    let got: GameDetail | null = null;
+    await act(async () => {
+      got = await result.current();
+    });
+    expect((got as unknown as { title: string }).title).toBe("new");
+    const calls = svc.getDetail.mock.calls.length;
+    await act(async () => {
+      await result.current();
+    });
+    expect(svc.getDetail.mock.calls.length).toBe(calls);
   });
 });

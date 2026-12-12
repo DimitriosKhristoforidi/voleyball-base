@@ -54,6 +54,28 @@ export const invalidateGame = (client: QueryClient, gameId: string) => {
   return client.invalidateQueries({ queryKey: qk.game(gameId) });
 };
 
+/**
+ * The game as the server has it now: waits for one fetch after the screen
+ * opened (the cache may be a day old), then answers from the cache at once.
+ * Used where a tap writes a computed value, like the amount paid.
+ */
+export function useFreshGame(gameId: string) {
+  const client = useQueryClient();
+  const { isFetchedAfterMount } = useGameDetail(gameId);
+  const confirmed = useRef(false);
+  if (isFetchedAfterMount) confirmed.current = true;
+  return useCallback(async (): Promise<GameDetail | null> => {
+    if (confirmed.current) return client.getQueryData<GameDetail | null>(qk.game(gameId)) ?? null;
+    const fresh = await client.fetchQuery({
+      queryKey: qk.game(gameId),
+      queryFn: () => gamesService.getDetail(gameId),
+      staleTime: 0,
+    });
+    confirmed.current = true;
+    return fresh;
+  }, [client, gameId]);
+}
+
 export const invalidateRounds = (client: QueryClient, gameId: string) =>
   client.invalidateQueries({ queryKey: qk.rounds(gameId) });
 
@@ -107,6 +129,9 @@ export function usePatchParticipant(gameId: string) {
   const track = useGameWrites(gameId);
   const [rowErrors, setRowErrors] = useState<RowErrors>({});
   const taps = useRef(new Map<string, number>());
+  // Writes to one row go out one after another, so the server ends up with
+  // the last tap even when two requests would race.
+  const chains = useRef(new Map<string, Promise<unknown>>());
 
   const patch = useCallback(
     (pid: string, payload: GameParticipantUpdate, optimistic: Fields = payload as Fields) => {
@@ -122,7 +147,18 @@ export function usePatchParticipant(gameId: string) {
       const before = currentFields(client, gameId, pid, Object.keys(optimistic));
       patchRows(client, gameId, new Map([[pid, optimistic]]));
 
-      void track(() => gameParticipantsService.update(pid, payload)).catch((err: unknown) => {
+      const prev = chains.current.get(pid);
+      const write: Promise<unknown> = prev
+        ? prev.catch(() => undefined).then(() => gameParticipantsService.update(pid, payload))
+        : gameParticipantsService.update(pid, payload);
+      chains.current.set(pid, write);
+      void write
+        .catch(() => undefined)
+        .then(() => {
+          if (chains.current.get(pid) === write) chains.current.delete(pid);
+        });
+
+      void track(() => write).catch((err: unknown) => {
         // A newer tap on the same row already decided what the row shows.
         if (taps.current.get(pid) !== tap) return;
         patchRows(client, gameId, new Map([[pid, before]]));

@@ -40,3 +40,8 @@ export function clearQueryCache(): void {
     /* storage blocked: nothing to remove */
   }
 }
+
+/** Opened without a session: admin data goes, public pages keep their cache. */
+export function clearAdminCache(): void {
+  queryClient.removeQueries({ predicate: (q) => q.queryKey[0] !== "public" });
+}

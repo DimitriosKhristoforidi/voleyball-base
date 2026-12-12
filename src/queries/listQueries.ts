@@ -81,3 +81,13 @@ export async function invalidateGames(client: QueryClient): Promise<void> {
     client.invalidateQueries({ queryKey: qk.dashboard }),
   ]);
 }
+
+/** After merging a duplicate: it is gone everywhere, including game rosters. */
+export async function afterMerge(client: QueryClient, duplicateId: string): Promise<void> {
+  client.removeQueries({ queryKey: qk.player(duplicateId) });
+  await Promise.all([
+    invalidatePlayers(client),
+    client.invalidateQueries({ queryKey: ["game"] }),
+    invalidateGames(client),
+  ]);
+}
