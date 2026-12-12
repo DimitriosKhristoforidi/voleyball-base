@@ -4,7 +4,7 @@ import { playersService } from "@/services/playersService";
 import { receiptsService } from "@/services/receiptsService";
 import { venuesService } from "@/services/venuesService";
 import { qk } from "./keys";
-import type { EffectiveSkillsRow, GameDetail, GameWithVenue, ParticipantWithPlayer } from "@/types/domain";
+import type { EffectiveSkillsRow, GameDetail, GameWithVenue, UnpaidParticipant } from "@/types/domain";
 
 export function usePlayers() {
   return useQuery({ queryKey: qk.players, queryFn: () => playersService.list() });
@@ -37,7 +37,7 @@ export function useGamesList(range: "upcoming" | "past", enabled = true) {
 export interface DashboardRaw {
   upcoming: GameWithVenue[];
   next: GameDetail | null;
-  unpaid: ParticipantWithPlayer[];
+  unpaid: UnpaidParticipant[];
   newcomers: number;
   receipts: number;
 }
@@ -48,7 +48,7 @@ export function useDashboard() {
     queryFn: async (): Promise<DashboardRaw> => {
       const [upcoming, unpaid, players, receipts] = await Promise.all([
         gamesService.listUpcoming(10),
-        gameParticipantsService.listUnpaidUpcoming(),
+        gameParticipantsService.listUnpaid(),
         playersService.list().catch(() => []),
         receiptsService.countForReview().catch(() => 0),
       ]);

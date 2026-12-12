@@ -18,6 +18,7 @@ import type {
   PublicGameCard,
   PublicGamesList,
   PublicGameView,
+  UnpaidParticipant,
 } from "@/types/domain";
 
 export interface GamesListFilter {
@@ -261,16 +262,19 @@ export const gameParticipantsService = {
     return (data ?? []) as ParticipantWithPlayer[];
   },
 
-  async listUnpaidUpcoming(): Promise<ParticipantWithPlayer[]> {
+  /** Unpaid participants of every non-cancelled game, past ones included. */
+  async listUnpaid(): Promise<UnpaidParticipant[]> {
     const { data, error } = await supabase
       .from("game_participants")
-      .select("*, player:players(*), game:games!inner(id, game_date, status)")
+      .select("*, player:players(*), game:games!inner(id, game_date, status, venue:venues(name))")
       .eq("has_paid", false)
       .in("status", ["confirmed", "attended"])
-      .gte("game.game_date", todayISO())
+      .neq("game.status", "cancelled")
       .order("created_at", { ascending: false });
     if (error) throw error;
-    return (data ?? []) as ParticipantWithPlayer[];
+    return ((data ?? []) as unknown as UnpaidParticipant[]).sort((a, b) =>
+      b.game.game_date.localeCompare(a.game.game_date),
+    );
   },
 
   async add(payload: GameParticipantInsert): Promise<GameParticipant> {
