@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { TeamsBoard } from "./TeamsBoard";
 
 vi.mock("@/lib/supabase", () => ({ supabase: {} }));
@@ -65,5 +65,28 @@ describe("TeamsBoard", () => {
   it("asks to mark who came when nobody is marked yet", () => {
     render(<TeamsBoard gameId="g1" teams={teams} participants={[part("Идёт", "confirmed")]} onChanged={async () => {}} />);
     expect(screen.getByText("Отметьте на вкладке «Игроки», кто пришёл")).toBeTruthy();
+  });
+
+  it("splits through onAssign without locking the board", async () => {
+    const onAssign = vi.fn(() => new Promise<void>(() => {}));
+    const onChanged = vi.fn();
+    render(
+      <TeamsBoard
+        gameId="g1"
+        teams={teams}
+        participants={[part("Аня", "attended"), part("Бек", "attended")]}
+        onChanged={onChanged}
+        onAssign={onAssign}
+      />,
+    );
+    fireEvent.click(screen.getAllByRole("button", { name: /Разбить/ })[0]);
+    const dialog = await screen.findByRole("alertdialog");
+    fireEvent.click(within(dialog).getByRole("button", { name: "Разбить" }));
+    expect(onAssign).toHaveBeenCalledTimes(1);
+    expect((onAssign.mock.calls[0] as unknown[][])[0]).toHaveLength(2);
+    expect(onChanged).not.toHaveBeenCalled();
+    await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
+    // Not locked while the save is in flight: the split can be run again.
+    expect(screen.getAllByRole("button", { name: /Разбить/ })[0].hasAttribute("disabled")).toBe(false);
   });
 });

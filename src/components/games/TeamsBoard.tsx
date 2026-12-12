@@ -29,6 +29,11 @@ interface TeamsBoardProps {
   teams: GameTeam[];
   participants: ParticipantWithPlayer[];
   onChanged: () => Promise<void> | void;
+  /**
+   * Moves players between teams. When given, the parent shows the move at
+   * once and saves in the background: the board never locks for it.
+   */
+  onAssign?: (assignments: { participantId: string; teamId: string | null }[]) => Promise<void>;
   /** Opens the group-message preview. Sending stays with the parent. */
   onSendTeams?: () => void;
   teamsSending?: boolean;
@@ -40,6 +45,7 @@ export function TeamsBoard({
   teams,
   participants: allParticipants,
   onChanged,
+  onAssign,
   onSendTeams,
   teamsSending = false,
   skillsByPlayer,
@@ -97,8 +103,23 @@ export function TeamsBoard({
     void run(() => teamsService.remove(id));
   }
 
+  function assign(assignments: { participantId: string; teamId: string | null }[]) {
+    if (!onAssign) {
+      void run(() => gameParticipantsService.assignTeamMany(assignments));
+      return;
+    }
+    setError(null);
+    onAssign(assignments).catch((err: unknown) => {
+      setError(err instanceof Error && err.message ? err.message : "Не удалось сохранить");
+    });
+  }
+
   function move(participantId: string, teamId: string | null) {
-    void run(() => gameParticipantsService.assignTeam(participantId, teamId));
+    if (!onAssign) {
+      void run(() => gameParticipantsService.assignTeam(participantId, teamId));
+      return;
+    }
+    assign([{ participantId, teamId }]);
   }
 
   function shuffle() {
@@ -110,7 +131,7 @@ export function TeamsBoard({
       skillsByPlayer,
     );
     if (assignments.length === 0) return;
-    void run(() => gameParticipantsService.assignTeamMany(assignments));
+    assign(assignments);
   }
 
   const assignedCount = teams.reduce(

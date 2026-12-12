@@ -1,5 +1,6 @@
 import { Users } from "lucide-react";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { GameDetailSkeleton } from "@/components/skeletons/ScreenSkeletons";
 import { useNavigate, useParams } from "react-router-dom";
 import {
@@ -22,12 +23,21 @@ import { RosterList } from "@/components/games/detail/RosterList";
 import { GameActionBar } from "@/components/games/detail/GameActionBar";
 import { ParticipantSheet } from "@/components/games/detail/ParticipantSheet";
 import { gameParticipantsService, gamesService } from "@/services/gamesService";
-import { playersService } from "@/services/playersService";
 import { venuesService } from "@/services/venuesService";
 import { telegramService } from "@/services/telegramService";
 import { paymentQrService } from "@/services/paymentQrService";
-import { roundsService } from "@/services/roundsService";
 import { RoundsPanel } from "@/components/games/RoundsPanel";
+import { qk } from "@/queries/keys";
+import {
+  invalidateGame,
+  invalidateRounds,
+  useActivePlayers,
+  useAssignTeams,
+  useEffectiveSkills,
+  useGameDetail,
+  usePatchParticipant,
+  useRounds,
+} from "@/queries/gameQueries";
 import { getPublicGameUrl, getRateGameUrl } from "@/lib/publicGameUrl";
 import { ratingWindow } from "@/lib/ratingWindow";
 import { todayInBishkek } from "@/lib/date";
@@ -54,29 +64,36 @@ import {
   type RosterFilter,
 } from "@/lib/roster";
 import type {
-  GameRound,
-  EffectiveSkillsRow,
   SkillValues,
-  GameDetail,
   GameInsert,
   GameParticipantUpdate,
   ParticipantStatus,
   ParticipantWithPlayer,
   PaymentMethod,
-  Player,
   Venue,
 } from "@/types/domain";
+
+const NO_SKILLS: ReadonlyMap<string, SkillValues> = new Map();
+// Rows never lock while saving: taps show at once and save in the background.
+const NO_PENDING: Set<string> = new Set();
 
 export default function GameDetailPage() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const ratingAccess = useRatingAccess();
 
-  const [game, setGame] = useState<GameDetail | null>(null);
-  const [activePlayers, setActivePlayers] = useState<Player[]>([]);
-  const [skillsByPlayer, setSkillsByPlayer] = useState<Map<string, SkillValues>>(new Map());
-  const [loading, setLoading] = useState(true);
+  const client = useQueryClient();
+  const gameId = id ?? "";
+  const gameQuery = useGameDetail(gameId);
+  const game = gameQuery.data ?? null;
+  const loading = gameQuery.isPending;
+  const activePlayers = useActivePlayers().data ?? [];
+  const skillsByPlayer = useEffectiveSkills().data ?? NO_SKILLS;
+  const rounds = useRounds(gameId).data ?? [];
+  const { patch, rowErrors } = usePatchParticipant(gameId);
+  const assignTeams = useAssignTeams(gameId);
   const [error, setError] = useState<string | null>(null);
+  const refresh = () => invalidateGame(client, gameId);
 
   const [addOpen, setAddOpen] = useState(false);
   const [reminderSending, setReminderSending] = useState<
@@ -84,10 +101,6 @@ export default function GameDetailPage() {
   >(null);
   const [removeTarget, setRemoveTarget] =
     useState<ParticipantWithPlayer | null>(null);
-  const [pendingIds, setPendingIds] = useState<Set<string>>(new Set());
-  const [rowErrors, setRowErrors] = useState<
-    Record<string, { message: string; retry: () => void }>
-  >({});
   const [preview, setPreview] = useState<null | {
     title: string;
     text: string;
@@ -96,50 +109,12 @@ export default function GameDetailPage() {
   }>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [tab, setTab] = useState<"players" | "rounds">("players");
-  const [rounds, setRounds] = useState<GameRound[]>([]);
   const [filter, setFilter] = useState<RosterFilter>("all");
   const [sheetId, setSheetId] = useState<string | null>(null);
   const [editOpen, setEditOpen] = useState(false);
   const [venues, setVenues] = useState<Venue[]>([]);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [teamsSending, setTeamsSending] = useState(false);
-  const loadedId = useRef<string | null>(null);
-
-  const refresh = useCallback(async () => {
-    if (!id) return;
-    const first = loadedId.current !== id;
-    if (first) {
-      setLoading(true);
-      setError(null);
-    }
-    try {
-      const [detail, players, effective, gameRounds] = await Promise.all([
-        gamesService.getDetail(id),
-        playersService.list({ onlyActive: true }),
-        playersService.listEffectiveSkills().catch(() => [] as EffectiveSkillsRow[]),
-        // Rounds are extra: an old server without them still opens the game.
-        roundsService.listByGame(id).catch(() => [] as GameRound[]),
-      ]);
-      setRounds(gameRounds);
-      setSkillsByPlayer(new Map(effective.map((r) => [r.player_id, r.skills])));
-      if (!detail) {
-        setError("Игра не найдена");
-        setGame(null);
-      } else {
-        setGame(detail);
-        loadedId.current = id;
-      }
-      setActivePlayers(players);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Ошибка загрузки");
-    } finally {
-      if (first) setLoading(false);
-    }
-  }, [id]);
-
-  useEffect(() => {
-    void refresh();
-  }, [refresh]);
 
   const existingPlayerIds = useMemo(() => {
     return new Set((game?.participants ?? []).map((p) => p.player_id));
@@ -158,48 +133,12 @@ export default function GameDetailPage() {
 
   const currency = game?.venue?.currency ?? "KGS";
 
-  async function patchParticipant(
+  function patchParticipant(
     pid: string,
     payload: GameParticipantUpdate,
     optimistic?: Partial<ParticipantWithPlayer>,
   ) {
-    setPendingIds((current) => new Set(current).add(pid));
-    setRowErrors((current) => {
-      if (!current[pid]) return current;
-      const next = { ...current };
-      delete next[pid];
-      return next;
-    });
-    if (optimistic && game) {
-      setGame({
-        ...game,
-        participants: game.participants.map((p) =>
-          p.id === pid ? { ...p, ...optimistic } : p,
-        ),
-      });
-    }
-    try {
-      await gameParticipantsService.update(pid, payload);
-      await refresh();
-    } catch (err) {
-      const message = err instanceof Error ? err.message : "Ошибка обновления";
-      setRowErrors((current) => ({
-        ...current,
-        [pid]: {
-          message,
-          retry: () => {
-            void patchParticipant(pid, payload, optimistic);
-          },
-        },
-      }));
-      await refresh();
-    } finally {
-      setPendingIds((current) => {
-        const next = new Set(current);
-        next.delete(pid);
-        return next;
-      });
-    }
+    patch(pid, payload, optimistic ?? (payload as Partial<ParticipantWithPlayer>));
   }
 
   function handleStatusChange(
@@ -213,7 +152,7 @@ export default function GameDetailPage() {
           ? p.waitlisted_at
           : new Date().toISOString()
         : null;
-    void patchParticipant(
+    patchParticipant(
       p.id,
       { status, is_billable, waitlisted_at },
       { status, is_billable, waitlisted_at },
@@ -221,19 +160,19 @@ export default function GameDetailPage() {
   }
 
   function handleBillableToggle(p: ParticipantWithPlayer, value: boolean) {
-    void patchParticipant(p.id, { is_billable: value }, { is_billable: value });
+    patchParticipant(p.id, { is_billable: value }, { is_billable: value });
   }
 
   function handlePlayedHoursBlur(p: ParticipantWithPlayer, rawValue: string) {
     const minutes = hoursStringToMinutes(rawValue);
     if (minutes === p.played_minutes) return;
-    void patchParticipant(p.id, { played_minutes: minutes });
+    patchParticipant(p.id, { played_minutes: minutes });
   }
 
   function handlePlayedResetToFull(p: ParticipantWithPlayer) {
     if (!breakdown?.game_duration_minutes) return;
     const minutes = breakdown.game_duration_minutes;
-    void patchParticipant(
+    patchParticipant(
       p.id,
       { played_minutes: minutes },
       { played_minutes: minutes },
@@ -244,14 +183,14 @@ export default function GameDetailPage() {
     const trimmed = rawValue.trim().replace(",", ".");
     const value = trimmed === "" ? null : Number(trimmed);
     if (value != null && !Number.isFinite(value)) return;
-    void patchParticipant(p.id, { paid_amount: value });
+    patchParticipant(p.id, { paid_amount: value });
   }
 
   function handlePaymentMethodChange(
     p: ParticipantWithPlayer,
     method: PaymentMethod | null,
   ) {
-    void patchParticipant(
+    patchParticipant(
       p.id,
       { payment_method: method },
       { payment_method: method },
@@ -259,20 +198,18 @@ export default function GameDetailPage() {
   }
 
   function handleToggleHere(p: ParticipantWithPlayer) {
-    if (pendingIds.has(p.id)) return;
-    const patch = nextAttendPatch(p);
-    void patchParticipant(p.id, patch, patch);
+    const next = nextAttendPatch(p);
+    patchParticipant(p.id, next, next);
   }
 
   function handleTogglePaid(p: ParticipantWithPlayer, owed: number) {
-    if (pendingIds.has(p.id)) return;
-    const patch = nextPaidPatch(p, owed);
-    void patchParticipant(p.id, patch, patch);
+    const next = nextPaidPatch(p, owed);
+    patchParticipant(p.id, next, next);
   }
 
   async function openEdit() {
     try {
-      setVenues(await venuesService.list());
+      setVenues(await client.fetchQuery({ queryKey: qk.venues, queryFn: () => venuesService.list() }));
     } catch {
       /* the form still works without the venue list */
     }
@@ -284,6 +221,8 @@ export default function GameDetailPage() {
     const before = game;
     await gamesService.update(game.id, payload);
     await refresh();
+    void client.invalidateQueries({ queryKey: ["games"] });
+    void client.invalidateQueries({ queryKey: qk.dashboard });
     // The pinned message updates itself; a real change in date/time/place
     // may deserve a notification — the admin decides.
     if (before.tg_message_id == null) return;
@@ -334,6 +273,9 @@ export default function GameDetailPage() {
   async function handleDeleteGame() {
     if (!game) return;
     await gamesService.remove(game.id);
+    client.removeQueries({ queryKey: qk.game(game.id) });
+    void client.invalidateQueries({ queryKey: ["games"] });
+    void client.invalidateQueries({ queryKey: qk.dashboard });
     navigate("/games");
   }
 
@@ -371,7 +313,7 @@ export default function GameDetailPage() {
           "Отправлено, но закрепить не вышло: сделайте бота админом группы с правами «Закреплять сообщения» и «Удалять сообщения»",
         );
       }
-      await refresh();
+      void refresh();
     } catch (err) {
       setError(
         err instanceof Error ? err.message : "Не удалось отправить напоминание",
@@ -495,7 +437,7 @@ export default function GameDetailPage() {
     return (
       <EmptyState
         title="Игра не найдена"
-        description={error ?? undefined}
+        description={gameQuery.error instanceof Error ? gameQuery.error.message : undefined}
         action={<Button onClick={() => navigate("/games")}>К списку игр</Button>}
       />
     );
@@ -585,6 +527,7 @@ export default function GameDetailPage() {
               teams={game.teams}
               participants={game.participants}
               onChanged={refresh}
+              onAssign={assignTeams}
               onSendTeams={cancelled ? undefined : openTeamsPreview}
               teamsSending={teamsSending}
               skillsByPlayer={skillsByPlayer}
@@ -594,7 +537,7 @@ export default function GameDetailPage() {
               teams={game.teams}
               participants={game.participants}
               rounds={rounds}
-              onChanged={refresh}
+              onChanged={() => invalidateRounds(client, gameId)}
             />
           </>
         ) : game.participants.length === 0 ? (
@@ -610,7 +553,7 @@ export default function GameDetailPage() {
             filter={filter}
             onFilter={setFilter}
             counts={counts}
-            pendingIds={pendingIds}
+            pendingIds={NO_PENDING}
             rowErrors={rowErrors}
             onToggleHere={handleToggleHere}
             onTogglePaid={handleTogglePaid}
@@ -631,7 +574,7 @@ export default function GameDetailPage() {
         payment={sheetParticipant ? paymentsByParticipantId.get(sheetParticipant.id) : undefined}
         currency={currency}
         gameDurationMinutes={breakdown.game_duration_minutes}
-        pending={sheetParticipant ? pendingIds.has(sheetParticipant.id) : false}
+        pending={false}
         onOpenChange={(open) => !open && setSheetId(null)}
         onStatus={(s) => sheetParticipant && handleStatusChange(sheetParticipant, s)}
         onBillable={(v) => sheetParticipant && handleBillableToggle(sheetParticipant, v)}

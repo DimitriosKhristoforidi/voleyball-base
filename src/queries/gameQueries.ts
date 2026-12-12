@@ -1,0 +1,170 @@
+import { useCallback, useRef, useState } from "react";
+import { useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
+import { gameParticipantsService, gamesService } from "@/services/gamesService";
+import { playersService } from "@/services/playersService";
+import { roundsService } from "@/services/roundsService";
+import { qk } from "./keys";
+import type {
+  EffectiveSkillsRow,
+  GameDetail,
+  GameParticipantUpdate,
+  GameRound,
+  ParticipantWithPlayer,
+  SkillValues,
+} from "@/types/domain";
+
+export function useGameDetail(id: string) {
+  return useQuery({ queryKey: qk.game(id), queryFn: () => gamesService.getDetail(id) });
+}
+
+export function useActivePlayers() {
+  return useQuery({
+    queryKey: qk.activePlayers,
+    queryFn: () => playersService.list({ onlyActive: true }),
+  });
+}
+
+const toSkillsMap = (rows: EffectiveSkillsRow[]) =>
+  new Map<string, SkillValues>(rows.map((r) => [r.player_id, r.skills]));
+
+/** Rows are cached (they persist as JSON); the page gets a ready map. */
+export function useEffectiveSkills() {
+  return useQuery({
+    queryKey: qk.effectiveSkills,
+    queryFn: () => playersService.listEffectiveSkills().catch(() => [] as EffectiveSkillsRow[]),
+    select: toSkillsMap,
+  });
+}
+
+export function useRounds(gameId: string) {
+  return useQuery({
+    queryKey: qk.rounds(gameId),
+    // Rounds are extra: an old server without them still opens the game.
+    queryFn: () => roundsService.listByGame(gameId).catch(() => [] as GameRound[]),
+  });
+}
+
+export const invalidateGame = (client: QueryClient, gameId: string) =>
+  client.invalidateQueries({ queryKey: qk.game(gameId) });
+
+export const invalidateRounds = (client: QueryClient, gameId: string) =>
+  client.invalidateQueries({ queryKey: qk.rounds(gameId) });
+
+type Fields = Partial<ParticipantWithPlayer>;
+
+function patchRows(client: QueryClient, gameId: string, changes: Map<string, Fields>) {
+  client.setQueryData<GameDetail | null>(qk.game(gameId), (g) =>
+    g
+      ? {
+          ...g,
+          participants: g.participants.map((p) =>
+            changes.has(p.id) ? { ...p, ...changes.get(p.id) } : p,
+          ),
+        }
+      : g,
+  );
+}
+
+function currentFields(client: QueryClient, gameId: string, pid: string, keys: string[]): Fields {
+  const row = client.getQueryData<GameDetail | null>(qk.game(gameId))?.participants.find((p) => p.id === pid);
+  const before: Record<string, unknown> = {};
+  for (const k of keys) before[k] = row?.[k as keyof ParticipantWithPlayer];
+  return before as Fields;
+}
+
+/**
+ * Writes queue per game: the screen changes at once, and the game is fetched
+ * again (one request) only after the last write of a burst has settled.
+ */
+function useGameWrites(gameId: string) {
+  const client = useQueryClient();
+  const inflight = useRef(0);
+  return useCallback(
+    async <T,>(write: () => Promise<T>): Promise<T> => {
+      inflight.current += 1;
+      try {
+        return await write();
+      } finally {
+        inflight.current -= 1;
+        if (inflight.current === 0) void invalidateGame(client, gameId);
+      }
+    },
+    [client, gameId],
+  );
+}
+
+export type RowErrors = Record<string, { message: string; retry: () => void }>;
+
+export function usePatchParticipant(gameId: string) {
+  const client = useQueryClient();
+  const track = useGameWrites(gameId);
+  const [rowErrors, setRowErrors] = useState<RowErrors>({});
+  const taps = useRef(new Map<string, number>());
+
+  const patch = useCallback(
+    (pid: string, payload: GameParticipantUpdate, optimistic: Fields = payload as Fields) => {
+      setRowErrors((cur) => {
+        if (!cur[pid]) return cur;
+        const next = { ...cur };
+        delete next[pid];
+        return next;
+      });
+      const tap = (taps.current.get(pid) ?? 0) + 1;
+      taps.current.set(pid, tap);
+      void client.cancelQueries({ queryKey: qk.game(gameId) });
+      const before = currentFields(client, gameId, pid, Object.keys(optimistic));
+      patchRows(client, gameId, new Map([[pid, optimistic]]));
+
+      void track(() => gameParticipantsService.update(pid, payload)).catch((err: unknown) => {
+        // A newer tap on the same row already decided what the row shows.
+        if (taps.current.get(pid) !== tap) return;
+        patchRows(client, gameId, new Map([[pid, before]]));
+        setRowErrors((cur) => ({
+          ...cur,
+          [pid]: {
+            message: err instanceof Error ? err.message : "Ошибка обновления",
+            retry: () => patch(pid, payload, optimistic),
+          },
+        }));
+      });
+    },
+    [client, gameId, track],
+  );
+
+  return { patch, rowErrors };
+}
+
+export interface TeamAssignment {
+  participantId: string;
+  teamId: string | null;
+}
+
+/** Moves players between teams on screen at once; rejects (after rollback) on error. */
+export function useAssignTeams(gameId: string) {
+  const client = useQueryClient();
+  const track = useGameWrites(gameId);
+  return useCallback(
+    async (assignments: TeamAssignment[]) => {
+      void client.cancelQueries({ queryKey: qk.game(gameId) });
+      const before = new Map(
+        assignments.map((a) => [a.participantId, currentFields(client, gameId, a.participantId, ["team_id"])]),
+      );
+      patchRows(
+        client,
+        gameId,
+        new Map(assignments.map((a) => [a.participantId, { team_id: a.teamId }])),
+      );
+      try {
+        await track(() =>
+          assignments.length === 1
+            ? gameParticipantsService.assignTeam(assignments[0].participantId, assignments[0].teamId)
+            : gameParticipantsService.assignTeamMany(assignments),
+        );
+      } catch (err) {
+        patchRows(client, gameId, before);
+        throw err;
+      }
+    },
+    [client, gameId, track],
+  );
+}

@@ -1,0 +1,158 @@
+// @vitest-environment jsdom
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
+import { QueryClientProvider, type QueryClient } from "@tanstack/react-query";
+import type { ReactNode } from "react";
+import { makeTestQueryClient } from "@/test/queryWrapper";
+import { qk } from "./keys";
+import type { GameDetail } from "@/types/domain";
+
+const svc = vi.hoisted(() => ({
+  getDetail: vi.fn(),
+  update: vi.fn(),
+  assignTeam: vi.fn(),
+  assignTeamMany: vi.fn(),
+  list: vi.fn(),
+  listEffectiveSkills: vi.fn(),
+  listByGame: vi.fn(),
+}));
+
+vi.mock("@/services/gamesService", () => ({
+  gamesService: { getDetail: svc.getDetail },
+  gameParticipantsService: {
+    update: svc.update,
+    assignTeam: svc.assignTeam,
+    assignTeamMany: svc.assignTeamMany,
+  },
+}));
+vi.mock("@/services/playersService", () => ({
+  playersService: { list: svc.list, listEffectiveSkills: svc.listEffectiveSkills },
+}));
+vi.mock("@/services/roundsService", () => ({ roundsService: { listByGame: svc.listByGame } }));
+
+import { useAssignTeams, useGameDetail, usePatchParticipant } from "./gameQueries";
+
+function deferred<T = void>() {
+  let resolve!: (v: T) => void;
+  let reject!: (e: unknown) => void;
+  const promise = new Promise<T>((res, rej) => {
+    resolve = res;
+    reject = rej;
+  });
+  return { promise, resolve, reject };
+}
+
+const game = (): GameDetail =>
+  ({
+    id: "g1",
+    participants: [
+      { id: "a", status: "confirmed", team_id: null },
+      { id: "b", status: "confirmed", team_id: null },
+    ],
+    teams: [],
+  }) as unknown as GameDetail;
+
+let client: QueryClient;
+const wrapper = ({ children }: { children: ReactNode }) => (
+  <QueryClientProvider client={client}>{children}</QueryClientProvider>
+);
+const statusOf = (pid: string) =>
+  client.getQueryData<GameDetail>(qk.game("g1"))!.participants.find((p) => p.id === pid)!.status;
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  client = makeTestQueryClient();
+  client.setQueryData(qk.game("g1"), game());
+  svc.getDetail.mockResolvedValue(game());
+});
+afterEach(cleanup);
+
+describe("usePatchParticipant", () => {
+  it("shows the tap before the server answers", () => {
+    svc.update.mockReturnValue(new Promise(() => {}));
+    const { result } = renderHook(() => usePatchParticipant("g1"), { wrapper });
+    act(() => result.current.patch("a", { status: "attended" }));
+    expect(statusOf("a")).toBe("attended");
+    expect(svc.update).toHaveBeenCalledWith("a", { status: "attended" });
+  });
+
+  it("double tap keeps the last state", async () => {
+    const first = deferred();
+    const second = deferred();
+    svc.update.mockReturnValueOnce(first.promise).mockReturnValueOnce(second.promise);
+    const { result } = renderHook(() => usePatchParticipant("g1"), { wrapper });
+    act(() => result.current.patch("a", { status: "attended" }));
+    act(() => result.current.patch("a", { status: "confirmed" }));
+    await act(async () => second.resolve());
+    expect(statusOf("a")).toBe("confirmed");
+    first.reject(new Error("late failure"));
+    await act(async () => {});
+    expect(statusOf("a")).toBe("confirmed");
+  });
+
+  it("rollback touches only the failed row", async () => {
+    const a = deferred();
+    svc.update.mockImplementation((pid: string) => (pid === "a" ? a.promise : Promise.resolve()));
+    svc.getDetail.mockReturnValue(new Promise(() => {}));
+    const { result } = renderHook(() => usePatchParticipant("g1"), { wrapper });
+    act(() => result.current.patch("a", { status: "attended" }));
+    act(() => result.current.patch("b", { status: "attended" }));
+    await act(async () => a.reject(new Error("нет сети")));
+    expect(statusOf("a")).toBe("confirmed");
+    expect(statusOf("b")).toBe("attended");
+    expect(Object.keys(result.current.rowErrors)).toEqual(["a"]);
+    expect(result.current.rowErrors.a.message).toBe("нет сети");
+  });
+
+  it("success refetches only the game", async () => {
+    svc.update.mockResolvedValue(undefined);
+    const { result } = renderHook(
+      () => {
+        useGameDetail("g1");
+        return usePatchParticipant("g1");
+      },
+      { wrapper },
+    );
+    act(() => result.current.patch("a", { status: "attended" }));
+    await waitFor(() => expect(svc.getDetail).toHaveBeenCalledTimes(1));
+    expect(svc.list).not.toHaveBeenCalled();
+    expect(svc.listEffectiveSkills).not.toHaveBeenCalled();
+    expect(svc.listByGame).not.toHaveBeenCalled();
+  });
+});
+
+describe("useGameDetail", () => {
+  it("keeps cached game on refetch error", async () => {
+    svc.getDetail.mockRejectedValue(new Error("timeout"));
+    const { result } = renderHook(() => useGameDetail("g1"), { wrapper });
+    await act(async () => {
+      await client.refetchQueries({ queryKey: qk.game("g1") });
+    });
+    expect(result.current.data?.id).toBe("g1");
+  });
+});
+
+describe("useAssignTeams", () => {
+  it("moves players at once and rolls back on error", async () => {
+    const d = deferred();
+    svc.assignTeamMany.mockReturnValue(d.promise);
+    svc.getDetail.mockReturnValue(new Promise(() => {}));
+    const { result } = renderHook(() => useAssignTeams("g1"), { wrapper });
+    let done!: Promise<void>;
+    act(() => {
+      done = result.current([
+        { participantId: "a", teamId: "t1" },
+        { participantId: "b", teamId: "t2" },
+      ]);
+    });
+    const teamOf = (pid: string) =>
+      client.getQueryData<GameDetail>(qk.game("g1"))!.participants.find((p) => p.id === pid)!.team_id;
+    expect(teamOf("a")).toBe("t1");
+    d.reject(new Error("fail"));
+    await act(async () => {
+      await expect(done).rejects.toThrow("fail");
+    });
+    expect(teamOf("a")).toBeNull();
+    expect(teamOf("b")).toBeNull();
+  });
+});
