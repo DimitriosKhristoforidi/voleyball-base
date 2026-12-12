@@ -446,6 +446,34 @@ export type Database = {
     };
     Views: Record<string, never>;
     Functions: {
+      set_round_score: {
+        Args: { p_round_id: string; p_score_a: number; p_score_b: number };
+        Returns: undefined;
+      };
+      issue_board_link: {
+        Args: { p_game_id: string };
+        Returns: string;
+      };
+      board_get: {
+        Args: { p_token: string };
+        Returns: Json;
+      };
+      board_start_round: {
+        Args: { p_token: string; p_team_a: string; p_team_b: string };
+        Returns: string;
+      };
+      board_set_score: {
+        Args: { p_token: string; p_round_id: string; p_score_a: number; p_score_b: number };
+        Returns: undefined;
+      };
+      board_finish_round: {
+        Args: { p_token: string; p_round_id: string; p_score_a: number; p_score_b: number };
+        Returns: undefined;
+      };
+      board_cancel_round: {
+        Args: { p_token: string; p_round_id: string };
+        Returns: undefined;
+      };
       create_teams: {
         Args: { p_game_id: string; p_teams: Json };
         Returns: Database["public"]["Tables"]["game_teams"]["Row"][];

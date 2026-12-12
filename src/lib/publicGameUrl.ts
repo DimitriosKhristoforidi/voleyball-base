@@ -21,3 +21,7 @@ export function getRateGameUrl(gameId: string): string {
 export function getStatsUrl(): string {
   return `${base()}/stats`;
 }
+
+export function getBoardUrl(token: string): string {
+  return `${base()}/board/${token}`;
+}

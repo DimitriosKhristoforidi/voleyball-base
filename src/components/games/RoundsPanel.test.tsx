@@ -23,7 +23,7 @@ const people = [part("Аня"), part("Бек"), part("Вика")];
 
 const round = (id: string, minute: number, extra: Partial<GameRound>): GameRound => ({
   id, game_id: "g1", team_a_id: "t1", team_b_id: "t2", score_a: null, score_b: null, status: "playing",
-  started_at: `2026-12-12T15:${String(minute).padStart(2, "0")}:00Z`, finished_at: null, players: [], ...extra,
+  started_at: `2026-12-12T15:${String(minute).padStart(2, "0")}:00Z`, finished_at: null, updated_at: "2026-12-12T15:00:00Z", players: [], ...extra,
 });
 
 function renderPanel(teams: GameTeamWithMembers[], rounds: GameRound[] = [], participants = people) {

@@ -27,7 +27,7 @@ vi.mock("@/services/playersService", () => ({
 }));
 vi.mock("@/services/roundsService", () => ({ roundsService: { listByGame: svc.listByGame } }));
 
-import { useFreshGame, useGameDetail, usePatchParticipant, useToggleMember } from "./gameQueries";
+import { roundsRefetchInterval, useFreshGame, useGameDetail, usePatchParticipant, useToggleMember } from "./gameQueries";
 
 function deferred<T = void>() {
   let resolve!: (v: T) => void;
@@ -195,5 +195,14 @@ describe("useFreshGame", () => {
       await result.current();
     });
     expect(svc.getDetail.mock.calls.length).toBe(calls);
+  });
+});
+
+describe("roundsRefetchInterval", () => {
+  it("polls every 5 s only while a round is playing", () => {
+    expect(roundsRefetchInterval([])).toBe(false);
+    expect(roundsRefetchInterval(undefined)).toBe(false);
+    expect(roundsRefetchInterval([{ status: "finished" } as never])).toBe(false);
+    expect(roundsRefetchInterval([{ status: "playing" } as never])).toBe(5000);
   });
 });

@@ -15,7 +15,7 @@ export const roundsService = {
     const { data, error } = await supabase
       .from("game_rounds")
       .select(
-        "id, game_id, team_a_id, team_b_id, score_a, score_b, status, started_at, finished_at, game_round_players ( player_id, team_id, player:players ( full_name ) )",
+        "id, game_id, team_a_id, team_b_id, score_a, score_b, status, started_at, finished_at, updated_at, game_round_players ( player_id, team_id, player:players ( full_name ) )",
       )
       .eq("game_id", gameId)
       .order("started_at", { ascending: true });
@@ -48,6 +48,34 @@ export const roundsService = {
       p_score_b: scoreB,
     });
     if (error) throw error;
+  },
+
+  /** The score of the playing round, as it changes (absolute values: a repeat is safe). */
+  async setScore(roundId: string, scoreA: number, scoreB: number): Promise<void> {
+    const { error } = await supabase.rpc("set_round_score", {
+      p_round_id: roundId,
+      p_score_a: scoreA,
+      p_score_b: scoreB,
+    });
+    if (error) throw error;
+  },
+
+  /** Token of the game's scoreboard link, if one was issued. */
+  async getBoardLink(gameId: string): Promise<string | null> {
+    const { data, error } = await supabase
+      .from("game_board_links")
+      .select("token")
+      .eq("game_id", gameId)
+      .maybeSingle();
+    if (error) throw error;
+    return (data as { token: string } | null)?.token ?? null;
+  },
+
+  /** A new scoreboard link; the old one stops working. */
+  async issueBoardLink(gameId: string): Promise<string> {
+    const { data, error } = await supabase.rpc("issue_board_link", { p_game_id: gameId });
+    if (error) throw error;
+    return data as string;
   },
 
   /** Cancel a playing round or delete a finished one. */
