@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { PlayersSkeleton } from "@/components/skeletons/ScreenSkeletons";
-import { Plus, Users } from "lucide-react";
+import { BarChart3, Plus, Users } from "lucide-react";
+import { Link } from "react-router-dom";
 import {
   Avatar,
   Banner,
+  Button,
   EmptyState,
   IconButton,
   ListRow,
@@ -86,9 +88,18 @@ export default function PlayersPage() {
         title="Игроки"
         subtitle={`${players.filter((p) => p.is_active).length} активных`}
         actions={
-          <IconButton label="Добавить игрока" variant="primary" onClick={() => setFormOpen(true)}>
-            <Plus className="size-5" />
-          </IconButton>
+          <>
+            {/* Public stats (/stats): the same page the group sees, no login. */}
+            <Button asChild variant="secondary">
+              <Link to="/stats" aria-label="Статистика игроков" title="Статистика игроков">
+                <BarChart3 />
+                Статистика
+              </Link>
+            </Button>
+            <IconButton label="Добавить игрока" variant="primary" onClick={() => setFormOpen(true)}>
+              <Plus className="size-5" />
+            </IconButton>
+          </>
         }
       />
 

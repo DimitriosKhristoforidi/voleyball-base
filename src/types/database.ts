@@ -88,6 +88,58 @@ export type Database = {
           },
         ];
       };
+      game_rounds: {
+        Row: {
+          id: string;
+          game_id: string;
+          team_a_id: string;
+          team_b_id: string;
+          score_a: number | null;
+          score_b: number | null;
+          status: "playing" | "finished";
+          started_at: string;
+          finished_at: string | null;
+        };
+        Insert: {
+          id?: string;
+          game_id: string;
+          team_a_id: string;
+          team_b_id: string;
+          score_a?: number | null;
+          score_b?: number | null;
+          status?: "playing" | "finished";
+          started_at?: string;
+          finished_at?: string | null;
+        };
+        Update: {
+          score_a?: number | null;
+          score_b?: number | null;
+          status?: "playing" | "finished";
+          finished_at?: string | null;
+        };
+        Relationships: [];
+      };
+      game_round_players: {
+        Row: { round_id: string; player_id: string; team_id: string };
+        Insert: { round_id: string; player_id: string; team_id: string };
+        Update: { round_id?: string; player_id?: string; team_id?: string };
+        Relationships: [
+          {
+            foreignKeyName: "game_round_players_round_id_fkey";
+            columns: ["round_id"];
+            isOneToOne: false;
+            referencedRelation: "game_rounds";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "game_round_players_player_id_fkey";
+            columns: ["player_id"];
+            isOneToOne: false;
+            referencedRelation: "players";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       game_teams: {
         Row: {
           color: string;
@@ -406,6 +458,14 @@ export type Database = {
       rating_log_games: {
         Args: Record<string, never>;
         Returns: { game_id: string; game_date: string; start_time: string | null; venue_name: string | null; raters: number }[];
+      };
+      start_round: {
+        Args: { p_game_id: string; p_team_a: string; p_team_b: string };
+        Returns: string;
+      };
+      finish_round: {
+        Args: { p_round_id: string; p_score_a: number; p_score_b: number };
+        Returns: undefined;
       };
       resolve_receipt: {
         Args: {

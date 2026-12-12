@@ -26,6 +26,8 @@ import { playersService } from "@/services/playersService";
 import { venuesService } from "@/services/venuesService";
 import { telegramService } from "@/services/telegramService";
 import { paymentQrService } from "@/services/paymentQrService";
+import { roundsService } from "@/services/roundsService";
+import { RoundsPanel } from "@/components/games/RoundsPanel";
 import { getPublicGameUrl, getRateGameUrl } from "@/lib/publicGameUrl";
 import { ratingWindow } from "@/lib/ratingWindow";
 import { todayInBishkek } from "@/lib/date";
@@ -52,6 +54,7 @@ import {
   type RosterFilter,
 } from "@/lib/roster";
 import type {
+  GameRound,
   EffectiveSkillsRow,
   SkillValues,
   GameDetail,
@@ -92,7 +95,8 @@ export default function GameDetailPage() {
     run: () => Promise<void>;
   }>(null);
   const [notice, setNotice] = useState<string | null>(null);
-  const [tab, setTab] = useState<"players" | "teams">("players");
+  const [tab, setTab] = useState<"players" | "rounds">("players");
+  const [rounds, setRounds] = useState<GameRound[]>([]);
   const [filter, setFilter] = useState<RosterFilter>("all");
   const [sheetId, setSheetId] = useState<string | null>(null);
   const [editOpen, setEditOpen] = useState(false);
@@ -109,11 +113,14 @@ export default function GameDetailPage() {
       setError(null);
     }
     try {
-      const [detail, players, effective] = await Promise.all([
+      const [detail, players, effective, gameRounds] = await Promise.all([
         gamesService.getDetail(id),
         playersService.list({ onlyActive: true }),
         playersService.listEffectiveSkills().catch(() => [] as EffectiveSkillsRow[]),
+        // Rounds are extra: an old server without them still opens the game.
+        roundsService.listByGame(id).catch(() => [] as GameRound[]),
       ]);
+      setRounds(gameRounds);
       setSkillsByPlayer(new Map(effective.map((r) => [r.player_id, r.skills])));
       if (!detail) {
         setError("Игра не найдена");
@@ -566,21 +573,30 @@ export default function GameDetailPage() {
         onChange={setTab}
         options={[
           { value: "players", label: `Игроки · ${counts.expected}` },
-          { value: "teams", label: `Команды · ${game.teams.length}` },
+          { value: "rounds", label: `Партии · ${rounds.filter((r) => r.status === "finished").length}` },
         ]}
       />
 
       <div className="mt-4 flex-1">
-        {tab === "teams" ? (
-          <TeamsBoard
-            gameId={game.id}
-            teams={game.teams}
-            participants={game.participants}
-            onChanged={refresh}
-            onSendTeams={cancelled ? undefined : openTeamsPreview}
-            teamsSending={teamsSending}
-            skillsByPlayer={skillsByPlayer}
-          />
+        {tab === "rounds" ? (
+          <>
+            <TeamsBoard
+              gameId={game.id}
+              teams={game.teams}
+              participants={game.participants}
+              onChanged={refresh}
+              onSendTeams={cancelled ? undefined : openTeamsPreview}
+              teamsSending={teamsSending}
+              skillsByPlayer={skillsByPlayer}
+            />
+            <RoundsPanel
+              gameId={game.id}
+              teams={game.teams}
+              participants={game.participants}
+              rounds={rounds}
+              onChanged={refresh}
+            />
+          </>
         ) : game.participants.length === 0 ? (
           <EmptyState
             title="Участников пока нет"
