@@ -1,65 +1,72 @@
 import { describe, expect, it } from "vitest";
-import { computeAutoSplit, playerStrengths, teamStrength } from "./teams";
+import { playerStrengths, splitPlayers, teamCountFor, teamStrength } from "./teams";
 import { PLAYER_ALL_SKILL_FIELDS, type ParticipantWithPlayer, type SkillValues } from "@/types/domain";
 
 const all = (v: number) => Object.fromEntries(PLAYER_ALL_SKILL_FIELDS.map((f) => [f, v])) as SkillValues;
 
 function part(id: string, status = "attended"): ParticipantWithPlayer {
   return {
-    id,
-    player_id: `p-${id}`,
+    id: `gp-${id}`,
+    player_id: id,
     status,
-    team_id: status === "absent" ? "t1" : null,
-    player: { id: `p-${id}`, full_name: id },
+    player: { id, full_name: id },
   } as unknown as ParticipantWithPlayer;
 }
-const teamOf = (split: { participantId: string; teamId: string | null }[], id: string) =>
-  split.find((s) => s.participantId === id)?.teamId;
+const people = (n: number) => Array.from({ length: n }, (_, i) => part(`P${i + 1}`));
+const sizes = (groups: string[][]) => groups.map((g) => g.length).sort((a, b) => b - a);
 
-describe("computeAutoSplit", () => {
-  it("splits evenly by count when nobody is rated", () => {
-    const ps = ["A", "B", "C", "D", "E", "F"].map((id) => part(id));
-    const split = computeAutoSplit(ps, ["t1", "t2"]);
-    expect(split.filter((s) => s.teamId === "t1")).toHaveLength(3);
-    expect(split.filter((s) => s.teamId === "t2")).toHaveLength(3);
+describe("teamCountFor", () => {
+  it("makes teams of six, at least two, none below four players", () => {
+    expect(teamCountFor(3)).toBe(0);
+    expect(teamCountFor(4)).toBe(2);
+    expect(teamCountFor(12)).toBe(2);
+    expect(teamCountFor(17)).toBe(2);
+    expect(teamCountFor(18)).toBe(3);
+    expect(teamCountFor(24)).toBe(4);
+  });
+});
+
+describe("splitPlayers", () => {
+  it("splits evenly: 4 → 2+2, 12 → 6+6, 14 → 7+7, 18 → 6+6+6, 20 → 7+7+6", () => {
+    expect(sizes(splitPlayers(people(3)))).toEqual([]);
+    expect(sizes(splitPlayers(people(4)))).toEqual([2, 2]);
+    expect(sizes(splitPlayers(people(12)))).toEqual([6, 6]);
+    expect(sizes(splitPlayers(people(14)))).toEqual([7, 7]);
+    expect(sizes(splitPlayers(people(18)))).toEqual([6, 6, 6]);
+    expect(sizes(splitPlayers(people(20)))).toEqual([7, 7, 6]);
+  });
+
+  it("keeps sizes within one even with strong players", () => {
+    const ps = people(19);
+    const eff = new Map(ps.map((p, i) => [p.player_id, all(i < 3 ? 10 : 2)]));
+    expect(sizes(splitPlayers(ps, eff))).toEqual([7, 6, 6]);
+  });
+
+  it("puts every player in exactly one team, by player id", () => {
+    const groups = splitPlayers(people(14));
+    expect(groups.flat().sort()).toEqual(people(14).map((p) => p.player_id).sort());
   });
 
   it("balances by effective skills from the map", () => {
-    const ps = [part("A"), part("B"), part("C")];
-    const eff = new Map([["p-A", all(10)], ["p-B", all(5)], ["p-C", all(5)]]);
-    const split = computeAutoSplit(ps, ["t1", "t2"], eff);
-    expect(teamOf(split, "B")).toBe(teamOf(split, "C"));
-    expect(teamOf(split, "A")).not.toBe(teamOf(split, "B"));
+    const ps = [part("A"), part("B"), part("C"), part("D")];
+    const eff = new Map([["A", all(10)], ["B", all(9)], ["C", all(2)], ["D", all(1)]]);
+    const groups = splitPlayers(ps, eff);
+    const teamOf = (id: string) => groups.findIndex((g) => g.includes(id));
+    expect(teamOf("A")).not.toBe(teamOf("B"));
+    expect(teamOf("C")).not.toBe(teamOf("D"));
   });
 
-  it("treats unrated players as the average of the rated ones", () => {
-    // Rated: A = 110 (all 10), B = 22 (all 2). Unrated C, D, E, F count as 66 each.
-    const ps = ["A", "B", "C", "D", "E", "F"].map((id) => part(id));
-    const eff = new Map([["p-A", all(10)], ["p-B", all(2)]]);
-    const split = computeAutoSplit(ps, ["t1", "t2"], eff);
-    const power = (id: string) => (id === "A" ? 110 : id === "B" ? 22 : 66);
-    const total = (t: string) =>
-      split.filter((s) => s.teamId === t).reduce((acc, s) => acc + power(s.participantId), 0);
-    expect(Math.abs(total("t1") - total("t2"))).toBeLessThanOrEqual(66);
-    expect(split.filter((s) => s.teamId === "t1")).toHaveLength(3);
+  it("takes only players marked «пришёл»", () => {
+    const groups = splitPlayers([...people(4), part("X", "confirmed"), part("Y", "absent")]);
+    expect(groups.flat()).not.toContain("X");
+    expect(groups.flat()).not.toContain("Y");
   });
+});
 
-  it("only players marked «пришёл» go into teams", () => {
-    const split = computeAutoSplit(
-      [part("A"), part("B"), part("C", "confirmed"), part("D", "invited")],
-      ["t1", "t2"],
-    );
-    expect(split.map((s) => s.participantId).sort()).toEqual(["A", "B"]);
-  });
-
-  it("benches absent players", () => {
-    const split = computeAutoSplit([part("A"), part("X", "absent")], ["t1", "t2"]);
-    expect(teamOf(split, "X")).toBeNull();
-  });
-
-  it("strengths shown on the board match the split: unrated = average of rated", () => {
+describe("playerStrengths", () => {
+  it("keys by player id; unrated = average of rated; only «пришёл»", () => {
     const ps = [part("A"), part("B"), part("C"), part("X", "absent")];
-    const eff = new Map([["p-A", all(10)], ["p-B", all(2)], ["p-X", all(10)]]);
+    const eff = new Map([["A", all(10)], ["B", all(2)], ["X", all(10)]]);
     const s = playerStrengths(ps, eff);
     expect(s.get("A")).toBe(110);
     expect(s.get("B")).toBe(22);
@@ -71,7 +78,7 @@ describe("computeAutoSplit", () => {
   it("team strength is a whole number even with one-decimal averages", () => {
     const odd = { ...all(7.3), skill_serve: 8.1, skill_block: 6.4 };
     const ps = [part("A"), part("B")];
-    const s = playerStrengths(ps, new Map([["p-A", odd], ["p-B", odd]]));
+    const s = playerStrengths(ps, new Map([["A", odd], ["B", odd]]));
     expect(teamStrength(["A", "B"], s)).toBe(Math.round(2 * (7.3 * 9 + 8.1 + 6.4)));
     expect(Number.isInteger(teamStrength(["A"], s))).toBe(true);
   });

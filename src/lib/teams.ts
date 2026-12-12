@@ -5,11 +5,6 @@ import {
   type SkillValues,
 } from "@/types/domain";
 
-export interface TeamAssignment {
-  participantId: string;
-  teamId: string | null;
-}
-
 /** Teams are made only from players marked «пришёл» (owner's rule). */
 export function canPlay(status: string): boolean {
   return status === "attended";
@@ -24,74 +19,46 @@ function shuffle<T>(items: T[]): T[] {
   return out;
 }
 
-interface Bucket {
-  teamId: string;
-  total: number;
-  count: number;
+/** Teams of six, at least two; fewer than four players can't be split. */
+export function teamCountFor(players: number): number {
+  return players < 4 ? 0 : Math.max(2, Math.floor(players / 6));
 }
 
 /**
- * Distribute a game's participants across the given teams.
+ * Split the players marked «пришёл» into `teamCountFor(n)` teams of player ids.
  *
- * - Only players marked «пришёл» are split; everyone else leaves their team.
- * - Strength = sum of the player's effective (peer) skills from the map.
- *   Unrated players count as the average strength of the rated players of
- *   this game, so a half-rated game still splits evenly.
- * - Greedy: strongest first, each into the currently weakest team (ties go
- *   to the smaller team); equal strengths are shuffled.
- * - If nobody is rated, the split is purely random (round-robin).
+ * - Sizes differ by at most one: each pick goes to a team with the fewest
+ *   players, and among those to the weakest one.
+ * - Strongest first; unrated players count as the average of the rated ones
+ *   (`playerStrengths`). Equal strengths are shuffled; nobody rated → random.
  */
-export function computeAutoSplit(
+export function splitPlayers(
   participants: ParticipantWithPlayer[],
-  teamIds: string[],
-  /** Effective (peer) skills per player id. Players missing here are unrated. */
   skillsByPlayer?: ReadonlyMap<string, SkillValues>,
-): TeamAssignment[] {
-  if (teamIds.length === 0) return [];
-
-  const assignments: TeamAssignment[] = [];
-  const playing: ParticipantWithPlayer[] = [];
-
-  for (const p of participants) {
-    if (!canPlay(p.status)) {
-      if (p.team_id) assignments.push({ participantId: p.id, teamId: null });
-    } else {
-      playing.push(p);
-    }
-  }
-
-  const buckets: Bucket[] = teamIds.map((teamId) => ({ teamId, total: 0, count: 0 }));
-
+): string[][] {
+  const playing = participants.filter((p) => canPlay(p.status));
+  const k = teamCountFor(playing.length);
+  if (k === 0) return [];
   const strength = playerStrengths(playing, skillsByPlayer);
-
-  if (strength.size === 0) {
-    // Pure random round-robin.
-    shuffle(playing).forEach((p, i) => {
-      const bucket = buckets[i % buckets.length];
-      bucket.count += 1;
-      assignments.push({ participantId: p.id, teamId: bucket.teamId });
-    });
-    return assignments;
-  }
-
+  const teams = Array.from({ length: k }, () => ({ ids: [] as string[], total: 0 }));
   const ranked = shuffle(playing)
-    .map((p) => ({ p, score: strength.get(p.id) ?? 0 }))
+    .map((p) => ({ id: p.player_id, score: strength.get(p.player_id) ?? 0 }))
     .sort((a, b) => b.score - a.score);
-
-  for (const { p, score } of ranked) {
-    const bucket = weakestByTotal(buckets);
-    bucket.total += score;
-    bucket.count += 1;
-    assignments.push({ participantId: p.id, teamId: bucket.teamId });
+  for (const { id, score } of ranked) {
+    const fewest = Math.min(...teams.map((t) => t.ids.length));
+    const team = teams
+      .filter((t) => t.ids.length === fewest)
+      .reduce((best, t) => (t.total < best.total ? t : best));
+    team.ids.push(id);
+    team.total += score;
   }
-
-  return assignments;
+  return teams.map((t) => t.ids);
 }
 
 /**
- * Strength per playing participant id: sum of effective skills; unrated players
- * get the average strength of the rated ones. Empty when nobody is rated.
- * The same numbers drive computeAutoSplit and the strength shown on the board.
+ * Strength per player id (players marked «пришёл»): sum of effective skills;
+ * unrated players get the average strength of the rated ones. Empty when
+ * nobody is rated. The same numbers drive splitPlayers and the board.
  */
 export function playerStrengths(
   participants: ParticipantWithPlayer[],
@@ -101,22 +68,15 @@ export function playerStrengths(
   const rated = new Map<string, number>();
   for (const p of playing) {
     const s = skillsByPlayer?.get(p.player_id);
-    if (s && playerHasSkills(s)) rated.set(p.id, playerSkillTotal(s));
+    if (s && playerHasSkills(s)) rated.set(p.player_id, playerSkillTotal(s));
   }
   if (rated.size === 0) return rated;
   const avg = [...rated.values()].reduce((a, b) => a + b, 0) / rated.size;
-  return new Map(playing.map((p) => [p.id, rated.get(p.id) ?? avg]));
+  return new Map(playing.map((p) => [p.player_id, rated.get(p.player_id) ?? avg]));
 }
 
 /** Team strength for display: whole number. */
-export function teamStrength(participantIds: string[], strengths: ReadonlyMap<string, number>): number {
-  return Math.round(participantIds.reduce((acc, id) => acc + (strengths.get(id) ?? 0), 0));
+export function teamStrength(playerIds: string[], strengths: ReadonlyMap<string, number>): number {
+  return Math.round(playerIds.reduce((acc, id) => acc + (strengths.get(id) ?? 0), 0));
 }
 
-function weakestByTotal(buckets: Bucket[]): Bucket {
-  return buckets.reduce((best, b) =>
-    b.total < best.total || (b.total === best.total && b.count < best.count)
-      ? b
-      : best,
-  );
-}
