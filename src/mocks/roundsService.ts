@@ -2,19 +2,18 @@ import type * as Real from "../services/roundsService";
 import type { GameRound, PlayerRounds } from "@/types/domain";
 import { db, sleep, uid } from "./data";
 
-type MockRound = Omit<GameRound, "players"> & { players: { participant_id: string; team_id: string }[] };
+type MockRound = Omit<GameRound, "players"> & { players: { player_id: string; team_id: string }[] };
 
 const NOT_GOING = new Set(["cancelled", "absent", "waitlist"]);
 
 function snapshot(gameId: string, teamA: string, teamB: string) {
   return db.participants
     .filter((p) => p.game_id === gameId && (p.team_id === teamA || p.team_id === teamB) && !NOT_GOING.has(p.status))
-    .map((p) => ({ participant_id: p.id, team_id: p.team_id! }));
+    .map((p) => ({ player_id: p.player_id, team_id: p.team_id! }));
 }
 
-function nameOf(participantId: string): string {
-  const gp = db.participants.find((p) => p.id === participantId);
-  return db.players.find((p) => p.id === gp?.player_id)?.full_name ?? "";
+function nameOf(playerId: string): string {
+  return db.players.find((p) => p.id === playerId)?.full_name ?? "";
 }
 
 // Demo: five finished rounds in today's game (enough for «Чаще выигрывает с»).
@@ -38,7 +37,7 @@ export const roundsService: typeof Real.roundsService = {
     return rounds
       .filter((r) => r.game_id === gameId)
       .sort((a, b) => a.started_at.localeCompare(b.started_at))
-      .map((r) => ({ ...r, players: r.players.map((p) => ({ ...p, full_name: nameOf(p.participant_id) })) }));
+      .map((r) => ({ ...r, players: r.players.map((p) => ({ ...p, full_name: nameOf(p.player_id) })) }));
   },
   async start(gameId, teamA, teamB) {
     await sleep();
@@ -75,9 +74,8 @@ export const roundsService: typeof Real.roundsService = {
 
 /** Same numbers get_public_player computes (window and cancelled games aside). */
 export function mockPlayerRounds(playerId: string): PlayerRounds {
-  const playerOf = (participantId: string) => db.participants.find((p) => p.id === participantId)?.player_id;
   const mine = rounds.flatMap((r) => {
-    const me = r.players.find((p) => playerOf(p.participant_id) === playerId);
+    const me = r.players.find((p) => p.player_id === playerId);
     if (r.status !== "finished" || !me) return [];
     const aWon = r.score_a! > r.score_b!;
     return [{ r, team: me.team_id, won: me.team_id === r.team_a_id ? aWon : !aWon }];
@@ -85,7 +83,7 @@ export function mockPlayerRounds(playerId: string): PlayerRounds {
   const together = new Map<string, { played: number; won: number }>();
   for (const m of mine) {
     for (const p of m.r.players) {
-      const pid = playerOf(p.participant_id);
+      const pid = p.player_id;
       if (p.team_id !== m.team || !pid || pid === playerId) continue;
       const t = together.get(pid) ?? { played: 0, won: 0 };
       t.played += 1;

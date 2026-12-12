@@ -386,7 +386,7 @@ export type GameRound = {
   started_at: string;
   finished_at: string | null;
   /** Lineup snapshot taken when the score is entered; empty while playing. */
-  players: { participant_id: string; team_id: string; full_name: string }[];
+  players: { player_id: string; team_id: string; full_name: string }[];
 };
 
 /** A player's finished rounds of the last 90 days. */

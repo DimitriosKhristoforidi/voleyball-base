@@ -73,7 +73,7 @@ describe("RoundsPanel", () => {
   it("lists finished rounds numbered by start time, newest first, with lineups on tap", () => {
     renderPanel([blue, red, green], [
       round("r2", 30, { team_b_id: "t3", score_a: 25, score_b: 21, status: "finished",
-        players: [{ participant_id: "gp-Аня", team_id: "t1", full_name: "Аня" }, { participant_id: "gp-Вика", team_id: "t3", full_name: "Вика" }] }),
+        players: [{ player_id: "p-Аня", team_id: "t1", full_name: "Аня" }, { player_id: "p-Вика", team_id: "t3", full_name: "Вика" }] }),
       round("r1", 0, { score_a: 18, score_b: 25, status: "finished" }),
     ]);
     const rows = screen.getAllByRole("button", { name: /^Партия \d/ });

@@ -120,9 +120,9 @@ export type Database = {
         Relationships: [];
       };
       game_round_players: {
-        Row: { round_id: string; participant_id: string; team_id: string };
-        Insert: { round_id: string; participant_id: string; team_id: string };
-        Update: { round_id?: string; participant_id?: string; team_id?: string };
+        Row: { round_id: string; player_id: string; team_id: string };
+        Insert: { round_id: string; player_id: string; team_id: string };
+        Update: { round_id?: string; player_id?: string; team_id?: string };
         Relationships: [
           {
             foreignKeyName: "game_round_players_round_id_fkey";
@@ -132,10 +132,10 @@ export type Database = {
             referencedColumns: ["id"];
           },
           {
-            foreignKeyName: "game_round_players_participant_id_fkey";
-            columns: ["participant_id"];
+            foreignKeyName: "game_round_players_player_id_fkey";
+            columns: ["player_id"];
             isOneToOne: false;
-            referencedRelation: "game_participants";
+            referencedRelation: "players";
             referencedColumns: ["id"];
           },
         ];

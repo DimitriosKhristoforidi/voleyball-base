@@ -23,7 +23,7 @@ describe("mock roundsService", () => {
       (p) => p.game_id === "game-today" && (p.team_id === "t1" || p.team_id === "t2")
         && !["cancelled", "absent", "waitlist"].includes(p.status),
     );
-    expect(done.players.map((p) => p.participant_id).sort()).toEqual(going.map((p) => p.id).sort());
+    expect(done.players.map((p) => p.player_id).sort()).toEqual(going.map((p) => p.player_id).sort());
     expect(done.players.every((p) => p.full_name.length > 0)).toBe(true);
 
     await roundsService.remove(id);

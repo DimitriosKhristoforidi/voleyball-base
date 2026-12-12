@@ -159,7 +159,7 @@ export function RoundsPanel({ gameId, teams, participants, rounds, onChanged }: 
                           {r.players
                             .filter((p) => p.team_id === tid)
                             .map((p) => (
-                              <li key={p.participant_id} className="truncate">
+                              <li key={p.player_id} className="truncate">
                                 {p.full_name}
                               </li>
                             ))}

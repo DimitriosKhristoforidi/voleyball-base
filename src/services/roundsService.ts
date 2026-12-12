@@ -3,9 +3,9 @@ import type { GameRound } from "@/types/domain";
 
 type Row = Omit<GameRound, "players"> & {
   game_round_players: {
-    participant_id: string;
+    player_id: string;
     team_id: string;
-    participant: { player: { full_name: string } | null } | null;
+    player: { full_name: string } | null;
   }[];
 };
 
@@ -15,7 +15,7 @@ export const roundsService = {
     const { data, error } = await supabase
       .from("game_rounds")
       .select(
-        "id, game_id, team_a_id, team_b_id, score_a, score_b, status, started_at, finished_at, game_round_players ( participant_id, team_id, participant:game_participants ( player:players ( full_name ) ) )",
+        "id, game_id, team_a_id, team_b_id, score_a, score_b, status, started_at, finished_at, game_round_players ( player_id, team_id, player:players ( full_name ) )",
       )
       .eq("game_id", gameId)
       .order("started_at", { ascending: true });
@@ -23,9 +23,9 @@ export const roundsService = {
     return ((data ?? []) as unknown as Row[]).map(({ game_round_players, ...r }) => ({
       ...r,
       players: game_round_players.map((p) => ({
-        participant_id: p.participant_id,
+        player_id: p.player_id,
         team_id: p.team_id,
-        full_name: p.participant?.player?.full_name ?? "",
+        full_name: p.player?.full_name ?? "",
       })),
     }));
   },

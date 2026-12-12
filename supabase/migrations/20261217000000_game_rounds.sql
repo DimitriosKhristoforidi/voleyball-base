@@ -26,12 +26,14 @@ create unique index if not exists game_rounds_one_playing
 
 create table if not exists public.game_round_players (
   round_id uuid not null references public.game_rounds(id) on delete cascade,
-  -- Removing someone from the game drops them from its rounds too.
-  participant_id uuid not null references public.game_participants(id) on delete cascade,
-  team_id uuid not null references public.game_teams(id),
-  primary key (round_id, participant_id)
+  -- The player, not their game_participants row: removing someone from the
+  -- game later keeps them in the rounds they played.
+  player_id uuid not null references public.players(id) on delete cascade,
+  -- Cascade is safe: the round itself (NO ACTION above) keeps a team that played.
+  team_id uuid not null references public.game_teams(id) on delete cascade,
+  primary key (round_id, player_id)
 );
-create index if not exists game_round_players_participant_idx on public.game_round_players(participant_id);
+create index if not exists game_round_players_player_idx on public.game_round_players(player_id);
 
 alter table public.game_rounds enable row level security;
 alter table public.game_round_players enable row level security;
@@ -74,8 +76,8 @@ begin
     raise exception 'round not found';
   end if;
   if r.status = 'playing' then
-    insert into public.game_round_players (round_id, participant_id, team_id)
-    select r.id, gp.id, gp.team_id
+    insert into public.game_round_players (round_id, player_id, team_id)
+    select r.id, gp.player_id, gp.team_id
     from public.game_participants gp
     where gp.game_id = r.game_id
       and gp.team_id in (r.team_a_id, r.team_b_id)
@@ -106,17 +108,12 @@ begin
     raise exception 'player not found';
   end if;
 
-  -- Round snapshots of the duplicate move to the kept player's participant in
-  -- the same game (or go, if the kept one is already in that round).
+  -- Round snapshots of the duplicate move to the kept player (or go, if the
+  -- kept one is already in that round).
   delete from public.game_round_players rp
-    using public.game_participants s, public.game_participants t
-    where rp.participant_id = s.id and s.player_id = p_from
-      and t.game_id = s.game_id and t.player_id = p_into
-      and exists (select 1 from public.game_round_players x where x.round_id = rp.round_id and x.participant_id = t.id);
-  update public.game_round_players rp set participant_id = t.id
-    from public.game_participants s, public.game_participants t
-    where rp.participant_id = s.id and s.player_id = p_from
-      and t.game_id = s.game_id and t.player_id = p_into;
+    where rp.player_id = p_from
+      and exists (select 1 from public.game_round_players x where x.round_id = rp.round_id and x.player_id = p_into);
+  update public.game_round_players set player_id = p_into where player_id = p_from;
 
   delete from public.game_participants s
     where s.player_id = p_from
@@ -190,10 +187,9 @@ set search_path = public, pg_temp as $$
         select r.id, rp.team_id,
           case when rp.team_id = r.team_a_id then r.score_a > r.score_b else r.score_b > r.score_a end as won
         from public.game_round_players rp
-        join public.game_participants gp on gp.id = rp.participant_id
         join public.game_rounds r on r.id = rp.round_id
         join public.games g on g.id = r.game_id
-        where gp.player_id = p_player_id and r.status = 'finished'
+        where rp.player_id = p_player_id and r.status = 'finished'
           and g.status <> 'cancelled' and g.game_date > public.bishkek_today() - 90
       )
       select jsonb_build_object(
@@ -206,9 +202,8 @@ set search_path = public, pg_temp as $$
             select p.id as player_id, p.full_name, count(*) as played, count(*) filter (where m.won) as won
             from mine m
             join public.game_round_players rp2 on rp2.round_id = m.id and rp2.team_id = m.team_id
-            join public.game_participants gp2 on gp2.id = rp2.participant_id
-            join public.players p on p.id = gp2.player_id
-            where gp2.player_id <> p_player_id
+            join public.players p on p.id = rp2.player_id
+            where rp2.player_id <> p_player_id
             group by p.id, p.full_name
             having count(*) >= 5
             order by count(*) filter (where m.won)::numeric / count(*) desc, count(*) desc

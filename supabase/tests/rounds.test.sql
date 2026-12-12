@@ -65,10 +65,10 @@ select finish_round((select id from t_round), 25, 21);
 do $$ begin
   assert (select status = 'finished' and score_a = 25 and score_b = 21 and finished_at is not null
     from game_rounds where id = (select id from t_round)), 'finished with score';
-  assert (select array_agg(participant_id::text order by participant_id) from game_round_players) = array[
-    'd3000000-0000-0000-0000-000000000001', 'd3000000-0000-0000-0000-000000000002',
-    'd3000000-0000-0000-0000-000000000003', 'd3000000-0000-0000-0000-000000000004'], 'snapshot: T1 and T2, no cancelled, no T3';
-  assert (select team_id from game_round_players where participant_id = 'd3000000-0000-0000-0000-000000000003')
+  assert (select array_agg(player_id::text order by player_id) from game_round_players) = array[
+    'a3000000-0000-0000-0000-000000000001', 'a3000000-0000-0000-0000-000000000002',
+    'a3000000-0000-0000-0000-000000000003', 'a3000000-0000-0000-0000-000000000004'], 'snapshot: T1 and T2, no cancelled, no T3';
+  assert (select team_id from game_round_players where player_id = 'a3000000-0000-0000-0000-000000000003')
     = 'c3000000-0000-0000-0000-000000000002', 'team kept in snapshot';
 end $$;
 
@@ -80,7 +80,7 @@ set role authenticated;
 select finish_round((select id from t_round), 21, 25);
 do $$ begin
   assert (select score_a = 21 and score_b = 25 from game_rounds where id = (select id from t_round)), 'score fixed';
-  assert (select team_id from game_round_players where participant_id = 'd3000000-0000-0000-0000-000000000001')
+  assert (select team_id from game_round_players where player_id = 'a3000000-0000-0000-0000-000000000001')
     = 'c3000000-0000-0000-0000-000000000001', 'snapshot untouched';
 end $$;
 
@@ -96,23 +96,30 @@ select pg_temp.expect_error($q$select start_round('b3000000-0000-0000-0000-00000
   'c3000000-0000-0000-0000-000000000009', 'c3000000-0000-0000-0000-000000000009')$q$, 'permission denied');
 reset role;
 
+\echo '  rounds: removing someone from the game keeps them in played rounds'
+delete from game_participants where id = 'd3000000-0000-0000-0000-000000000004';
+do $$ begin
+  assert (select count(*) from game_round_players where round_id = (select id from t_round)
+    and player_id = 'a3000000-0000-0000-0000-000000000004') = 1, 'Дима still in the snapshot';
+end $$;
+
 \echo '  rounds: merging a duplicate moves its snapshot rows to the kept player'
 -- Ильяс is a duplicate of Бек: both at game G; put Ильяс into a finished round alone.
 insert into game_rounds (id, game_id, team_a_id, team_b_id, score_a, score_b, status, finished_at) values
   ('e3000000-0000-0000-0000-000000000001', 'b3000000-0000-0000-0000-000000000001',
    'c3000000-0000-0000-0000-000000000001', 'c3000000-0000-0000-0000-000000000003', 25, 10, 'finished', now());
 insert into game_round_players values
-  ('e3000000-0000-0000-0000-000000000001', 'd3000000-0000-0000-0000-000000000007', 'c3000000-0000-0000-0000-000000000001');
+  ('e3000000-0000-0000-0000-000000000001', 'a3000000-0000-0000-0000-000000000007', 'c3000000-0000-0000-0000-000000000001');
 -- and both in the first round: the duplicate row goes, the kept one stays.
 insert into game_round_players values
-  ((select id from t_round), 'd3000000-0000-0000-0000-000000000007', 'c3000000-0000-0000-0000-000000000001');
+  ((select id from t_round), 'a3000000-0000-0000-0000-000000000007', 'c3000000-0000-0000-0000-000000000001');
 select merge_players('a3000000-0000-0000-0000-000000000007', 'a3000000-0000-0000-0000-000000000002');
 do $$ begin
-  assert (select participant_id from game_round_players where round_id = 'e3000000-0000-0000-0000-000000000001')
-    = 'd3000000-0000-0000-0000-000000000002', 'snapshot moved to Бек';
+  assert (select player_id from game_round_players where round_id = 'e3000000-0000-0000-0000-000000000001')
+    = 'a3000000-0000-0000-0000-000000000002', 'snapshot moved to Бек';
   assert (select count(*) from game_round_players where round_id = (select id from t_round)
-    and participant_id = 'd3000000-0000-0000-0000-000000000002') = 1, 'no double row';
-  assert (select count(*) from game_round_players where participant_id = 'd3000000-0000-0000-0000-000000000007') = 0;
+    and player_id = 'a3000000-0000-0000-0000-000000000002') = 1, 'no double row';
+  assert (select count(*) from game_round_players where player_id = 'a3000000-0000-0000-0000-000000000007') = 0;
 end $$;
 
 \echo '  rounds: deleting a game with rounds deletes them'
@@ -145,16 +152,16 @@ select ('e3000000-0000-0000-0000-00000000001' || n)::uuid, 'b3000000-0000-0000-0
 from generate_series(1, 6) n;
 insert into game_round_players
 select ('e3000000-0000-0000-0000-00000000001' || n)::uuid, p, 'c3000000-0000-0000-0000-000000000031'
-from generate_series(1, 6) n, unnest(array['d3000000-0000-0000-0000-000000000031', 'd3000000-0000-0000-0000-000000000032']::uuid[]) p;
+from generate_series(1, 6) n, unnest(array['a3000000-0000-0000-0000-000000000001', 'a3000000-0000-0000-0000-000000000002']::uuid[]) p;
 insert into game_round_players
-select ('e3000000-0000-0000-0000-00000000001' || n)::uuid, 'd3000000-0000-0000-0000-000000000033',
+select ('e3000000-0000-0000-0000-00000000001' || n)::uuid, 'a3000000-0000-0000-0000-000000000003',
   case when n <= 2 then 'c3000000-0000-0000-0000-000000000031' else 'c3000000-0000-0000-0000-000000000032' end::uuid
 from generate_series(1, 6) n;
 insert into game_rounds (id, game_id, team_a_id, team_b_id, score_a, score_b, status, finished_at) values
   ('e3000000-0000-0000-0000-000000000041', 'b3000000-0000-0000-0000-000000000004',
    'c3000000-0000-0000-0000-000000000041', 'c3000000-0000-0000-0000-000000000042', 25, 1, 'finished', now());
 insert into game_round_players values
-  ('e3000000-0000-0000-0000-000000000041', 'd3000000-0000-0000-0000-000000000041', 'c3000000-0000-0000-0000-000000000041');
+  ('e3000000-0000-0000-0000-000000000041', 'a3000000-0000-0000-0000-000000000001', 'c3000000-0000-0000-0000-000000000041');
 set role anon;
 do $$ declare r jsonb := (get_public_player('a3000000-0000-0000-0000-000000000001')::jsonb)->'rounds'; begin
   assert (r->>'played')::int = 6, 'played 6, got ' || r::text;
