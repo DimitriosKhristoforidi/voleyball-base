@@ -25,6 +25,10 @@ const mockAliases = [
 
 export default defineConfig(({ mode }) => ({
   plugins: [react(), tailwindcss()],
+  define: {
+    // A new build drops the cache saved in the browser (data shapes may change).
+    __BUILD_ID__: JSON.stringify(String(Date.now())),
+  },
   resolve: {
     alias: [
       ...(mode === "mock" ? mockAliases : []),

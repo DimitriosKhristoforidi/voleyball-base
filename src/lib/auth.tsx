@@ -1,3 +1,4 @@
+import { clearQueryCache } from "@/lib/queryClient";
 import {
   createContext,
   useContext,
@@ -55,6 +56,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       async signOut() {
         const { error } = await supabase.auth.signOut();
         if (error) throw error;
+        clearQueryCache();
       },
     }),
     [session, loading],
