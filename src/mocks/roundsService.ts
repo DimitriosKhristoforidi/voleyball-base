@@ -33,8 +33,23 @@ const rounds: MockRound[] = SCORES.map(([a, b], i) => ({
   status: "finished",
   started_at: new Date(Date.now() - (100 - i * 20) * 60_000).toISOString(),
   finished_at: new Date(Date.now() - (90 - i * 20) * 60_000).toISOString(),
+  updated_at: new Date(Date.now() - (90 - i * 20) * 60_000).toISOString(),
   players: snapshot("game-today", "t1", "t2"),
 }));
+
+/** Shared with the mock boardService: same rounds behind the link. */
+export const mockRounds = rounds;
+export { snapshot as mockSnapshot };
+
+/** Scoreboard links per game (the demo game has one). */
+export const mockBoardLinks = new Map<string, string>([["game-today", "demo-board"]]);
+
+export function assertRoundScore(status: "playing" | "finished", a: number, b: number) {
+  const ok = (n: number) => Number.isInteger(n) && n >= 0 && n <= 99;
+  if (!ok(a) || !ok(b) || (status === "finished" && a === b)) {
+    throw new Error('new row for relation "game_rounds" violates check constraint "game_rounds_score"');
+  }
+}
 
 export const roundsService: typeof Real.roundsService = {
   async listByGame(gameId) {
@@ -60,15 +75,34 @@ export const roundsService: typeof Real.roundsService = {
       status: "playing",
       started_at: new Date().toISOString(),
       finished_at: null,
+      updated_at: new Date().toISOString(),
       players: [],
     });
     return id;
   },
+  async setScore(roundId, scoreA, scoreB) {
+    await sleep();
+    const r = rounds.find((x) => x.id === roundId);
+    if (!r || r.status !== "playing") throw new Error("round not playing");
+    assertRoundScore("playing", scoreA, scoreB);
+    Object.assign(r, { score_a: scoreA, score_b: scoreB, updated_at: new Date().toISOString() });
+  },
+  async getBoardLink(gameId) {
+    await sleep();
+    return mockBoardLinks.get(gameId) ?? null;
+  },
+  async issueBoardLink(gameId) {
+    await sleep();
+    const token = uid("board");
+    mockBoardLinks.set(gameId, token);
+    return token;
+  },
   async finish(roundId, scoreA, scoreB) {
     await sleep();
     const r = rounds.find((x) => x.id === roundId)!;
+    assertRoundScore("finished", scoreA, scoreB);
     if (r.status === "playing") r.players = snapshot(r.game_id, r.team_a_id, r.team_b_id);
-    Object.assign(r, { score_a: scoreA, score_b: scoreB, status: "finished", finished_at: r.finished_at ?? new Date().toISOString() });
+    Object.assign(r, { score_a: scoreA, score_b: scoreB, status: "finished", finished_at: r.finished_at ?? new Date().toISOString(), updated_at: new Date().toISOString() });
   },
   async remove(roundId) {
     await sleep();

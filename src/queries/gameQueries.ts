@@ -36,12 +36,37 @@ export function useEffectiveSkills() {
   });
 }
 
-export function useRounds(gameId: string) {
+/** Live score: poll every 5 s while a round is playing, otherwise not at all. */
+export function roundsRefetchInterval(rounds?: GameRound[]): number | false {
+  return rounds?.some((r) => r.status === "playing") ? 5000 : false;
+}
+
+export function useRounds(gameId: string, opts: { live?: boolean } = {}) {
+  const live = opts.live ?? true;
   return useQuery({
     queryKey: qk.rounds(gameId),
     // Rounds are extra: an old server without them still opens the game.
     queryFn: () => roundsService.listByGame(gameId).catch(() => [] as GameRound[]),
+    refetchInterval: (q) => (live ? roundsRefetchInterval(q.state.data) : false),
   });
+}
+
+/** Token of the game's scoreboard link (null: none issued yet). */
+export function useBoardLink(gameId: string) {
+  return useQuery({
+    queryKey: qk.boardLink(gameId),
+    queryFn: () => roundsService.getBoardLink(gameId),
+  });
+}
+
+/** Issues a new link (the old one stops working) and puts it in the cache. */
+export function useIssueBoardLink(gameId: string) {
+  const client = useQueryClient();
+  return async () => {
+    const token = await roundsService.issueBoardLink(gameId);
+    client.setQueryData(qk.boardLink(gameId), token);
+    return token;
+  };
 }
 
 /**

@@ -5,6 +5,8 @@
 import { useState, type ReactNode } from "react";
 import { Banknote, Check, ChevronLeft, Ellipsis, Moon, Plus, Send, Sun, Trash2, Users } from "lucide-react";
 import {
+  QrCode,
+  ScorePad,
   ActionBar,
   AppInput,
   AppModal,
@@ -62,6 +64,7 @@ export default function UiShowcasePage() {
   const [modal, setModal] = useState(false);
   const [sheet, setSheet] = useState(false);
   const [confirm, setConfirm] = useState(false);
+  const [score, setScore] = useState<[number, number]>([0, 0]);
 
   return (
     <div className="min-h-screen bg-background px-4 py-6 text-foreground sm:px-6">
@@ -221,6 +224,25 @@ export default function UiShowcasePage() {
             <div className="text-[26px] font-bold">Ср, 2 декабря</div>
           </Card>
           <ProgressBar value={2} max={10} label="Прогресс" tone="accent" />
+        </Section>
+
+        <Section title="ScorePad · QrCode">
+          <div className="flex h-56 overflow-hidden rounded-[20px]">
+            <ScorePad
+              label="Синие"
+              value={score[0]}
+              colorClass="bg-blue-500"
+              onPoint={(d) => setScore(([a, b]) => [Math.max(0, a + d), b])}
+            />
+            <ScorePad
+              label="Белые"
+              value={score[1]}
+              colorClass="bg-amber-500"
+              onPoint={(d) => setScore(([a, b]) => [a, Math.max(0, b + d)])}
+            />
+          </div>
+          <p className="text-sm text-muted">Тап или свайп вверх — +1, свайп вниз — −1.</p>
+          <QrCode value="https://voleyball-base.vercel.app/board/demo-board" label="QR табло" size={160} />
         </Section>
 
         <Section title="ListRow · SectionTitle">

@@ -37,6 +37,8 @@ import {
   useGameDetail,
   usePatchParticipant,
   useRounds,
+  useBoardLink,
+  useIssueBoardLink,
   useToggleMember,
 } from "@/queries/gameQueries";
 import { getPublicGameUrl, getRateGameUrl } from "@/lib/publicGameUrl";
@@ -90,7 +92,10 @@ export default function GameDetailPage() {
   const loading = gameQuery.isPending;
   const activePlayers = useActivePlayers().data ?? [];
   const skillsByPlayer = useEffectiveSkills().data ?? NO_SKILLS;
-  const roundsData = useRounds(gameId).data;
+  const [boardOpen, setBoardOpen] = useState(false);
+  const roundsData = useRounds(gameId, { live: !boardOpen }).data;
+  const boardToken = useBoardLink(gameId).data ?? null;
+  const issueBoardLink = useIssueBoardLink(gameId);
   const rounds = useMemo(() => roundsData ?? [], [roundsData]);
   const playedTeamIds = useMemo(
     () => new Set(rounds.flatMap((r) => [r.team_a_id, r.team_b_id])),
@@ -562,6 +567,8 @@ export default function GameDetailPage() {
             participants={game.participants}
             rounds={rounds}
             onChanged={() => invalidateRounds(client, gameId)}
+            boardLink={cancelled ? undefined : { token: boardToken, issue: issueBoardLink }}
+            onBoardOpenChange={setBoardOpen}
           />
         ) : game.participants.length === 0 ? (
           <EmptyState

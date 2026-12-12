@@ -388,6 +388,8 @@ export type GameRound = {
   status: "playing" | "finished";
   started_at: string;
   finished_at: string | null;
+  /** Last change of the score: a fresher copy on the device wins over it. */
+  updated_at: string;
   /** Lineup snapshot taken when the score is entered; empty while playing. */
   players: { player_id: string; team_id: string; full_name: string }[];
 };
@@ -468,3 +470,23 @@ export interface PaymentReceipt {
   amount_paid: number | null;
   participant_ids: string[];
 }
+
+/** The evening behind a scoreboard link: teams (players marked «пришёл») and rounds. */
+export type BoardView = {
+  game: {
+    id: string;
+    title: string | null;
+    game_date: string;
+    start_time: string | null;
+    end_time: string | null;
+    status: string;
+  };
+  teams: {
+    id: string;
+    name: string;
+    color: string;
+    sort_order: number;
+    players: { player_id: string; full_name: string }[];
+  }[];
+  rounds: Omit<GameRound, "players">[];
+};
