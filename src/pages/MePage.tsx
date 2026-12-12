@@ -1,10 +1,94 @@
+/** /me — the «Я» tab: the card of the player this device remembers, or «Кто ты?». */
+import { useEffect, useMemo, useState } from "react";
+import { Users } from "lucide-react";
+import { Banner, Button, EmptyState, ListRow, ScreenHeader, SearchField } from "@/components/ui";
 import { PublicShell } from "@/components/layout/PublicShell";
-import { ScreenHeader } from "@/components/ui";
+import { PublicPlayerView } from "@/components/players/PublicPlayerView";
+import { PublicPlayerSkeleton, StatsSkeleton } from "@/components/skeletons/ScreenSkeletons";
+import { forgetMe, loadMe, saveMe } from "@/lib/ratingDraft";
+import { usePublicPlayer, usePublicStats } from "@/queries/publicQueries";
 
 export default function MePage() {
+  const [meId, setMeId] = useState<string | null>(() => loadMe());
+
+  const pick = (id: string) => {
+    saveMe(id);
+    setMeId(id);
+  };
+  const forget = () => {
+    forgetMe();
+    setMeId(null);
+  };
+
+  return meId ? <MyCard id={meId} onGone={forget} /> : <WhoAreYou onPick={pick} />;
+}
+
+function MyCard({ id, onGone }: { id: string; onGone: () => void }) {
+  const query = usePublicPlayer(id);
+  const player = query.data;
+
+  // Merged or deleted since the device remembered them: ask again.
+  useEffect(() => {
+    if (player === null) onGone();
+  }, [player, onGone]);
+
+  if (player === undefined && query.error) {
+    return (
+      <PublicShell>
+        <Banner tone="danger">{query.error instanceof Error ? query.error.message : "Не удалось загрузить"}</Banner>
+      </PublicShell>
+    );
+  }
+  if (!player) {
+    return (
+      <PublicShell>
+        <PublicPlayerSkeleton />
+      </PublicShell>
+    );
+  }
   return (
-    <PublicShell wide>
-      <ScreenHeader title="Я" />
+    <PublicShell>
+      <PublicPlayerView player={player} back={false} />
+      <Button variant="secondary" className="mt-6 w-full" onClick={onGone}>
+        Это не я
+      </Button>
+    </PublicShell>
+  );
+}
+
+function WhoAreYou({ onPick }: { onPick: (id: string) => void }) {
+  const [search, setSearch] = useState("");
+  const query = usePublicStats();
+  const stats = query.data;
+  const error = !stats && query.error ? (query.error instanceof Error ? query.error.message : "Не удалось загрузить") : null;
+
+  const players = useMemo(() => {
+    const q = search.trim().toLocaleLowerCase("ru");
+    return [...(stats?.players ?? [])]
+      .filter((p) => !q || p.full_name.toLocaleLowerCase("ru").includes(q))
+      .sort((a, b) => a.full_name.localeCompare(b.full_name, "ru"));
+  }, [stats, search]);
+
+  return (
+    <PublicShell>
+      <ScreenHeader title="Кто ты?" subtitle="Выбери себя — устройство запомнит" />
+      {error && <Banner tone="danger" className="mb-3">{error}</Banner>}
+      {!stats && !error ? (
+        <StatsSkeleton />
+      ) : stats ? (
+        <>
+          <SearchField value={search} onChange={setSearch} placeholder="Найти себя" className="mb-3" />
+          {players.length === 0 ? (
+            <EmptyState title="Никого не нашли" icon={Users} />
+          ) : (
+            <div className="flex flex-col">
+              {players.map((p) => (
+                <ListRow key={p.id} title={p.full_name} onClick={() => onPick(p.id)} />
+              ))}
+            </div>
+          )}
+        </>
+      ) : null}
     </PublicShell>
   );
 }
