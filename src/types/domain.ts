@@ -373,7 +373,33 @@ export interface RatingHistoryPoint {
   count: number;
 }
 
+// ---------- Rounds: a match between two teams of a game ----------
+
+export type GameRound = {
+  id: string;
+  game_id: string;
+  team_a_id: string;
+  team_b_id: string;
+  score_a: number | null;
+  score_b: number | null;
+  status: "playing" | "finished";
+  started_at: string;
+  finished_at: string | null;
+  /** Lineup snapshot taken when the score is entered; empty while playing. */
+  players: { participant_id: string; team_id: string; full_name: string }[];
+};
+
+/** A player's finished rounds of the last 90 days. */
+export type PlayerRounds = {
+  played: number;
+  won: number;
+  /** Teammates with ≥ 5 rounds together, best win rate first, up to three. */
+  partners: { player_id: string; full_name: string; played: number; won: number }[];
+};
+
 export type PublicPlayer = PublicPlayerStats & {
+  /** Missing on an old server. */
+  rounds?: PlayerRounds;
   recent: { game_date: string; attended: boolean }[];
   /** Last 12 months, oldest first; may be missing on an old server. */
   history?: RatingHistoryPoint[];
