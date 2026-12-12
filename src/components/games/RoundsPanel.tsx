@@ -46,12 +46,16 @@ export function RoundsPanel({ gameId, teams, participants, rounds, onChanged }: 
       .sort((a, b) => a.sort_order - b.sort_order)
       .filter((t) => t.members.some((id) => playing.has(id)));
   }, [teams, participants]);
+  const playingIds = useMemo(
+    () => new Set(participants.filter((p) => canPlay(p.status)).map((p) => p.player_id)),
+    [participants],
+  );
   const nameOf = useMemo(() => new Map(participants.map((p) => [p.player_id, p.player.full_name])), [participants]);
 
   /** Players in both teams: finish_round leaves them out of the round. */
   function sharedNames(a: GameTeamWithMembers, b: GameTeamWithMembers): string[] {
     const inB = new Set(b.members);
-    return a.members.filter((id) => inB.has(id)).map((id) => nameOf.get(id) ?? "Игрок");
+    return a.members.filter((id) => inB.has(id) && playingIds.has(id)).map((id) => nameOf.get(id) ?? "Игрок");
   }
 
   // Numbered by start time; shown newest first.

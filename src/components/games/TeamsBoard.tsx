@@ -162,7 +162,7 @@ export function TeamsBoard({
               strengths={strengths}
               busy={busy}
               onEdit={() => setEditId(team.id)}
-              onCopy={() => createTeams([team.members])}
+              onCopy={() => createTeams([team.members.filter((id) => attendedIds.has(id))])}
               onRemove={() => setTeamToRemove(team)}
             />
           ))}
@@ -173,6 +173,7 @@ export function TeamsBoard({
         team={editTeam}
         teams={teams}
         players={attended}
+        others={editTeam ? editTeam.members.map((id) => byPlayer.get(id)).filter((p): p is ParticipantWithPlayer => p != null && !canPlay(p.status)) : []}
         onClose={() => setEditId(null)}
         onToggle={(playerId, on) => editTeam && toggle(editTeam.id, playerId, on)}
       />

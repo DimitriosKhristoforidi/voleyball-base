@@ -73,6 +73,14 @@ describe("RoundsPanel", () => {
     await waitFor(() => expect(start).toHaveBeenCalledWith("g1", "t1", "t2"));
   });
 
+  it("does not warn about a shared player who is not marked «пришёл»", () => {
+    const mixed = team("t2", "Красные", "red", 1, ["p-Бек", "p-Гоша"]);
+    const withGosha = team("t1", "Синие", "blue", 0, ["p-Аня", "p-Гоша"]);
+    renderPanel([withGosha, mixed], [], [part("Аня"), part("Бек"), part("Гоша", "confirmed")]);
+    fireEvent.click(screen.getByRole("button", { name: "Начать партию" }));
+    expect(start).toHaveBeenCalledWith("g1", "t1", "t2");
+  });
+
   it("shows the playing round instead of the start button", () => {
     renderPanel([blue, red], [round("r1", 0, {})]);
     expect(screen.getByText("Партия 1 · идёт: Синие — Красные")).toBeTruthy();

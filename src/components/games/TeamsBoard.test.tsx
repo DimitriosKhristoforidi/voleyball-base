@@ -97,6 +97,23 @@ describe("TeamsBoard", () => {
     expect(within(card).getByText("1")).toBeTruthy();
   });
 
+  it("lets the admin take out a member no longer marked «пришёл»; copy leaves them out", async () => {
+    const onToggleMember = vi.fn(async () => {});
+    renderBoard({
+      participants: [part("Аня"), part("Бек", "confirmed")],
+      teams: [team("t1", "Синие", ["Аня", "Бек"])],
+      onToggleMember,
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Копировать Синие" }));
+    await waitFor(() => expect(svc.createMany).toHaveBeenCalled());
+    const [, copied] = svc.createMany.mock.calls[0] as [string, { member_ids: string[] }[]];
+    expect(copied[0].member_ids).toEqual(["Аня"]);
+    fireEvent.click(screen.getByRole("button", { name: "Игроки команды Синие" }));
+    const dialog = await screen.findByRole("dialog");
+    fireEvent.click(within(dialog).getByRole("button", { name: /Бек/ }));
+    expect(onToggleMember).toHaveBeenCalledWith("t1", "Бек", false);
+  });
+
   it("explains why a team that played can't be removed", async () => {
     renderBoard({ participants: [part("Аня")], teams: [team("t1", "Синие", ["Аня"])] });
     fireEvent.click(screen.getByRole("button", { name: "Удалить Синие" }));

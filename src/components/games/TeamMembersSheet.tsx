@@ -10,12 +10,14 @@ interface TeamMembersSheetProps {
   teams: GameTeamWithMembers[];
   /** Players marked «пришёл». */
   players: ParticipantWithPlayer[];
+  /** Members no longer marked «пришёл»: shown dimmed so they can be taken out. */
+  others?: ParticipantWithPlayer[];
   onClose: () => void;
   onToggle: (playerId: string, on: boolean) => void;
 }
 
 /** Tap a player to put them in the team or take them out. */
-export function TeamMembersSheet({ team, teams, players, onClose, onToggle }: TeamMembersSheetProps) {
+export function TeamMembersSheet({ team, teams, players, others = [], onClose, onToggle }: TeamMembersSheetProps) {
   const members = new Set(team?.members ?? []);
   return (
     <AppModal
@@ -24,12 +26,13 @@ export function TeamMembersSheet({ team, teams, players, onClose, onToggle }: Te
       title={team ? `Игроки: ${team.name}` : "Игроки"}
       size="sm"
     >
-      {players.length === 0 ? (
+      {players.length === 0 && others.length === 0 ? (
         <p className="py-4 text-center text-sm text-muted">Отметьте на вкладке «Игроки», кто пришёл</p>
       ) : (
         <div className="flex flex-col gap-1.5">
-          {players.map((p) => {
+          {[...players, ...others].map((p) => {
             const on = members.has(p.player_id);
+            const off = others.includes(p);
             const elsewhere = teams.filter((t) => t.id !== team?.id && t.members.includes(p.player_id));
             return (
               <button
@@ -40,6 +43,7 @@ export function TeamMembersSheet({ team, teams, players, onClose, onToggle }: Te
                 className={cn(
                   "flex min-h-11 items-center gap-3 rounded-xl px-3 text-left text-[15px] transition-colors active:scale-[0.99]",
                   on ? "bg-accent-soft text-accent-soft-foreground" : "bg-surface-secondary",
+                  off && "opacity-60",
                 )}
               >
                 <span
@@ -52,6 +56,7 @@ export function TeamMembersSheet({ team, teams, players, onClose, onToggle }: Te
                   {on && <Check className="size-4" />}
                 </span>
                 <span className="min-w-0 flex-1 truncate">{p.player.full_name}</span>
+                {off && <span className="shrink-0 text-xs text-muted">не отмечен</span>}
                 {elsewhere.map((t) => (
                   <span
                     key={t.id}
