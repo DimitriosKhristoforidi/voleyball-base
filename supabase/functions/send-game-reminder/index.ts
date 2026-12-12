@@ -151,7 +151,13 @@ Deno.serve(async (req) => {
       if (!game.teams || game.teams.length === 0) {
         return jsonResponse({ error: "Сначала создайте команды" }, 400);
       }
-      const teamsText = buildTeamsMessage(game, publicAppUrl);
+      const teamIds = Array.isArray(body?.team_ids)
+        ? (body.team_ids as unknown[]).filter((id): id is string => typeof id === "string")
+        : undefined;
+      if (teamIds && teamIds.length > 0 && !game.teams.some((t) => teamIds.includes(t.id))) {
+        return jsonResponse({ error: "Команды не найдены" }, 400);
+      }
+      const teamsText = buildTeamsMessage(game, publicAppUrl, teamIds);
       await sendTelegramReminder(bot, chatId, teamsText, null);
       return jsonResponse({
         ok: true,

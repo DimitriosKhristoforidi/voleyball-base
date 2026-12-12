@@ -247,5 +247,16 @@ for (const [g, base] of [["game-old-1", 6], ["game-old-2", 7], ["game-old-3", 8]
   seedRating(g, "p6", [["p5", base + 1]]);
 }
 
-export const db = { players, venues, games, teams, participants, submissions, ratings };
+export interface MockTeamMember {
+  team_id: string;
+  player_id: string;
+  created_at: string;
+}
+// Lineups live in team members (a player may be in several teams).
+const teamMembers: MockTeamMember[] = participants
+  .filter((p) => p.team_id)
+  .map((p) => ({ team_id: p.team_id!, player_id: p.player_id, created_at: NOW }));
+for (const p of participants) p.team_id = null;
+
+export const db = { players, venues, games, teams, teamMembers, participants, submissions, ratings };
 export type MockDb = typeof db;

@@ -39,12 +39,15 @@ export type ParticipantWithPlayer = GameParticipant & {
 
 export type GameDetail = GameWithVenue & {
   participants: ParticipantWithPlayer[];
-  teams: GameTeam[];
+  teams: GameTeamWithMembers[];
 };
 
-/** A team plus the participants currently assigned to it. */
-export type TeamWithMembers = GameTeam & {
-  members: ParticipantWithPlayer[];
+/**
+ * A team of a game: a lineup variant. `members` are player ids in the order
+ * they were added; a player may be in several teams of the same game.
+ */
+export type GameTeamWithMembers = GameTeam & {
+  members: string[];
 };
 
 /** Sanitized game payload returned by `get_public_game` RPC (all participants, no payment fields). */

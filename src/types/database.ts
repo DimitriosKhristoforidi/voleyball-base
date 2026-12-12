@@ -178,6 +178,25 @@ export type Database = {
           },
         ];
       };
+      game_team_members: {
+        Row: {
+          team_id: string;
+          player_id: string;
+          created_at: string;
+          position: number;
+        };
+        Insert: {
+          team_id: string;
+          player_id: string;
+          created_at?: string;
+        };
+        Update: {
+          team_id?: string;
+          player_id?: string;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
       games: {
         Row: {
           rating_invite_sent_at: string | null;
@@ -427,6 +446,10 @@ export type Database = {
     };
     Views: Record<string, never>;
     Functions: {
+      create_teams: {
+        Args: { p_game_id: string; p_teams: Json };
+        Returns: Database["public"]["Tables"]["game_teams"]["Row"][];
+      };
       get_public_game: {
         Args: { p_game_id: string };
         Returns: Json;

@@ -4,13 +4,13 @@ import { AppModal, Button, ConfirmDialog, IconButton, Pill } from "@/components/
 import { roundsService } from "@/services/roundsService";
 import { canPlay } from "@/lib/teams";
 import { cn } from "@/lib/utils";
-import type { GameRound, GameTeam, ParticipantWithPlayer } from "@/types/domain";
+import type { GameRound, GameTeam, GameTeamWithMembers, ParticipantWithPlayer } from "@/types/domain";
 import { RoundScoreSheet } from "./RoundScoreSheet";
 import { colorOf } from "./teamColor";
 
 interface RoundsPanelProps {
   gameId: string;
-  teams: GameTeam[];
+  teams: GameTeamWithMembers[];
   participants: ParticipantWithPlayer[];
   rounds: GameRound[];
   onChanged: () => Promise<void> | void;
@@ -41,9 +41,22 @@ export function RoundsPanel({ gameId, teams, participants, rounds, onChanged }: 
 
   // Teams that can play: at least one player marked «пришёл» in the lineup.
   const ready = useMemo(() => {
-    const withPlayers = new Set(participants.filter((p) => canPlay(p.status) && p.team_id).map((p) => p.team_id));
-    return [...teams].sort((a, b) => a.sort_order - b.sort_order).filter((t) => withPlayers.has(t.id));
+    const playing = new Set(participants.filter((p) => canPlay(p.status)).map((p) => p.player_id));
+    return [...teams]
+      .sort((a, b) => a.sort_order - b.sort_order)
+      .filter((t) => t.members.some((id) => playing.has(id)));
   }, [teams, participants]);
+  const playingIds = useMemo(
+    () => new Set(participants.filter((p) => canPlay(p.status)).map((p) => p.player_id)),
+    [participants],
+  );
+  const nameOf = useMemo(() => new Map(participants.map((p) => [p.player_id, p.player.full_name])), [participants]);
+
+  /** Players in both teams: finish_round leaves them out of the round. */
+  function sharedNames(a: GameTeamWithMembers, b: GameTeamWithMembers): string[] {
+    const inB = new Set(b.members);
+    return a.members.filter((id) => inB.has(id) && playingIds.has(id)).map((id) => nameOf.get(id) ?? "Игрок");
+  }
 
   // Numbered by start time; shown newest first.
   const numbered = useMemo(
@@ -72,10 +85,10 @@ export function RoundsPanel({ gameId, teams, participants, rounds, onChanged }: 
   }
 
   function startClick() {
-    if (ready.length === 2) {
+    if (ready.length === 2 && sharedNames(ready[0], ready[1]).length === 0) {
       void run(() => roundsService.start(gameId, ready[0].id, ready[1].id));
     } else {
-      setPicked([]);
+      setPicked(ready.length === 2 ? [ready[0].id, ready[1].id] : []);
       setPicking(true);
     }
   }
@@ -84,6 +97,9 @@ export function RoundsPanel({ gameId, teams, participants, rounds, onChanged }: 
     setPicked((cur) => (cur.includes(id) ? cur.filter((x) => x !== id) : cur.length < 2 ? [...cur, id] : [cur[1], id]));
   }
 
+  const pickedTeams = ready.filter((t) => picked.includes(t.id));
+  const shared = pickedTeams.length === 2 ? sharedNames(pickedTeams[0], pickedTeams[1]) : [];
+
   async function startPicked() {
     const [a, b] = ready.filter((t) => picked.includes(t.id));
     if (!a || !b) return;
@@ -91,8 +107,7 @@ export function RoundsPanel({ gameId, teams, participants, rounds, onChanged }: 
   }
 
   return (
-    <section className="mt-6">
-      <h2 className="mb-3 text-base font-semibold">Партии</h2>
+    <section>
 
       {error && (
         <div className="mb-2 rounded-md bg-danger-soft px-3 py-2 text-sm text-danger-soft-foreground">{error}</div>
@@ -201,6 +216,11 @@ export function RoundsPanel({ gameId, teams, participants, rounds, onChanged }: 
             </Pill>
           ))}
         </div>
+        {shared.length > 0 && (
+          <p className="mt-3 rounded-md bg-warning-soft px-3 py-2 text-sm text-warning-soft-foreground">
+            {shared.join(", ")} в обеих командах — в итог партии не попадёт ни за одну.
+          </p>
+        )}
       </AppModal>
 
       {scoring && (

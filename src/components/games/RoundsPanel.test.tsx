@@ -2,7 +2,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { RoundsPanel } from "./RoundsPanel";
-import type { GameRound, GameTeam, ParticipantWithPlayer } from "@/types/domain";
+import type { GameRound, GameTeamWithMembers, ParticipantWithPlayer } from "@/types/domain";
 
 const { start, finish, remove } = vi.hoisted(() => ({
   start: vi.fn(async (..._args: unknown[]) => "new-round"),
@@ -11,22 +11,22 @@ const { start, finish, remove } = vi.hoisted(() => ({
 }));
 vi.mock("@/services/roundsService", () => ({ roundsService: { start, finish, remove } }));
 
-const team = (id: string, name: string, color: string, sort_order: number) =>
-  ({ id, game_id: "g1", name, color, sort_order }) as GameTeam;
-const blue = team("t1", "Синие", "blue", 0);
-const red = team("t2", "Красные", "red", 1);
-const green = team("t3", "Зелёные", "emerald", 2);
+const team = (id: string, name: string, color: string, sort_order: number, members: string[]) =>
+  ({ id, game_id: "g1", name, color, sort_order, members }) as GameTeamWithMembers;
+const blue = team("t1", "Синие", "blue", 0, ["p-Аня"]);
+const red = team("t2", "Красные", "red", 1, ["p-Бек"]);
+const green = team("t3", "Зелёные", "emerald", 2, ["p-Вика"]);
 
-const part = (name: string, team_id: string | null, status = "attended") =>
-  ({ id: `gp-${name}`, player_id: `p-${name}`, status, team_id, player: { id: `p-${name}`, full_name: name } }) as unknown as ParticipantWithPlayer;
-const people = [part("Аня", "t1"), part("Бек", "t2"), part("Вика", "t3")];
+const part = (name: string, status = "attended") =>
+  ({ id: `gp-${name}`, player_id: `p-${name}`, status, team_id: null, player: { id: `p-${name}`, full_name: name } }) as unknown as ParticipantWithPlayer;
+const people = [part("Аня"), part("Бек"), part("Вика")];
 
 const round = (id: string, minute: number, extra: Partial<GameRound>): GameRound => ({
   id, game_id: "g1", team_a_id: "t1", team_b_id: "t2", score_a: null, score_b: null, status: "playing",
   started_at: `2026-12-12T15:${String(minute).padStart(2, "0")}:00Z`, finished_at: null, players: [], ...extra,
 });
 
-function renderPanel(teams: GameTeam[], rounds: GameRound[] = [], participants = people) {
+function renderPanel(teams: GameTeamWithMembers[], rounds: GameRound[] = [], participants = people) {
   const onChanged = vi.fn(async () => {});
   render(<RoundsPanel gameId="g1" teams={teams} participants={participants} rounds={rounds} onChanged={onChanged} />);
   return onChanged;
@@ -59,8 +59,26 @@ describe("RoundsPanel", () => {
   });
 
   it("needs two teams with players", () => {
-    renderPanel([blue, red], [], [part("Аня", "t1"), part("Бек", "t2", "confirmed")]);
+    renderPanel([blue, red], [], [part("Аня"), part("Бек", "confirmed")]);
     expect((screen.getByRole("button", { name: "Начать партию" }) as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  it("warns when the two teams share a player and starts only after a tap", async () => {
+    const mixed = team("t2", "Красные", "red", 1, ["p-Бек", "p-Аня"]);
+    renderPanel([blue, mixed]);
+    fireEvent.click(screen.getByRole("button", { name: "Начать партию" }));
+    expect(start).not.toHaveBeenCalled();
+    expect(screen.getByText(/Аня в обеих командах/)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Начать" }));
+    await waitFor(() => expect(start).toHaveBeenCalledWith("g1", "t1", "t2"));
+  });
+
+  it("does not warn about a shared player who is not marked «пришёл»", () => {
+    const mixed = team("t2", "Красные", "red", 1, ["p-Бек", "p-Гоша"]);
+    const withGosha = team("t1", "Синие", "blue", 0, ["p-Аня", "p-Гоша"]);
+    renderPanel([withGosha, mixed], [], [part("Аня"), part("Бек"), part("Гоша", "confirmed")]);
+    fireEvent.click(screen.getByRole("button", { name: "Начать партию" }));
+    expect(start).toHaveBeenCalledWith("g1", "t1", "t2");
   });
 
   it("shows the playing round instead of the start button", () => {

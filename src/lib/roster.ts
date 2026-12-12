@@ -71,7 +71,12 @@ export function buildRoster(
   const owedById = new Map(
     breakdown.participants.map((r) => [r.participant_id, r.owed_amount]),
   );
-  const teamName = new Map(game.teams.map((t) => [t.id, t.name]));
+  // Caption: the latest created team the player is in (teams are variants).
+  const teamName = new Map<string, string>();
+  const newestFirst = [...game.teams].sort(
+    (a, b) => b.created_at.localeCompare(a.created_at) || b.sort_order - a.sort_order,
+  );
+  for (const t of newestFirst) for (const id of t.members) if (!teamName.has(id)) teamName.set(id, t.name);
   const queue = reserveQueue(game.participants);
   const reservePos = new Map(queue.map((p, i) => [p.id, i + 1]));
 
@@ -91,7 +96,7 @@ export function buildRoster(
     })
     .map((p) => {
       const owed = owedById.get(p.id) ?? 0;
-      const team = p.team_id ? (teamName.get(p.team_id) ?? null) : null;
+      const team = teamName.get(p.player_id) ?? null;
       let payPart: string;
       if (p.status === "waitlist") payPart = `в резерве №${reservePos.get(p.id)}`;
       else if (p.has_paid) payPart = "оплатил";

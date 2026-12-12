@@ -7,7 +7,8 @@ import {
   isParticipantBillable,
 } from "@/lib/payments";
 import { getPublicGameUrl, getRateGameUrl, getStatsUrl } from "@/lib/publicGameUrl";
-import type { GameDetail } from "@/types/domain";
+import { canPlay } from "@/lib/teams";
+import type { GameDetail, ParticipantWithPlayer } from "@/types/domain";
 
 const TEAM_COLOR_EMOJI: Record<string, string> = {
   blue: "🔵",
@@ -133,38 +134,40 @@ export function buildReminderPreview(
   return lines.join("\n");
 }
 
-/** Text the group will see for the current line-ups. */
-export function buildTeamsPreview(game: GameDetail): string {
+/**
+ * Text the group will see for the chosen teams (all teams when left out).
+ * Only players marked «пришёл»; a player in two chosen teams is in both;
+ * «Без команды» lists those in none of them.
+ */
+export function buildTeamsPreview(game: GameDetail, teamIds?: string[]): string {
   const lines: string[] = [];
   const title = game.title?.trim();
   if (title) lines.push(title, "");
   lines.push("🏐 Составы команд");
-  const going = game.participants.filter((p) => isGoing(p.status));
+  const playing = game.participants.filter((p) => canPlay(p.status));
+  const byPlayer = new Map(playing.map((p) => [p.player_id, p]));
+  const name = (p: ParticipantWithPlayer) => displayName(p.player.full_name, p.player.telegram_username);
 
-  const teams = [...game.teams].sort((a, b) => a.sort_order - b.sort_order);
+  const chosen = teamIds ? new Set(teamIds) : null;
+  const teams = game.teams
+    .filter((t) => !chosen || chosen.has(t.id))
+    .sort((a, b) => a.sort_order - b.sort_order);
+  const inTeam = new Set<string>();
   for (const team of teams) {
-    const members = going.filter((p) => p.team_id === team.id);
+    const members = team.members
+      .map((id) => byPlayer.get(id))
+      .filter((p): p is ParticipantWithPlayer => p != null);
+    members.forEach((m) => inTeam.add(m.player_id));
     const emoji = TEAM_COLOR_EMOJI[team.color] ?? "⚪️";
     lines.push("", `${emoji} ${team.name} — ${members.length}`);
-    if (members.length === 0) {
-      lines.push("— пусто");
-    } else {
-      members.forEach((m, i) => {
-        lines.push(
-          `${i + 1}. ${displayName(m.player.full_name, m.player.telegram_username)}`,
-        );
-      });
-    }
+    if (members.length === 0) lines.push("— пусто");
+    else members.forEach((m, i) => lines.push(`${i + 1}. ${name(m)}`));
   }
 
-  const bench = going.filter((p) => p.team_id == null);
+  const bench = playing.filter((p) => !inTeam.has(p.player_id));
   if (bench.length > 0) {
     lines.push("", `⚪️ Без команды — ${bench.length}`);
-    bench.forEach((m, i) => {
-      lines.push(
-        `${i + 1}. ${displayName(m.player.full_name, m.player.telegram_username)}`,
-      );
-    });
+    bench.forEach((m, i) => lines.push(`${i + 1}. ${name(m)}`));
   }
 
   lines.push("", `🔗 ${getPublicGameUrl(game.id)}`);

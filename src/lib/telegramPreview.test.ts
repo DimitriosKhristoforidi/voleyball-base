@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildChangePreview, buildDebtsPreview, buildRatingPreview, buildReminderPreview, debtItems } from "./telegramPreview";
+import { buildChangePreview, buildDebtsPreview, buildRatingPreview, buildReminderPreview, buildTeamsPreview, debtItems } from "./telegramPreview";
 import { defaultBillableForStatus } from "./payments";
 import type { GameDetail, ParticipantStatus, ParticipantWithPlayer } from "@/types/domain";
 import { getRateGameUrl, getStatsUrl } from "./publicGameUrl";
@@ -88,5 +88,30 @@ describe("reminder without a time or place", () => {
     const g = game([]);
     const text = buildReminderPreview({ ...g, start_time: null, end_time: null, venue: null }, false);
     expect(text).toContain("🕘 время уточним\n📍 место уточним");
+  });
+});
+
+describe("teams preview", () => {
+  const team = (id: string, name: string, color: string, sort_order: number, members: string[]) =>
+    ({ id, game_id: "g", name, color, sort_order, created_at: "", updated_at: "", members });
+
+  it("lists only the chosen teams; a shared player shows in both; the rest are «Без команды»", () => {
+    const g = {
+      ...game([
+        gp("a", "Аня", "attended"), gp("b", "Боря", "attended"), gp("c", "Вика", "attended"),
+        gp("d", "Гена", "confirmed"), gp("e", "Дима", "attended"),
+      ]),
+      teams: [
+        team("t1", "Синие", "blue", 0, ["a", "b", "d"]),
+        team("t2", "Красные", "red", 1, ["a", "c"]),
+        team("t3", "Зелёные", "emerald", 2, ["e"]),
+      ],
+    };
+    const text = buildTeamsPreview(g, ["t1", "t2"]);
+    expect(text).toContain("🔵 Синие — 2\n1. Аня (@anya)\n2. Боря");
+    expect(text).toContain("🔴 Красные — 2\n1. Аня (@anya)\n2. Вика");
+    expect(text).not.toContain("Зелёные");
+    expect(text).not.toContain("Гена");
+    expect(text).toContain("⚪️ Без команды — 1\n1. Дима");
   });
 });

@@ -32,12 +32,12 @@ import {
   invalidateGame,
   invalidateRounds,
   useActivePlayers,
-  useAssignTeams,
   useEffectiveSkills,
   useFreshGame,
   useGameDetail,
   usePatchParticipant,
   useRounds,
+  useToggleMember,
 } from "@/queries/gameQueries";
 import { getPublicGameUrl, getRateGameUrl } from "@/lib/publicGameUrl";
 import { ratingWindow } from "@/lib/ratingWindow";
@@ -90,9 +90,14 @@ export default function GameDetailPage() {
   const loading = gameQuery.isPending;
   const activePlayers = useActivePlayers().data ?? [];
   const skillsByPlayer = useEffectiveSkills().data ?? NO_SKILLS;
-  const rounds = useRounds(gameId).data ?? [];
+  const roundsData = useRounds(gameId).data;
+  const rounds = useMemo(() => roundsData ?? [], [roundsData]);
+  const playedTeamIds = useMemo(
+    () => new Set(rounds.flatMap((r) => [r.team_a_id, r.team_b_id])),
+    [rounds],
+  );
   const { patch, rowErrors } = usePatchParticipant(gameId);
-  const assignTeams = useAssignTeams(gameId);
+  const toggleMember = useToggleMember(gameId);
   const ensureFresh = useFreshGame(gameId);
   const [error, setError] = useState<string | null>(null);
   const refresh = () => invalidateGame(client, gameId);
@@ -110,7 +115,7 @@ export default function GameDetailPage() {
     run: () => Promise<void>;
   }>(null);
   const [notice, setNotice] = useState<string | null>(null);
-  const [tab, setTab] = useState<"players" | "rounds">("players");
+  const [tab, setTab] = useState<"players" | "teams" | "rounds">("players");
   const [filter, setFilter] = useState<RosterFilter>("all");
   const [sheetId, setSheetId] = useState<string | null>(null);
   const [editOpen, setEditOpen] = useState(false);
@@ -340,13 +345,13 @@ export default function GameDetailPage() {
     }
   }
 
-  async function handleSendTeams() {
+  async function handleSendTeams(teamIds: string[]) {
     if (!game) return;
     setTeamsSending(true);
     setError(null);
     setNotice(null);
     try {
-      await telegramService.sendGameTeams(game.id);
+      await telegramService.sendGameTeams(game.id, teamIds);
       setPreview(null);
       setNotice("Составы отправлены в Telegram");
     } catch (err) {
@@ -440,12 +445,12 @@ export default function GameDetailPage() {
     }
   }
 
-  function openTeamsPreview() {
+  function openTeamsPreview(teamIds: string[]) {
     if (!game) return;
     setPreview({
       title: "Составы команд",
-      text: buildTeamsPreview(game),
-      run: handleSendTeams,
+      text: buildTeamsPreview(game, teamIds),
+      run: () => handleSendTeams(teamIds),
     });
   }
 
@@ -532,31 +537,32 @@ export default function GameDetailPage() {
         onChange={setTab}
         options={[
           { value: "players", label: `Игроки · ${counts.expected}` },
+          { value: "teams", label: `Команды · ${game.teams.length}` },
           { value: "rounds", label: `Партии · ${rounds.filter((r) => r.status === "finished").length}` },
         ]}
       />
 
       <div className="mt-4 flex-1">
-        {tab === "rounds" ? (
-          <>
-            <TeamsBoard
-              gameId={game.id}
-              teams={game.teams}
-              participants={game.participants}
-              onChanged={refresh}
-              onAssign={assignTeams}
-              onSendTeams={cancelled ? undefined : openTeamsPreview}
-              teamsSending={teamsSending}
-              skillsByPlayer={skillsByPlayer}
-            />
-            <RoundsPanel
-              gameId={game.id}
-              teams={game.teams}
-              participants={game.participants}
-              rounds={rounds}
-              onChanged={() => invalidateRounds(client, gameId)}
-            />
-          </>
+        {tab === "teams" ? (
+          <TeamsBoard
+            gameId={game.id}
+            teams={game.teams}
+            participants={game.participants}
+            playedTeamIds={playedTeamIds}
+            onToggleMember={toggleMember}
+            onChanged={refresh}
+            onSendTeams={cancelled ? undefined : openTeamsPreview}
+            teamsSending={teamsSending}
+            skillsByPlayer={skillsByPlayer}
+          />
+        ) : tab === "rounds" ? (
+          <RoundsPanel
+            gameId={game.id}
+            teams={game.teams}
+            participants={game.participants}
+            rounds={rounds}
+            onChanged={() => invalidateRounds(client, gameId)}
+          />
         ) : game.participants.length === 0 ? (
           <EmptyState
             title="Участников пока нет"

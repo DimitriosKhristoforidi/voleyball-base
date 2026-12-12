@@ -49,7 +49,11 @@ function detail(g: Game): GameDetail {
       .map(withPlayer),
     teams: db.teams
       .filter((t) => t.game_id === g.id)
-      .sort((a, b) => a.sort_order - b.sort_order),
+      .sort((a, b) => a.sort_order - b.sort_order)
+      .map((t) => ({
+        ...t,
+        members: db.teamMembers.filter((m) => m.team_id === t.id).map((m) => m.player_id),
+      })),
   };
 }
 
@@ -182,15 +186,14 @@ export const gameParticipantsService: typeof Real.gameParticipantsService = {
   },
   async remove(id) {
     await sleep();
+    const gone = db.participants.find((p) => p.id === id);
     db.participants = db.participants.filter((p) => p.id !== id);
-  },
-  async assignTeam(participantId, teamId) {
-    await sleep(50);
-    const p = db.participants.find((x) => x.id === participantId);
-    if (p) p.team_id = teamId;
-  },
-  async assignTeamMany(assignments) {
-    for (const a of assignments) await gameParticipantsService.assignTeam(a.participantId, a.teamId);
+    if (gone) {
+      const teamsOfGame = new Set(db.teams.filter((t) => t.game_id === gone.game_id).map((t) => t.id));
+      db.teamMembers = db.teamMembers.filter(
+        (m) => !(m.player_id === gone.player_id && teamsOfGame.has(m.team_id)),
+      );
+    }
   },
 };
 
@@ -242,9 +245,36 @@ export const teamsService: typeof Real.teamsService = {
     Object.assign(t, payload);
     return t;
   },
+  async createMany(gameId, teams) {
+    await sleep();
+    return teams.map((t) => {
+      const team: GameTeam = {
+        id: uid("team"),
+        game_id: gameId,
+        name: t.name,
+        color: t.color,
+        sort_order: t.sort_order,
+        created_at: NOW(),
+        updated_at: NOW(),
+      };
+      db.teams.push(team);
+      for (const player_id of t.member_ids) db.teamMembers.push({ team_id: team.id, player_id, created_at: NOW() });
+      return team;
+    });
+  },
+  async addMember(teamId, playerId) {
+    await sleep(50);
+    if (!db.teamMembers.some((m) => m.team_id === teamId && m.player_id === playerId)) {
+      db.teamMembers.push({ team_id: teamId, player_id: playerId, created_at: NOW() });
+    }
+  },
+  async removeMember(teamId, playerId) {
+    await sleep(50);
+    db.teamMembers = db.teamMembers.filter((m) => !(m.team_id === teamId && m.player_id === playerId));
+  },
   async remove(id) {
     await sleep();
     db.teams = db.teams.filter((t) => t.id !== id);
-    for (const p of db.participants) if (p.team_id === id) p.team_id = null;
+    db.teamMembers = db.teamMembers.filter((m) => m.team_id !== id);
   },
 };
