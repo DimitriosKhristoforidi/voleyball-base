@@ -33,9 +33,10 @@ export const telegramService = {
   },
 
   /** Send the current team line-ups to the configured Telegram group. */
-  async sendGameTeams(gameId: string): Promise<SendReminderResult> {
+  /** Sends the chosen teams (all teams when `teamIds` is left out). */
+  async sendGameTeams(gameId: string, teamIds?: string[]): Promise<SendReminderResult> {
     const { data, error } = await supabase.functions.invoke("send-game-reminder", {
-      body: { game_id: gameId, mode: "teams" },
+      body: { game_id: gameId, mode: "teams", team_ids: teamIds },
     });
 
     if (error) {

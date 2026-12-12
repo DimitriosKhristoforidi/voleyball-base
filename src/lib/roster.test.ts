@@ -74,7 +74,8 @@ function gameWith(
     updated_at: "",
     venue: { currency: "KGS" } as GameDetail["venue"],
     teams: [
-      { id: "tA", game_id: "g", name: "A", color: "#000", sort_order: 0, created_at: "", updated_at: "" },
+      { id: "tA", game_id: "g", name: "A", color: "#000", sort_order: 0, created_at: "1", updated_at: "", members: ["pk", "pm"] },
+      { id: "tB", game_id: "g", name: "B", color: "#000", sort_order: 1, created_at: "2", updated_at: "", members: ["pk"] },
     ],
     participants,
     ...over,
@@ -143,20 +144,20 @@ describe("buildRoster", () => {
     );
   });
 
-  it("builds captions with team and payment state", () => {
+  it("builds captions with the latest team and payment state", () => {
     const paidInTeam = part("Алексей Ким", "attended", {
-      team_id: "tA",
+      player_id: "pk",
       has_paid: true,
       paid_amount: 2000,
     });
-    const owing = part("Марина Ли", "attended");
+    const owing = part("Марина Ли", "attended", { player_id: "pm" });
     const notBillable = part("Олег Нет", "confirmed", { is_billable: false });
     const g = gameWith([paidInTeam, owing, notBillable]);
     const rows = buildRoster(g, calculateParticipantPayments(g), "all");
     const cap = (name: string) =>
       rows.find((r) => r.participant.player.full_name === name)!.caption;
-    expect(cap("Алексей Ким")).toBe("оплатил · A");
-    expect(cap("Марина Ли")).toBe("должен 2\u00a0000 сом");
+    expect(cap("Алексей Ким")).toBe("оплатил · B");
+    expect(cap("Марина Ли")).toBe("должен 2\u00a0000 сом · A");
     expect(cap("Олег Нет")).toBe("не учитывается");
   });
 });
@@ -285,7 +286,7 @@ describe("moneyState", () => {
 
 describe("caption order", () => {
   it("puts the debt before the team name so it survives truncation", () => {
-    const owing = part("Марина Ли", "attended", { team_id: "tA" });
+    const owing = part("Марина Ли", "attended", { player_id: "pm" });
     const g = gameWith([owing]);
     const [row] = buildRoster(g, calculateParticipantPayments(g), "all");
     expect(row.caption).toBe("должен 4\u00a0000 сом · A");
