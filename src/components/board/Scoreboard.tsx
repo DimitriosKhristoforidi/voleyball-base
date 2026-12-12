@@ -146,7 +146,7 @@ export function Scoreboard({ round, teamA, teamB, api, onClose, onFinished }: Sc
           <ChevronLeft />
         </IconButton>
         <span className="min-w-0 flex-1 truncate text-sm text-muted">
-          {live ? STATUS_TEXT[status] : "Счёт для себя — никуда не сохраняется"}
+          {live ? STATUS_TEXT[status] : "Счёт не сохраняется"}
         </span>
         {canFullscreen && (
           <IconButton

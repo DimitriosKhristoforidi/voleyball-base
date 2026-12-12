@@ -358,3 +358,20 @@ export function ReceiptsSkeleton() {
     </PageContainer>
   );
 }
+
+/** Guest scoreboard page (/board/:token): heading, start button, team cards. */
+export function BoardSkeleton() {
+  return (
+    <div className="min-h-full bg-background px-4 pb-10 pt-6">
+      <SkeletonGroup className="mx-auto flex w-full max-w-lg flex-col gap-4">
+        <Skeleton className="h-7 w-48" />
+        <Skeleton className="h-4 w-32" />
+        <Skeleton className="h-11 w-40 rounded-full" />
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <Skeleton className="h-32 rounded-[20px]" />
+          <Skeleton className="h-32 rounded-[20px]" />
+        </div>
+      </SkeletonGroup>
+    </div>
+  );
+}
