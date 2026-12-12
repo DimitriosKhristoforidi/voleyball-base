@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import { ChevronDown, Play, X } from "lucide-react";
 import { AppModal, Button, ConfirmDialog, IconButton, Pill } from "@/components/ui";
 import { roundsService } from "@/services/roundsService";
-import { isGoing } from "@/lib/payments";
+import { canPlay } from "@/lib/teams";
 import { cn } from "@/lib/utils";
 import type { GameRound, GameTeam, ParticipantWithPlayer } from "@/types/domain";
 import { RoundScoreSheet } from "./RoundScoreSheet";
@@ -39,9 +39,9 @@ export function RoundsPanel({ gameId, teams, participants, rounds, onChanged }: 
   const teamById = useMemo(() => new Map(teams.map((t) => [t.id, t])), [teams]);
   const name = (id: string) => teamById.get(id)?.name ?? "Команда";
 
-  // Teams that can play: at least one going player in the current lineup.
+  // Teams that can play: at least one player marked «пришёл» in the lineup.
   const ready = useMemo(() => {
-    const withPlayers = new Set(participants.filter((p) => isGoing(p.status) && p.team_id).map((p) => p.team_id));
+    const withPlayers = new Set(participants.filter((p) => canPlay(p.status) && p.team_id).map((p) => p.team_id));
     return [...teams].sort((a, b) => a.sort_order - b.sort_order).filter((t) => withPlayers.has(t.id));
   }, [teams, participants]);
 

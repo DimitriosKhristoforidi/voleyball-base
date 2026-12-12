@@ -59,7 +59,7 @@ describe("RoundsPanel", () => {
   });
 
   it("needs two teams with players", () => {
-    renderPanel([blue, red], [], [part("Аня", "t1"), part("Бек", "t2", "cancelled")]);
+    renderPanel([blue, red], [], [part("Аня", "t1"), part("Бек", "t2", "confirmed")]);
     expect((screen.getByRole("button", { name: "Начать партию" }) as HTMLButtonElement).disabled).toBe(true);
   });
 

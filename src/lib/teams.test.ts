@@ -44,6 +44,14 @@ describe("computeAutoSplit", () => {
     expect(split.filter((s) => s.teamId === "t1")).toHaveLength(3);
   });
 
+  it("only players marked «пришёл» go into teams", () => {
+    const split = computeAutoSplit(
+      [part("A"), part("B"), part("C", "confirmed"), part("D", "invited")],
+      ["t1", "t2"],
+    );
+    expect(split.map((s) => s.participantId).sort()).toEqual(["A", "B"]);
+  });
+
   it("benches absent players", () => {
     const split = computeAutoSplit([part("A"), part("X", "absent")], ["t1", "t2"]);
     expect(teamOf(split, "X")).toBeNull();

@@ -4,11 +4,10 @@ import { db, sleep, uid } from "./data";
 
 type MockRound = Omit<GameRound, "players"> & { players: { player_id: string; team_id: string }[] };
 
-const NOT_GOING = new Set(["cancelled", "absent", "waitlist"]);
 
 function snapshot(gameId: string, teamA: string, teamB: string) {
   return db.participants
-    .filter((p) => p.game_id === gameId && (p.team_id === teamA || p.team_id === teamB) && !NOT_GOING.has(p.status))
+    .filter((p) => p.game_id === gameId && (p.team_id === teamA || p.team_id === teamB) && p.status === "attended")
     .map((p) => ({ player_id: p.player_id, team_id: p.team_id! }));
 }
 

@@ -11,8 +11,7 @@ import {
 import { createPortal } from "react-dom";
 import { ConfirmDialog, IconButton, Pill } from "@/components/ui";
 import { gameParticipantsService, teamsService } from "@/services/gamesService";
-import { isGoing } from "@/lib/payments";
-import { computeAutoSplit, playerStrengths, teamStrength } from "@/lib/teams";
+import { canPlay, computeAutoSplit, playerStrengths, teamStrength } from "@/lib/teams";
 import { cn } from "@/lib/utils";
 import { colorOf } from "./teamColor";
 import {
@@ -50,9 +49,9 @@ export function TeamsBoard({
   const [shuffleAsk, setShuffleAsk] = useState(false);
   const [teamToRemove, setTeamToRemove] = useState<GameTeam | null>(null);
 
-  // Only players who are going: cancelled, absent and waitlist never reach the board,
-  // even with a team left over from before they dropped out.
-  const participants = useMemo(() => allParticipants.filter((p) => isGoing(p.status)), [allParticipants]);
+  // Only players marked «пришёл»: the rest never reach the board, even with a
+  // team left over from before.
+  const participants = useMemo(() => allParticipants.filter((p) => canPlay(p.status)), [allParticipants]);
 
   // Same strengths the auto split uses (unrated = average of the rated).
   const strengths = useMemo(() => playerStrengths(participants, skillsByPlayer), [participants, skillsByPlayer]);
@@ -181,6 +180,7 @@ export function TeamsBoard({
           ))}
           <BenchColumn
             members={membersByTeam.bench}
+            emptyText={participants.length === 0 ? "Отметьте на вкладке «Игроки», кто пришёл" : "Все игроки распределены"}
             teams={teams}
             busy={busy}
             onMove={move}
@@ -282,12 +282,13 @@ function TeamColumn({
 
 interface BenchColumnProps {
   members: ParticipantWithPlayer[];
+  emptyText: string;
   teams: GameTeam[];
   busy: boolean;
   onMove: (participantId: string, teamId: string | null) => void;
 }
 
-function BenchColumn({ members, teams, busy, onMove }: BenchColumnProps) {
+function BenchColumn({ members, emptyText, teams, busy, onMove }: BenchColumnProps) {
   return (
     <div className="flex min-w-0 flex-col rounded-[20px] border-[1.5px] border-dashed border-border">
       <div className="flex h-[52px] items-center gap-2 px-4">
@@ -300,7 +301,7 @@ function BenchColumn({ members, teams, busy, onMove }: BenchColumnProps) {
       <div className="flex min-h-16 flex-col gap-1.5 px-2 pb-2">
         {members.length === 0 ? (
           <p className="px-1 py-3 text-center text-xs text-muted">
-            Все игроки распределены
+            {emptyText}
           </p>
         ) : (
           members.map((m) => (

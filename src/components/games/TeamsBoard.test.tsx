@@ -31,7 +31,7 @@ const teams = [
 ] as unknown as GameTeam[];
 
 describe("TeamsBoard", () => {
-  it("shows only players who are going: no cancelled, absent or waitlist", () => {
+  it("shows only players marked «пришёл»", () => {
     render(
       <TeamsBoard
         gameId="g1"
@@ -47,19 +47,23 @@ describe("TeamsBoard", () => {
         onChanged={async () => {}}
       />,
     );
-    expect(screen.getByText("Идёт")).toBeTruthy();
     expect(screen.getByText("Пришёл")).toBeTruthy();
-    for (const name of ["Отказался", "Отказался в команде", "Не пришёл", "Резерв"]) {
+    for (const name of ["Идёт", "Отказался", "Отказался в команде", "Не пришёл", "Резерв"]) {
       expect(screen.queryByText(name)).toBeNull();
     }
     const bench = screen.getByText("На скамейке").parentElement!;
-    expect(within(bench).getByText("1")).toBeTruthy();
+    expect(within(bench).getByText("0")).toBeTruthy();
   });
 
   it("explains why a team that played can't be removed", async () => {
-    render(<TeamsBoard gameId="g1" teams={teams} participants={[part("Идёт", "confirmed", "t1")]} onChanged={async () => {}} />);
+    render(<TeamsBoard gameId="g1" teams={teams} participants={[part("Пришёл", "attended", "t1")]} onChanged={async () => {}} />);
     fireEvent.click(screen.getByRole("button", { name: "Убрать Команда 1" }));
     fireEvent.click(screen.getByRole("button", { name: "Убрать" }));
     expect(await screen.findByText("Команда уже играла в партиях")).toBeTruthy();
+  });
+
+  it("asks to mark who came when nobody is marked yet", () => {
+    render(<TeamsBoard gameId="g1" teams={teams} participants={[part("Идёт", "confirmed")]} onChanged={async () => {}} />);
+    expect(screen.getByText("Отметьте на вкладке «Игроки», кто пришёл")).toBeTruthy();
   });
 });
