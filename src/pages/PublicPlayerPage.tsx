@@ -1,4 +1,4 @@
-/** /stats/:id — public player profile: skills vs group, attendance. No login. */
+/** /stats/:id — public player profile: skills vs group, attendance, rounds. No login. */
 import { PublicPlayerSkeleton } from "@/components/skeletons/ScreenSkeletons";
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
@@ -17,6 +17,7 @@ import { PositionChips } from "@/components/players/PositionChips";
 import { SkillRadar } from "@/components/players/SkillRadar";
 import { SkillBars } from "@/components/players/SkillBars";
 import { RatingHistoryChart } from "@/components/players/RatingHistoryChart";
+import { PlayerRoundsCard } from "@/components/players/PlayerRoundsCard";
 import { formatDateShortRu } from "@/lib/date";
 import { cn } from "@/lib/utils";
 import { publicStatsService } from "@/services/publicStatsService";
@@ -113,6 +114,8 @@ export default function PublicPlayerPage() {
           </div>
         )}
       </Card>
+
+      <PlayerRoundsCard rounds={player.rounds} />
 
       <SectionTitle
         action={
