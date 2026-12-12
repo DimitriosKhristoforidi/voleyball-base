@@ -190,7 +190,8 @@ function parsePublicPlayers(list: unknown): PublicGameView["players"] {
   });
 }
 
-function parsePublicGameView(data: unknown): PublicGameView | null {
+/** Raw get_public_game JSON → view; fields an older answer lacks default to empty. */
+export function parsePublicGameView(data: unknown): PublicGameView | null {
   if (!data || typeof data !== "object" || !("id" in data)) return null;
   const raw = data as Record<string, unknown>;
   const players = parsePublicPlayers(raw.players);
@@ -213,6 +214,34 @@ function parsePublicGameView(data: unknown): PublicGameView | null {
     start_time: raw.start_time == null ? null : String(raw.start_time),
     end_time: raw.end_time != null ? String(raw.end_time) : null,
     status: raw.status as PublicGameView["status"],
+    teams: Array.isArray(raw.teams)
+      ? raw.teams.map((t) => {
+          const r = t as Record<string, unknown>;
+          return {
+            id: String(r.id ?? ""),
+            name: String(r.name ?? ""),
+            color: String(r.color ?? "blue"),
+            players: Array.isArray(r.players)
+              ? r.players.map((p) => ({ full_name: String((p as Record<string, unknown>).full_name ?? "") }))
+              : [],
+          };
+        })
+      : [],
+    rounds: Array.isArray(raw.rounds)
+      ? raw.rounds.map((x) => {
+          const r = x as Record<string, unknown>;
+          return {
+            id: String(r.id ?? ""),
+            team_a_id: String(r.team_a_id ?? ""),
+            team_b_id: String(r.team_b_id ?? ""),
+            score_a: numOrNull(r.score_a),
+            score_b: numOrNull(r.score_b),
+            status: r.status === "playing" ? ("playing" as const) : ("finished" as const),
+            started_at: String(r.started_at ?? ""),
+          };
+        })
+      : [],
+    rating_open: raw.rating_open === true,
     max_players:
       raw.max_players != null ? Number(raw.max_players) : null,
     venue,

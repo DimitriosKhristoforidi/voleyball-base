@@ -74,6 +74,20 @@ export interface PublicGameView {
   players: PublicGamePlayer[];
   /** Waitlist in queue order. */
   reserve: PublicGamePlayer[];
+  /** Teams of the evening; only players marked «пришёл». */
+  teams: { id: string; name: string; color: string; players: { full_name: string }[] }[];
+  /** Rounds by start time; a playing one carries the live score. */
+  rounds: {
+    id: string;
+    team_a_id: string;
+    team_b_id: string;
+    score_a: number | null;
+    score_b: number | null;
+    status: "playing" | "finished";
+    started_at: string;
+  }[];
+  /** The rating window is open (game day … two days after). */
+  rating_open: boolean;
 }
 
 /** A game on the public «Игры» tab (RPC get_public_games). */

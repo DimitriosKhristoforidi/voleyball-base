@@ -227,11 +227,7 @@ export function CompareSkeleton() {
 export function PublicGameSkeleton() {
   return (
     <SkeletonGroup>
-      <div className="flex items-center gap-2">
-        <Skeleton className="size-8 rounded-full" />
-        <Skeleton className="h-4 w-20" />
-      </div>
-      <div className="mt-5 flex h-10 items-center">
+      <div className="mt-1 flex h-10 items-center">
         <Skeleton className="h-8 w-52 rounded-xl" />
       </div>
       <div className="mt-1 flex h-7 items-center">

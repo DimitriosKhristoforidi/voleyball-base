@@ -13,6 +13,7 @@ import type {
 } from "@/types/domain";
 import { db, sleep, uid } from "./data";
 import { mockRounds } from "./roundsService";
+import { ratingWindow } from "@/lib/ratingWindow";
 
 export type GamesListFilter = Real.GamesListFilter;
 
@@ -140,6 +141,31 @@ export const gamesService: typeof Real.gamesService = {
         .filter((p) => p.status === "waitlist")
         .sort((a, b) => (a.waitlisted_at ?? "").localeCompare(b.waitlisted_at ?? ""))
         .map((p) => ({ full_name: p.player.full_name, telegram_username: p.player.telegram_username })),
+      teams: db.teams
+        .filter((t) => t.game_id === g.id)
+        .sort((a, b) => a.sort_order - b.sort_order)
+        .map((t) => ({
+          id: t.id,
+          name: t.name,
+          color: t.color,
+          players: db.teamMembers
+            .filter((m) => m.team_id === t.id)
+            .filter((m) => db.participants.some((p) => p.game_id === g.id && p.player_id === m.player_id && p.status === "attended"))
+            .map((m) => ({ full_name: db.players.find((x) => x.id === m.player_id)?.full_name ?? "" })),
+        })),
+      rounds: mockRounds
+        .filter((r) => r.game_id === g.id)
+        .sort((a, b) => a.started_at.localeCompare(b.started_at))
+        .map((r) => ({
+          id: r.id,
+          team_a_id: r.team_a_id,
+          team_b_id: r.team_b_id,
+          score_a: r.score_a,
+          score_b: r.score_b,
+          status: r.status,
+          started_at: r.started_at,
+        })),
+      rating_open: ratingWindow(g, todayISO()) === "open",
     };
   },
   async create(payload) {
