@@ -11,6 +11,7 @@ import {
 import { createPortal } from "react-dom";
 import { ConfirmDialog, IconButton, Pill } from "@/components/ui";
 import { gameParticipantsService, teamsService } from "@/services/gamesService";
+import { isGoing } from "@/lib/payments";
 import { computeAutoSplit, playerStrengths, teamStrength } from "@/lib/teams";
 import { cn } from "@/lib/utils";
 import {
@@ -51,7 +52,7 @@ function colorOf(color: string) {
 export function TeamsBoard({
   gameId,
   teams,
-  participants,
+  participants: allParticipants,
   onChanged,
   onSendTeams,
   teamsSending = false,
@@ -61,6 +62,10 @@ export function TeamsBoard({
   const [error, setError] = useState<string | null>(null);
   const [shuffleAsk, setShuffleAsk] = useState(false);
   const [teamToRemove, setTeamToRemove] = useState<GameTeam | null>(null);
+
+  // Only players who are going: cancelled, absent and waitlist never reach the board,
+  // even with a team left over from before they dropped out.
+  const participants = useMemo(() => allParticipants.filter((p) => isGoing(p.status)), [allParticipants]);
 
   // Same strengths the auto split uses (unrated = average of the rated).
   const strengths = useMemo(() => playerStrengths(participants, skillsByPlayer), [participants, skillsByPlayer]);
@@ -110,8 +115,9 @@ export function TeamsBoard({
 
   function shuffle() {
     if (teams.length < 2) return;
+    // Everyone goes in: the split also takes dropped-out players off their old team.
     const assignments = computeAutoSplit(
-      participants,
+      allParticipants,
       teams.map((t) => t.id),
       skillsByPlayer,
     );
