@@ -4,9 +4,11 @@ begin;
 
 \echo '  team members: old lineups carried over'
 do $$ begin
-  assert (select count(*) from game_team_members where team_id = 'c9000000-0000-0000-0000-000000000001') = 1, 'one member';
-  assert (select player_id from game_team_members where team_id = 'c9000000-0000-0000-0000-000000000001')
-    = 'a9000000-0000-0000-0000-000000000001', 'the right one';
+  assert (select array_agg(player_id::text order by position) from game_team_members
+    where team_id = 'c9000000-0000-0000-0000-000000000001') = array[
+    'a9000000-0000-0000-0000-000000000002', 'a9000000-0000-0000-0000-000000000001'],
+    'both carried over, numbered in sign-up order';
+  assert not exists (select 1 from game_team_members where position is null), 'every row numbered';
 end $$;
 
 -- Game G today: A (Аня, Бек, Вика), B (Вика, Дима); Бек not marked «пришёл».
@@ -34,6 +36,8 @@ insert into game_team_members (team_id, player_id) values
 
 create temp table t_r (id uuid);
 grant all on t_r to authenticated;
+-- As on prod (Supabase default privileges): admins write teams directly.
+grant select, insert, update, delete on game_teams to authenticated;
 set role authenticated;
 set request.jwt.claim.sub = 'a1000000-0000-0000-0000-000000000001';
 
@@ -42,6 +46,30 @@ insert into game_team_members (team_id, player_id) values
   ('c8000000-0000-0000-0000-000000000002', 'a8000000-0000-0000-0000-000000000001');
 delete from game_team_members where team_id = 'c8000000-0000-0000-0000-000000000002'
   and player_id = 'a8000000-0000-0000-0000-000000000001';
+
+\echo '  team members: create_teams adds teams with members in the given order'
+do $$
+declare ids uuid[];
+begin
+  select array_agg(id order by sort_order) into ids from create_teams('b8000000-0000-0000-0000-000000000001',
+    '[{"name":"C","color":"red","sort_order":2,"member_ids":["a8000000-0000-0000-0000-000000000004","a8000000-0000-0000-0000-000000000001"]},
+      {"name":"D","color":"blue","sort_order":3,"member_ids":[]}]'::jsonb);
+  assert array_length(ids, 1) = 2, 'two teams';
+  assert (select array_agg(player_id::text order by position) from game_team_members where team_id = ids[1]) = array[
+    'a8000000-0000-0000-0000-000000000004', 'a8000000-0000-0000-0000-000000000001'], 'members in order';
+  delete from game_teams where id = any(ids);
+end $$;
+
+\echo '  team members: create_teams is all or nothing'
+do $$ begin
+  begin
+    perform create_teams('b8000000-0000-0000-0000-000000000001',
+      '[{"name":"E","color":"red","sort_order":4,"member_ids":["a8000000-0000-0000-0000-0000000000ff"]}]'::jsonb);
+    assert false, 'unknown player must fail';
+  exception when foreign_key_violation then null;
+  end;
+  assert not exists (select 1 from game_teams where name = 'E'), 'no empty team left behind';
+end $$;
 
 \echo '  team members: snapshot = «пришёл» members, minus anyone in both teams'
 insert into t_r select start_round('b8000000-0000-0000-0000-000000000001',
@@ -58,6 +86,11 @@ reset role;
 
 \echo '  team members: anon sees nothing'
 set role anon;
+do $$ begin
+  perform create_teams('b8000000-0000-0000-0000-000000000001', '[]'::jsonb);
+  assert false, 'anon must not create teams';
+exception when insufficient_privilege then null;
+end $$;
 do $$ begin
   begin
     perform count(*) from game_team_members;

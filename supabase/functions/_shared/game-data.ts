@@ -133,7 +133,7 @@ export async function fetchGameForTelegram(
 
   const { data: teamsData, error: tErr } = await admin
     .from("game_teams")
-    .select("id, name, color, sort_order, members:game_team_members ( player_id, created_at )")
+    .select("id, name, color, sort_order, members:game_team_members ( player_id, position )")
     .eq("game_id", gameId)
     .order("sort_order", { ascending: true });
 
@@ -144,9 +144,9 @@ export async function fetchGameForTelegram(
     name: String(t.name),
     color: String(t.color),
     sort_order: Number(t.sort_order),
-    members: ((t.members ?? []) as { player_id: string; created_at: string }[])
+    members: ((t.members ?? []) as { player_id: string; position: number }[])
       .slice()
-      .sort((a, b) => String(a.created_at).localeCompare(String(b.created_at)))
+      .sort((a, b) => Number(a.position) - Number(b.position))
       .map((m) => String(m.player_id)),
   }));
 

@@ -64,6 +64,15 @@ describe("TeamsBoard", () => {
     await waitFor(() => expect(onChanged).toHaveBeenCalled());
   });
 
+  it("refreshes the board even when creating teams fails", async () => {
+    svc.createMany.mockRejectedValueOnce(new Error("Сеть недоступна"));
+    const { onChanged } = renderBoard({ participants: [part("А"), part("Б"), part("В"), part("Г")] });
+    fireEvent.click(screen.getByRole("button", { name: /Разбить/ }));
+    fireEvent.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Разбить" }));
+    expect(await screen.findByText("Сеть недоступна")).toBeTruthy();
+    expect(onChanged).toHaveBeenCalled();
+  });
+
   it("can't split fewer than four players and says why", () => {
     renderBoard({ participants: [part("А"), part("Б"), part("В")] });
     expect(screen.getByRole("button", { name: /Разбить/ }).hasAttribute("disabled")).toBe(true);

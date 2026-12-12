@@ -7,6 +7,9 @@ create table public.game_team_members (
   team_id uuid not null references public.game_teams(id) on delete cascade,
   player_id uuid not null references public.players(id) on delete cascade,
   created_at timestamptz not null default now(),
+  -- Order inside a team: grows with every row, so rows written in one go
+  -- (a split, the carry-over below) keep a stable order.
+  position bigint generated always as identity,
   primary key (team_id, player_id)
 );
 create index game_team_members_player_idx on public.game_team_members (player_id);
@@ -19,10 +22,36 @@ grant select, insert, update, delete on public.game_team_members to authenticate
 
 comment on table public.game_team_members is 'Players of a team (a lineup variant of a game); a player may be in several teams.';
 
+-- Old lineups, numbered in sign-up order (as the old board listed them).
 insert into public.game_team_members (team_id, player_id)
   select gp.team_id, gp.player_id from public.game_participants gp
   where gp.team_id is not null
+  order by gp.created_at, gp.id
   on conflict do nothing;
+
+-- New teams with their players in one transaction: all or nothing, so a lost
+-- connection can't leave empty teams behind. Runs with the caller's rights (RLS).
+create or replace function public.create_teams(p_game_id uuid, p_teams jsonb)
+returns setof public.game_teams language plpgsql
+set search_path = public, pg_temp as $$
+declare
+  t jsonb;
+  new_team public.game_teams;
+  pid text;
+begin
+  for t in select value from jsonb_array_elements(p_teams) loop
+    insert into public.game_teams (game_id, name, color, sort_order)
+      values (p_game_id, t->>'name', coalesce(t->>'color', 'blue'), (t->>'sort_order')::int)
+      returning * into new_team;
+    for pid in select value from jsonb_array_elements_text(coalesce(t->'member_ids', '[]'::jsonb)) loop
+      insert into public.game_team_members (team_id, player_id)
+        values (new_team.id, pid::uuid) on conflict do nothing;
+    end loop;
+    return next new_team;
+  end loop;
+end $$;
+revoke all on function public.create_teams(uuid, jsonb) from public, anon;
+grant execute on function public.create_teams(uuid, jsonb) to authenticated, service_role;
 
 -- Leaving the game means leaving its teams; played rounds keep their snapshot.
 create or replace function public.drop_team_memberships()

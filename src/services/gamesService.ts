@@ -110,14 +110,14 @@ export const gamesService = {
     const { data, error } = await supabase
       .from("games")
       .select(
-        "*, venue:venues(*), participants:game_participants(*, player:players(*)), teams:game_teams(*, members:game_team_members(player_id, created_at))",
+        "*, venue:venues(*), participants:game_participants(*, player:players(*)), teams:game_teams(*, members:game_team_members(player_id, position))",
       )
       .eq("id", id)
       .maybeSingle();
     if (error) throw error;
     if (!data) return null;
     const detail = data as unknown as Omit<GameDetail, "teams"> & {
-      teams: (GameTeam & { members?: { player_id: string; created_at: string }[] })[];
+      teams: (GameTeam & { members?: { player_id: string; position: number }[] })[];
     };
     const byCreated = (a: { created_at: string }, b: { created_at: string }) =>
       a.created_at.localeCompare(b.created_at);
@@ -128,7 +128,7 @@ export const gamesService = {
         .sort((a, b) => a.sort_order - b.sort_order || byCreated(a, b))
         .map((t) => ({
           ...t,
-          members: [...(t.members ?? [])].sort(byCreated).map((m) => m.player_id),
+          members: [...(t.members ?? [])].sort((a, b) => a.position - b.position).map((m) => m.player_id),
         })),
     };
   },
@@ -318,27 +318,18 @@ export const teamsService = {
     return data;
   },
 
-  /** New teams with their players (the auto split, a copy of a team). */
+  /**
+   * New teams with their players (the split, a copy, an empty team) in one
+   * transaction: a lost connection can't leave empty teams behind.
+   */
   async createMany(
     gameId: string,
     teams: { name: string; color: string; sort_order: number; member_ids: string[] }[],
   ): Promise<GameTeam[]> {
     if (teams.length === 0) return [];
-    const { data, error } = await supabase
-      .from("game_teams")
-      .insert(teams.map(({ name, color, sort_order }) => ({ game_id: gameId, name, color, sort_order })))
-      .select("*");
+    const { data, error } = await supabase.rpc("create_teams", { p_game_id: gameId, p_teams: teams });
     if (error) throw error;
-    const created = (data ?? []) as GameTeam[];
-    const byOrder = new Map(created.map((t) => [t.sort_order, t.id]));
-    const rows = teams.flatMap((t) =>
-      t.member_ids.map((player_id) => ({ team_id: byOrder.get(t.sort_order)!, player_id })),
-    );
-    if (rows.length > 0) {
-      const { error: mErr } = await supabase.from("game_team_members").insert(rows);
-      if (mErr) throw mErr;
-    }
-    return created;
+    return (data ?? []) as GameTeam[];
   },
 
   async addMember(teamId: string, playerId: string): Promise<void> {

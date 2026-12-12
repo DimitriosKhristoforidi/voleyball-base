@@ -76,11 +76,14 @@ export function TeamsBoard({
     setError(null);
     try {
       await action();
-      await onChanged();
     } catch (err) {
       const msg = err instanceof Error ? err.message : "";
       // Rounds keep their teams: the database refuses to delete one that played.
       setError(msg.includes("game_rounds_team") ? "Команда уже играла в партиях" : msg || "Не удалось сохранить");
+    }
+    // Refresh either way: after a failure the board shows what the base really has.
+    try {
+      await onChanged();
     } finally {
       setBusy(false);
     }
