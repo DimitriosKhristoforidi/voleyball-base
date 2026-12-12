@@ -7,7 +7,7 @@ import { PublicTabs } from "./PublicTabs";
 
 /** The players' app: brand header, the page, bottom tabs «Игры · Статистика · Я». */
 export function PublicLayout() {
-  const { session } = useAuth();
+  const { session, loading } = useAuth();
   return (
     <div className="min-h-full bg-background pb-[calc(4rem+env(safe-area-inset-bottom))]">
       <header className="mx-auto flex w-full max-w-[720px] items-center justify-between px-4 pt-4">
@@ -17,7 +17,8 @@ export function PublicLayout() {
           </span>
           Волейбол
         </Link>
-        {session ? (
+        {/* Nothing while sign-in is checked, so an admin doesn't see «Вход» flash. */}
+        {loading ? null : session ? (
           <Link to="/" className="text-sm font-medium text-muted hover:text-foreground">
             Админка
           </Link>
