@@ -25,7 +25,7 @@ export function PublicGameCard({ game }: { game: Card }) {
             <Badge tone="danger">отменена</Badge>
           ) : (
             game.playing && (
-              <Badge tone="accent">
+              <Badge tone="success">
                 идёт партия {game.playing.score_a ?? 0}:{game.playing.score_b ?? 0}
               </Badge>
             )

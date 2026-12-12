@@ -190,7 +190,7 @@ function RoundsSection({ game }: { game: PublicGameView }) {
       <h2 className="mb-2 text-base font-semibold">Партии</h2>
       {playing && (
         <Card className="mb-2 flex flex-col items-center gap-1 text-center">
-          <Badge tone="accent">идёт</Badge>
+          <Badge tone="success">идёт</Badge>
           <div className="text-[40px] font-bold leading-tight tabular-nums">
             {playing.score_a ?? 0} : {playing.score_b ?? 0}
           </div>
