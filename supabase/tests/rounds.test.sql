@@ -37,6 +37,9 @@ insert into game_participants (id, game_id, player_id, status, team_id) values
   ('d3000000-0000-0000-0000-000000000004', 'b3000000-0000-0000-0000-000000000001', 'a3000000-0000-0000-0000-000000000004', 'attended', 'c3000000-0000-0000-0000-000000000002'),
   ('d3000000-0000-0000-0000-000000000005', 'b3000000-0000-0000-0000-000000000001', 'a3000000-0000-0000-0000-000000000005', 'attended', 'c3000000-0000-0000-0000-000000000003'),
   ('d3000000-0000-0000-0000-000000000007', 'b3000000-0000-0000-0000-000000000001', 'a3000000-0000-0000-0000-000000000007', 'attended', null);
+insert into game_team_members (team_id, player_id)
+select team_id, player_id from game_participants where team_id is not null
+  and game_id = 'b3000000-0000-0000-0000-000000000001';
 
 create temp table t_round (id uuid);
 grant all on t_round to authenticated;
@@ -75,8 +78,9 @@ end $$;
 
 \echo '  rounds: fixing the score keeps the snapshot'
 reset role;
-update game_participants set team_id = 'c3000000-0000-0000-0000-000000000003'
-  where id = 'd3000000-0000-0000-0000-000000000001';
+delete from game_team_members where player_id = 'a3000000-0000-0000-0000-000000000001'
+  and team_id = 'c3000000-0000-0000-0000-000000000001';
+insert into game_team_members values ('c3000000-0000-0000-0000-000000000003', 'a3000000-0000-0000-0000-000000000001');
 set role authenticated;
 select finish_round((select id from t_round), 21, 25);
 do $$ begin
