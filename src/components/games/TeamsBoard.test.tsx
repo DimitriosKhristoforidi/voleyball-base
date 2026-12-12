@@ -1,9 +1,18 @@
 // @vitest-environment jsdom
-import { describe, expect, it, vi } from "vitest";
-import { render, screen, within } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { TeamsBoard } from "./TeamsBoard";
 
 vi.mock("@/lib/supabase", () => ({ supabase: {} }));
+vi.mock("@/services/gamesService", () => ({
+  gameParticipantsService: {},
+  teamsService: {
+    remove: async () => {
+      throw new Error('update or delete on table "game_teams" violates foreign key constraint "game_rounds_team_a_id_fkey"');
+    },
+  },
+}));
+afterEach(cleanup);
 import type { GameTeam, ParticipantWithPlayer } from "@/types/domain";
 
 function part(name: string, status: string, team_id: string | null = null): ParticipantWithPlayer {
@@ -45,5 +54,12 @@ describe("TeamsBoard", () => {
     }
     const bench = screen.getByText("На скамейке").parentElement!;
     expect(within(bench).getByText("1")).toBeTruthy();
+  });
+
+  it("explains why a team that played can't be removed", async () => {
+    render(<TeamsBoard gameId="g1" teams={teams} participants={[part("Идёт", "confirmed", "t1")]} onChanged={async () => {}} />);
+    fireEvent.click(screen.getByRole("button", { name: "Убрать Команда 1" }));
+    fireEvent.click(screen.getByRole("button", { name: "Убрать" }));
+    expect(await screen.findByText("Команда уже играла в партиях")).toBeTruthy();
   });
 });

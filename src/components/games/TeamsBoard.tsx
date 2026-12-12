@@ -14,6 +14,7 @@ import { gameParticipantsService, teamsService } from "@/services/gamesService";
 import { isGoing } from "@/lib/payments";
 import { computeAutoSplit, playerStrengths, teamStrength } from "@/lib/teams";
 import { cn } from "@/lib/utils";
+import { colorOf } from "./teamColor";
 import {
   nextTeamColor,
   nextTeamName,
@@ -34,20 +35,6 @@ interface TeamsBoardProps {
   teamsSending?: boolean;
 }
 
-const TEAM_COLOR: Record<string, { dot: string; accent: string }> = {
-  blue: { dot: "bg-blue-500", accent: "before:bg-blue-500" },
-  red: { dot: "bg-red-500", accent: "before:bg-red-500" },
-  emerald: { dot: "bg-emerald-500", accent: "before:bg-emerald-500" },
-  amber: { dot: "bg-amber-500", accent: "before:bg-amber-500" },
-  violet: { dot: "bg-violet-500", accent: "before:bg-violet-500" },
-  rose: { dot: "bg-rose-500", accent: "before:bg-rose-500" },
-  cyan: { dot: "bg-cyan-500", accent: "before:bg-cyan-500" },
-  orange: { dot: "bg-orange-500", accent: "before:bg-orange-500" },
-};
-
-function colorOf(color: string) {
-  return TEAM_COLOR[color] ?? TEAM_COLOR.blue;
-}
 
 export function TeamsBoard({
   gameId,
@@ -88,7 +75,9 @@ export function TeamsBoard({
       await action();
       await onChanged();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Не удалось сохранить");
+      const msg = err instanceof Error ? err.message : "";
+      // Rounds keep their teams: the database refuses to delete one that played.
+      setError(msg.includes("game_rounds_team") ? "Команда уже играла в партиях" : msg || "Не удалось сохранить");
     } finally {
       setBusy(false);
     }

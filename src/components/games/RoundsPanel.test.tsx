@@ -1,0 +1,97 @@
+// @vitest-environment jsdom
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { RoundsPanel } from "./RoundsPanel";
+import type { GameRound, GameTeam, ParticipantWithPlayer } from "@/types/domain";
+
+const { start, finish, remove } = vi.hoisted(() => ({
+  start: vi.fn(async (..._args: unknown[]) => "new-round"),
+  finish: vi.fn(async () => {}),
+  remove: vi.fn(async () => {}),
+}));
+vi.mock("@/services/roundsService", () => ({ roundsService: { start, finish, remove } }));
+
+const team = (id: string, name: string, color: string, sort_order: number) =>
+  ({ id, game_id: "g1", name, color, sort_order }) as GameTeam;
+const blue = team("t1", "Синие", "blue", 0);
+const red = team("t2", "Красные", "red", 1);
+const green = team("t3", "Зелёные", "emerald", 2);
+
+const part = (name: string, team_id: string | null, status = "attended") =>
+  ({ id: `gp-${name}`, player_id: `p-${name}`, status, team_id, player: { id: `p-${name}`, full_name: name } }) as unknown as ParticipantWithPlayer;
+const people = [part("Аня", "t1"), part("Бек", "t2"), part("Вика", "t3")];
+
+const round = (id: string, minute: number, extra: Partial<GameRound>): GameRound => ({
+  id, game_id: "g1", team_a_id: "t1", team_b_id: "t2", score_a: null, score_b: null, status: "playing",
+  started_at: `2026-12-12T15:${String(minute).padStart(2, "0")}:00Z`, finished_at: null, players: [], ...extra,
+});
+
+function renderPanel(teams: GameTeam[], rounds: GameRound[] = [], participants = people) {
+  const onChanged = vi.fn(async () => {});
+  render(<RoundsPanel gameId="g1" teams={teams} participants={participants} rounds={rounds} onChanged={onChanged} />);
+  return onChanged;
+}
+
+afterEach(() => {
+  cleanup();
+  vi.clearAllMocks();
+});
+
+describe("RoundsPanel", () => {
+  it("with two teams starts the round right away", async () => {
+    const onChanged = renderPanel([blue, red]);
+    fireEvent.click(screen.getByRole("button", { name: "Начать партию" }));
+    await waitFor(() => expect(start).toHaveBeenCalledWith("g1", "t1", "t2"));
+    expect(onChanged).toHaveBeenCalled();
+  });
+
+  it("with three teams asks who plays", async () => {
+    renderPanel([blue, red, green]);
+    fireEvent.click(screen.getByRole("button", { name: "Начать партию" }));
+    expect(screen.getByText("Кто играет?")).toBeTruthy();
+    const go = screen.getByRole("button", { name: "Начать" }) as HTMLButtonElement;
+    fireEvent.click(screen.getByRole("button", { name: "Синие" }));
+    expect(go.disabled).toBe(true);
+    fireEvent.click(screen.getByRole("button", { name: "Зелёные" }));
+    expect(go.disabled).toBe(false);
+    fireEvent.click(go);
+    await waitFor(() => expect(start).toHaveBeenCalledWith("g1", "t1", "t3"));
+  });
+
+  it("needs two teams with players", () => {
+    renderPanel([blue, red], [], [part("Аня", "t1"), part("Бек", "t2", "cancelled")]);
+    expect((screen.getByRole("button", { name: "Начать партию" }) as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  it("shows the playing round instead of the start button", () => {
+    renderPanel([blue, red], [round("r1", 0, {})]);
+    expect(screen.getByText("Партия 1 · идёт: Синие — Красные")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Начать партию" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Ввести счёт" })).toBeTruthy();
+  });
+
+  it("lists finished rounds numbered by start time, newest first, with lineups on tap", () => {
+    renderPanel([blue, red, green], [
+      round("r2", 30, { team_b_id: "t3", score_a: 25, score_b: 21, status: "finished",
+        players: [{ participant_id: "gp-Аня", team_id: "t1", full_name: "Аня" }, { participant_id: "gp-Вика", team_id: "t3", full_name: "Вика" }] }),
+      round("r1", 0, { score_a: 18, score_b: 25, status: "finished" }),
+    ]);
+    const rows = screen.getAllByRole("button", { name: /^Партия \d/ });
+    expect(rows.map((r) => r.getAttribute("aria-label"))).toEqual([
+      "Партия 2 · Синие 25 : 21 Зелёные",
+      "Партия 1 · Синие 18 : 25 Красные",
+    ]);
+    expect(screen.queryByText("Вика")).toBeNull();
+    fireEvent.click(rows[0]);
+    expect(screen.getByText("Вика")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Изменить счёт" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Удалить партию" })).toBeTruthy();
+  });
+
+  it("says a round is already playing when the start races", async () => {
+    start.mockRejectedValueOnce(new Error('duplicate key value violates unique constraint "game_rounds_one_playing"'));
+    renderPanel([blue, red]);
+    fireEvent.click(screen.getByRole("button", { name: "Начать партию" }));
+    expect(await screen.findByText("Партия уже идёт")).toBeTruthy();
+  });
+});
