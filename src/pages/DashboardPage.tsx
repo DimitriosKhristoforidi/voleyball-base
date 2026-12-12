@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useState } from "react";
+import { useMemo, useState } from "react";
+import { useDashboard } from "@/queries/listQueries";
 import { DashboardSkeleton } from "@/components/skeletons/ScreenSkeletons";
 import { Link, useNavigate } from "react-router-dom";
 import { BarChart3, Check, ChevronRight, Ellipsis, LogOut, Moon, QrCode, Sun, Volleyball } from "lucide-react";
@@ -17,10 +18,8 @@ import {
   SectionTitle,
 } from "@/components/ui";
 import { PageContainer } from "@/components/layout/PageContainer";
-import { gameParticipantsService, gamesService } from "@/services/gamesService";
+import { gamesService } from "@/services/gamesService";
 import { telegramService } from "@/services/telegramService";
-import { playersService } from "@/services/playersService";
-import { receiptsService } from "@/services/receiptsService";
 import { TelegramPreviewModal } from "@/components/games/TelegramPreviewModal";
 import { buildDebtsPreview, debtItems, type DebtItem } from "@/lib/telegramPreview";
 import { calculateParticipantPayments, type CostBreakdown } from "@/lib/payments";
@@ -41,42 +40,21 @@ interface DashboardData {
 }
 
 export default function DashboardPage() {
-  const [data, setData] = useState<DashboardData | null>(null);
-  const [loading, setLoading] = useState(true);
+  const dashboard = useDashboard();
+  const raw = dashboard.data;
+  const data = useMemo<DashboardData | null>(
+    () =>
+      raw
+        ? { ...raw, nextBreakdown: raw.next ? calculateParticipantPayments(raw.next) : null }
+        : null,
+    [raw],
+  );
+  const loading = dashboard.isPending;
   const [error, setError] = useState<string | null>(null);
+  const loadError = dashboard.error instanceof Error ? dashboard.error.message : null;
   const [notice, setNotice] = useState<string | null>(null);
   const [debts, setDebts] = useState<DebtItem[] | null>(null);
   const [debtsBusy, setDebtsBusy] = useState(false);
-
-  const refresh = useCallback(async () => {
-    setLoading(true);
-    setError(null);
-    try {
-      const [upcoming, unpaid, players, receipts] = await Promise.all([
-        gamesService.listUpcoming(10),
-        gameParticipantsService.listUnpaidUpcoming(),
-        playersService.list().catch(() => []),
-        receiptsService.countForReview().catch(() => 0),
-      ]);
-      const next = upcoming[0] ? await gamesService.getDetail(upcoming[0].id) : null;
-      setData({
-        upcoming,
-        next,
-        nextBreakdown: next ? calculateParticipantPayments(next) : null,
-        unpaid,
-        newcomers: players.filter((p) => p.pending_review).length,
-        receipts,
-      });
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Ошибка загрузки");
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    void refresh();
-  }, [refresh]);
 
   async function openDebts(ids: Set<string>, gameIds: string[]) {
     setDebtsBusy(true);
@@ -113,7 +91,7 @@ export default function DashboardPage() {
   }
 
   if (loading) return <DashboardSkeleton />;
-  if (!data) return <EmptyState title="Нет данных" description={error ?? undefined} />;
+  if (!data) return <EmptyState title="Нет данных" description={error ?? loadError ?? undefined} />;
 
   const gameById = new Map(data.upcoming.map((g) => [g.id, g]));
   // listUpcoming already excludes cancelled games; skip their debtors too.

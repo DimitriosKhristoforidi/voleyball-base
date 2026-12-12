@@ -44,8 +44,15 @@ export function useRounds(gameId: string) {
   });
 }
 
-export const invalidateGame = (client: QueryClient, gameId: string) =>
-  client.invalidateQueries({ queryKey: qk.game(gameId) });
+/**
+ * Refetches the open game (one request). Game lists and the home screen only
+ * get marked stale: they refetch when shown again, not now.
+ */
+export const invalidateGame = (client: QueryClient, gameId: string) => {
+  void client.invalidateQueries({ queryKey: ["games"], refetchType: "none" });
+  void client.invalidateQueries({ queryKey: qk.dashboard, refetchType: "none" });
+  return client.invalidateQueries({ queryKey: qk.game(gameId) });
+};
 
 export const invalidateRounds = (client: QueryClient, gameId: string) =>
   client.invalidateQueries({ queryKey: qk.rounds(gameId) });

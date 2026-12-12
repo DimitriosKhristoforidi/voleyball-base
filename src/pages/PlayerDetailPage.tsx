@@ -1,4 +1,7 @@
-import { useCallback, useEffect, useState } from "react";
+import { useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import { invalidatePlayers, useEffectiveRows, usePlayer } from "@/queries/listQueries";
+import { qk } from "@/queries/keys";
 import { PlayerDetailSkeleton } from "@/components/skeletons/ScreenSkeletons";
 import { useNavigate, useParams } from "react-router-dom";
 import { ChevronLeft, ExternalLink, Pencil } from "lucide-react";
@@ -39,37 +42,25 @@ export default function PlayerDetailPage() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
 
-  const [player, setPlayer] = useState<Player | null>(null);
-  const [loading, setLoading] = useState(true);
+  const client = useQueryClient();
+  const playerQuery = usePlayer(id ?? "");
+  const player: Player | null = playerQuery.data ?? null;
+  const loading = playerQuery.isPending;
   const [error, setError] = useState<string | null>(null);
+  const loadError =
+    playerQuery.error instanceof Error
+      ? playerQuery.error.message
+      : playerQuery.isSuccess && !player
+        ? "Игрок не найден"
+        : null;
+  const effectiveRows = useEffectiveRows().data;
+  const effective: EffectiveSkillsRow | null =
+    effectiveRows?.find((r) => r.player_id === id) ?? null;
+  const refresh = () => invalidatePlayers(client);
   const [editOpen, setEditOpen] = useState(false);
   const [activeAsk, setActiveAsk] = useState(false);
   const [mergeOpen, setMergeOpen] = useState(false);
   const [reviewBusy, setReviewBusy] = useState(false);
-  const [effective, setEffective] = useState<EffectiveSkillsRow | null>(null);
-
-  const refresh = useCallback(async () => {
-    if (!id) return;
-    setLoading(true);
-    setError(null);
-    try {
-      const [data, eff] = await Promise.all([
-        playersService.getById(id),
-        playersService.listEffectiveSkills().catch(() => [] as EffectiveSkillsRow[]),
-      ]);
-      if (!data) setError("Игрок не найден");
-      setPlayer(data);
-      setEffective(eff.find((r) => r.player_id === id) ?? null);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Ошибка загрузки");
-    } finally {
-      setLoading(false);
-    }
-  }, [id]);
-
-  useEffect(() => {
-    void refresh();
-  }, [refresh]);
 
   async function handleSubmit(payload: PlayerInsert) {
     if (!player) return;
@@ -81,7 +72,8 @@ export default function PlayerDetailPage() {
     if (!player) return;
     setReviewBusy(true);
     try {
-      setPlayer(await playersService.markReviewed(player.id));
+      client.setQueryData(qk.player(player.id), await playersService.markReviewed(player.id));
+      void refresh();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Не удалось сохранить");
     } finally {
@@ -100,7 +92,7 @@ export default function PlayerDetailPage() {
     return (
       <EmptyState
         title="Игрок не найден"
-        description={error ?? undefined}
+        description={error ?? loadError ?? undefined}
         action={<Button onClick={() => navigate("/players")}>К списку игроков</Button>}
       />
     );

@@ -104,6 +104,16 @@ describe("usePatchParticipant", () => {
     expect(result.current.rowErrors.a.message).toBe("нет сети");
   });
 
+  it("success marks game lists stale without fetching them", async () => {
+    svc.update.mockResolvedValue(undefined);
+    client.setQueryData(["games", "upcoming"], []);
+    client.setQueryData(["dashboard"], {});
+    const { result } = renderHook(() => usePatchParticipant("g1"), { wrapper });
+    act(() => result.current.patch("a", { status: "attended" }));
+    await waitFor(() => expect(client.getQueryState(["games", "upcoming"])?.isInvalidated).toBe(true));
+    expect(client.getQueryState(["dashboard"])?.isInvalidated).toBe(true);
+  });
+
   it("success refetches only the game", async () => {
     svc.update.mockResolvedValue(undefined);
     const { result } = renderHook(
