@@ -1,6 +1,7 @@
 /** /stats — public list of players: rating and attendance. No login. */
 import { StatsSkeleton } from "@/components/skeletons/ScreenSkeletons";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
+import { usePublicStats } from "@/queries/publicQueries";
 import { useNavigate } from "react-router-dom";
 import { GitCompare, Volleyball } from "lucide-react";
 import {
@@ -15,23 +16,18 @@ import {
 } from "@/components/ui";
 import { PublicShell } from "@/components/layout/PublicShell";
 import { positionsText } from "@/lib/players";
-import { publicStatsService } from "@/services/publicStatsService";
 import type { PublicPlayerStats, PublicStats } from "@/types/domain";
 
 type Sort = "rating" | "attendance";
 
 export default function StatsPage() {
   const navigate = useNavigate();
-  const [stats, setStats] = useState<PublicStats | null>(null);
-  const [error, setError] = useState<string | null>(null);
   const [sort, setSort] = useState<Sort>("rating");
 
-  useEffect(() => {
-    publicStatsService
-      .getStats()
-      .then(setStats)
-      .catch((e) => setError(e instanceof Error ? e.message : "Не удалось загрузить"));
-  }, []);
+  const statsQuery = usePublicStats();
+  const stats: PublicStats | null = statsQuery.data ?? null;
+  // A failed background refresh keeps what is already on screen.
+  const error = !stats && statsQuery.error ? (statsQuery.error instanceof Error ? statsQuery.error.message : "Не удалось загрузить") : null;
 
   const players = useMemo(() => {
     const list = [...(stats?.players ?? [])];

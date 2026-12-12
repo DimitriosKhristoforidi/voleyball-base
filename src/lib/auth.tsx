@@ -1,3 +1,4 @@
+import { clearAdminCache, clearQueryCache } from "@/lib/queryClient";
 import {
   createContext,
   useContext,
@@ -25,13 +26,22 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     let mounted = true;
 
+    // Admin data is cached in the browser: it must never outlive the session
+    // (expired token, another admin on the same phone).
+    let lastUser: string | null | undefined;
+
     supabase.auth.getSession().then(({ data }) => {
       if (!mounted) return;
+      if (!data.session) clearAdminCache();
+      if (lastUser === undefined) lastUser = data.session?.user.id ?? null;
       setSession(data.session);
       setLoading(false);
     });
 
-    const { data: sub } = supabase.auth.onAuthStateChange((_event, next) => {
+    const { data: sub } = supabase.auth.onAuthStateChange((event, next) => {
+      const user = next?.user.id ?? null;
+      if (event === "SIGNED_OUT" || (lastUser && user && user !== lastUser)) clearQueryCache();
+      lastUser = user;
       setSession(next);
     });
 
@@ -55,6 +65,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       async signOut() {
         const { error } = await supabase.auth.signOut();
         if (error) throw error;
+        clearQueryCache();
       },
     }),
     [session, loading],

@@ -1,4 +1,6 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import { invalidatePlayers, useEffectiveRows, usePlayers } from "@/queries/listQueries";
 import { PlayersSkeleton } from "@/components/skeletons/ScreenSkeletons";
 import { BarChart3, Plus, Users } from "lucide-react";
 import { Link } from "react-router-dom";
@@ -20,44 +22,28 @@ import { playersService } from "@/services/playersService";
 import { positionsText } from "@/lib/players";
 import { overallRating } from "@/lib/skills";
 import {
-  type EffectiveSkillsRow,
   type Player,
   type PlayerInsert,
 } from "@/types/domain";
 
 export default function PlayersPage() {
-  const [players, setPlayers] = useState<Player[]>([]);
-  const [ratings, setRatings] = useState<Map<string, number | null>>(new Map());
-  const [loading, setLoading] = useState(true);
+  const client = useQueryClient();
+  const playersQuery = usePlayers();
+  const effectiveRows = useEffectiveRows().data;
+  const players = useMemo<Player[]>(() => playersQuery.data ?? [], [playersQuery.data]);
+  const ratings = useMemo(
+    () =>
+      new Map<string, number | null>(
+        (effectiveRows ?? [])
+          .filter((e) => e.source === "peers")
+          .map((e) => [e.player_id, overallRating(e.skills)]),
+      ),
+    [effectiveRows],
+  );
+  const loading = playersQuery.isPending;
+  const error = playersQuery.error instanceof Error ? playersQuery.error.message : null;
   const [search, setSearch] = useState("");
-  const [error, setError] = useState<string | null>(null);
   const [formOpen, setFormOpen] = useState(false);
-
-  const refresh = useCallback(async () => {
-    setError(null);
-    try {
-      const [list, effective] = await Promise.all([
-        playersService.list(),
-        playersService.listEffectiveSkills().catch(() => [] as EffectiveSkillsRow[]),
-      ]);
-      setPlayers(list);
-      setRatings(
-        new Map(
-          effective
-            .filter((e) => e.source === "peers")
-            .map((e) => [e.player_id, overallRating(e.skills)]),
-        ),
-      );
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Ошибка загрузки");
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    void refresh();
-  }, [refresh]);
 
   const filtered = useMemo(() => {
     const term = search.trim().toLowerCase();
@@ -77,7 +63,7 @@ export default function PlayersPage() {
 
   async function handleCreate(payload: PlayerInsert) {
     await playersService.create(payload);
-    await refresh();
+    await invalidatePlayers(client);
   }
 
   if (loading) return <PlayersSkeleton />;

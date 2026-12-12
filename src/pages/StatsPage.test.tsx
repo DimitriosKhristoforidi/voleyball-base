@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
-import { afterEach, describe, expect, it, vi } from "vitest";
-import { cleanup, render, screen } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { cleanup, screen } from "@testing-library/react";
+import { renderWithQuery } from "@/test/queryWrapper";
 import { MemoryRouter } from "react-router-dom";
 import { PLAYER_ALL_SKILL_FIELDS, type PublicStats, type SkillValues } from "@/types/domain";
 
@@ -35,16 +36,19 @@ const stats: PublicStats = {
   group_avg: skills,
 };
 
+vi.mock("@/lib/supabase", () => ({ supabase: {} }));
+const getStats = vi.hoisted(() => vi.fn());
 vi.mock("@/services/publicStatsService", () => ({
-  publicStatsService: { getStats: () => Promise.resolve(stats), getPlayer: () => Promise.resolve(null) },
+  publicStatsService: { getStats: getStats, getPlayer: () => Promise.resolve(null) },
 }));
 
 afterEach(cleanup);
+beforeEach(() => getStats.mockImplementation(() => Promise.resolve(stats)));
 
 describe("StatsPage", () => {
   it("shows attendance and total games played in each row", async () => {
     const { default: StatsPage } = await import("./StatsPage");
-    render(
+    renderWithQuery(
       <MemoryRouter>
         <StatsPage />
       </MemoryRouter>,
@@ -55,7 +59,7 @@ describe("StatsPage", () => {
 
   it("puts players without a rating last and says so", async () => {
     const { default: StatsPage } = await import("./StatsPage");
-    render(
+    renderWithQuery(
       <MemoryRouter>
         <StatsPage />
       </MemoryRouter>,
@@ -67,5 +71,23 @@ describe("StatsPage", () => {
     expect(iRated).toBeGreaterThanOrEqual(0);
     expect(iNew).toBeGreaterThan(iRated);
     expect(names[iNew]).toContain("мало оценок");
+  });
+
+  it("opens from cache without a request", async () => {
+    const { default: StatsPage } = await import("./StatsPage");
+    const first = renderWithQuery(
+      <MemoryRouter>
+        <StatsPage />
+      </MemoryRouter>,
+    );
+    await screen.findByText("Алексей Ким");
+    first.unmount();
+    renderWithQuery(
+      <MemoryRouter>
+        <StatsPage />
+      </MemoryRouter>,
+      first.client,
+    );
+    expect(screen.getByText("Алексей Ким")).toBeTruthy();
   });
 });

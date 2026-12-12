@@ -105,14 +105,27 @@ export const gamesService = {
     return (data as GameWithVenue) ?? null;
   },
 
+  /** One request (the server is far away): game, venue, participants, teams. */
   async getDetail(id: string): Promise<GameDetail | null> {
-    const game = await gamesService.getById(id);
-    if (!game) return null;
-    const [participants, teams] = await Promise.all([
-      gameParticipantsService.listByGame(id),
-      teamsService.listByGame(id),
-    ]);
-    return { ...game, participants, teams };
+    const { data, error } = await supabase
+      .from("games")
+      .select(
+        "*, venue:venues(*), participants:game_participants(*, player:players(*)), teams:game_teams(*)",
+      )
+      .eq("id", id)
+      .maybeSingle();
+    if (error) throw error;
+    if (!data) return null;
+    const detail = data as unknown as GameDetail;
+    const byCreated = (a: { created_at: string }, b: { created_at: string }) =>
+      a.created_at.localeCompare(b.created_at);
+    return {
+      ...detail,
+      participants: [...(detail.participants ?? [])].sort(byCreated),
+      teams: [...(detail.teams ?? [])].sort(
+        (a, b) => a.sort_order - b.sort_order || byCreated(a, b),
+      ),
+    };
   },
 
   /** Public share view — works without authentication via RPC. */

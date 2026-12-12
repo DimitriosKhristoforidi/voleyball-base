@@ -1,4 +1,7 @@
-import { useCallback, useEffect, useState } from "react";
+import { useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import { invalidateGames, useVenues } from "@/queries/listQueries";
+import { qk } from "@/queries/keys";
 import { VenuesSkeleton } from "@/components/skeletons/ScreenSkeletons";
 import { MapPin, Plus } from "lucide-react";
 import {
@@ -17,27 +20,24 @@ import { formatMoney } from "@/lib/roster";
 import type { Venue, VenueInsert } from "@/types/domain";
 
 export default function VenuesPage() {
-  const [venues, setVenues] = useState<Venue[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const client = useQueryClient();
+  const venuesQuery = useVenues();
+  const venues: Venue[] = venuesQuery.data ?? [];
+  const loading = venuesQuery.isPending;
+  const [actionError, setError] = useState<string | null>(null);
+  const error =
+    actionError ?? (venuesQuery.error instanceof Error ? venuesQuery.error.message : null);
+  // Venue names show on games too.
+  const refresh = () =>
+    Promise.all([
+      client.invalidateQueries({ queryKey: qk.venues }),
+      invalidateGames(client),
+      // Price per hour drives what each player owes on a game screen.
+      client.invalidateQueries({ queryKey: ["game"] }),
+    ]);
   const [editing, setEditing] = useState<Venue | null>(null);
   const [formOpen, setFormOpen] = useState(false);
   const [confirmTarget, setConfirmTarget] = useState<Venue | null>(null);
-
-  const refresh = useCallback(async () => {
-    setError(null);
-    try {
-      setVenues(await venuesService.list());
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Ошибка загрузки");
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    void refresh();
-  }, [refresh]);
 
   function openForm(venue: Venue | null) {
     setEditing(venue);

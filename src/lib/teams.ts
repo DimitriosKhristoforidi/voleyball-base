@@ -10,8 +10,10 @@ export interface TeamAssignment {
   teamId: string | null;
 }
 
-/** Participant statuses that shouldn't be distributed into teams. */
-const NON_PLAYING: ReadonlySet<string> = new Set(["cancelled", "absent", "waitlist"]);
+/** Teams are made only from players marked «пришёл» (owner's rule). */
+export function canPlay(status: string): boolean {
+  return status === "attended";
+}
 
 function shuffle<T>(items: T[]): T[] {
   const out = [...items];
@@ -31,7 +33,7 @@ interface Bucket {
 /**
  * Distribute a game's participants across the given teams.
  *
- * - Non-playing participants (cancelled/absent) are sent to the bench.
+ * - Only players marked «пришёл» are split; everyone else leaves their team.
  * - Strength = sum of the player's effective (peer) skills from the map.
  *   Unrated players count as the average strength of the rated players of
  *   this game, so a half-rated game still splits evenly.
@@ -51,7 +53,7 @@ export function computeAutoSplit(
   const playing: ParticipantWithPlayer[] = [];
 
   for (const p of participants) {
-    if (NON_PLAYING.has(p.status)) {
+    if (!canPlay(p.status)) {
       if (p.team_id) assignments.push({ participantId: p.id, teamId: null });
     } else {
       playing.push(p);
@@ -95,7 +97,7 @@ export function playerStrengths(
   participants: ParticipantWithPlayer[],
   skillsByPlayer?: ReadonlyMap<string, SkillValues>,
 ): Map<string, number> {
-  const playing = participants.filter((p) => !NON_PLAYING.has(p.status));
+  const playing = participants.filter((p) => canPlay(p.status));
   const rated = new Map<string, number>();
   for (const p of playing) {
     const s = skillsByPlayer?.get(p.player_id);

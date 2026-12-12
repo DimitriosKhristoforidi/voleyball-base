@@ -1,4 +1,6 @@
-import { useCallback, useEffect, useState } from "react";
+import { useMemo, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import { invalidateGames, useGamesList, useVenues } from "@/queries/listQueries";
 import { GamesSkeleton } from "@/components/skeletons/ScreenSkeletons";
 import { ChevronDown, Plus, Volleyball } from "lucide-react";
 import {
@@ -13,52 +15,36 @@ import { PageContainer } from "@/components/layout/PageContainer";
 import { GameFormModal } from "@/components/games/GameFormModal";
 import { GameListRow } from "@/components/games/GameListRow";
 import { gamesService } from "@/services/gamesService";
-import { venuesService } from "@/services/venuesService";
 import type { GameDetail, GameInsert, Venue } from "@/types/domain";
 
 export default function GamesPage() {
-  const [upcoming, setUpcoming] = useState<GameDetail[]>([]);
-  const [past, setPast] = useState<GameDetail[] | null>(null);
-  const [venues, setVenues] = useState<Venue[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [pastLoading, setPastLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const client = useQueryClient();
+  const upcomingQuery = useGamesList("upcoming");
+  const upcoming = useMemo<GameDetail[]>(
+    () => [...(upcomingQuery.data ?? [])].reverse(),
+    [upcomingQuery.data],
+  );
+  const venues: Venue[] = useVenues().data ?? [];
+  const [showPast, setShowPast] = useState(false);
+  const pastQuery = useGamesList("past", showPast);
+  const past: GameDetail[] | null = showPast ? (pastQuery.data ?? null) : null;
+  const pastLoading = showPast && pastQuery.isPending;
+  const loading = upcomingQuery.isPending;
+  const error =
+    upcomingQuery.error instanceof Error
+      ? upcomingQuery.error.message
+      : pastQuery.error instanceof Error
+        ? pastQuery.error.message
+        : null;
   const [formOpen, setFormOpen] = useState(false);
 
-  const refresh = useCallback(async () => {
-    setError(null);
-    try {
-      const [g, v] = await Promise.all([
-        gamesService.listWithParticipants({ range: "upcoming" }),
-        venuesService.list(),
-      ]);
-      setUpcoming([...g].reverse());
-      setVenues(v);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Ошибка загрузки");
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    void refresh();
-  }, [refresh]);
-
-  async function loadPast() {
-    setPastLoading(true);
-    try {
-      setPast(await gamesService.listWithParticipants({ range: "past" }));
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Ошибка загрузки");
-    } finally {
-      setPastLoading(false);
-    }
+  function loadPast() {
+    setShowPast(true);
   }
 
   async function handleCreate(payload: GameInsert) {
     await gamesService.create(payload);
-    await refresh();
+    await invalidateGames(client);
   }
 
   if (loading) return <GamesSkeleton />;

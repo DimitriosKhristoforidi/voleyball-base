@@ -9,6 +9,8 @@ import { ThemeProvider } from "./lib/theme";
 import { Analytics } from "@vercel/analytics/react";
 import { SpeedInsights } from "@vercel/speed-insights/react";
 import { PageSkeleton } from "@/components/skeletons/ScreenSkeletons";
+import { PersistQueryClientProvider } from "@tanstack/react-query-persist-client";
+import { persistOptions, queryClient } from "@/lib/queryClient";
 
 const root = document.getElementById("root");
 if (!root) throw new Error("#root element not found");
@@ -22,6 +24,7 @@ createRoot(root).render(
       }}
     >
       <ThemeProvider>
+        <PersistQueryClientProvider client={queryClient} persistOptions={persistOptions}>
         <AuthProvider>
           <Suspense fallback={<PageSkeleton />}>
             <App />
@@ -29,6 +32,7 @@ createRoot(root).render(
           <Analytics />
           <SpeedInsights />
         </AuthProvider>
+        </PersistQueryClientProvider>
       </ThemeProvider>
     </BrowserRouter>
   </StrictMode>,

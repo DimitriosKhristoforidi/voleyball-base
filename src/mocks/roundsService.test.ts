@@ -3,7 +3,7 @@ import { roundsService } from "./roundsService";
 import { db } from "./data";
 
 describe("mock roundsService", () => {
-  it("starts a playing round, then finish snapshots the going players of both teams", async () => {
+  it("starts a playing round, then finish snapshots the «пришёл» players of both teams", async () => {
     const before = await roundsService.listByGame("game-today");
     const id = await roundsService.start("game-today", "t1", "t2");
     let rounds = await roundsService.listByGame("game-today");
@@ -20,8 +20,7 @@ describe("mock roundsService", () => {
     expect(done.status).toBe("finished");
     expect([done.score_a, done.score_b]).toEqual([25, 21]);
     const going = db.participants.filter(
-      (p) => p.game_id === "game-today" && (p.team_id === "t1" || p.team_id === "t2")
-        && !["cancelled", "absent", "waitlist"].includes(p.status),
+      (p) => p.game_id === "game-today" && (p.team_id === "t1" || p.team_id === "t2") && p.status === "attended",
     );
     expect(done.players.map((p) => p.player_id).sort()).toEqual(going.map((p) => p.player_id).sort());
     expect(done.players.every((p) => p.full_name.length > 0)).toBe(true);

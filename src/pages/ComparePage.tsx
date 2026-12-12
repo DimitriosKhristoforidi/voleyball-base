@@ -1,12 +1,12 @@
 /** /stats/compare?a=&b= — two players' skills overlaid. No login. */
 import { CompareSkeleton } from "@/components/skeletons/ScreenSkeletons";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo } from "react";
+import { usePublicStats } from "@/queries/publicQueries";
 import { useSearchParams } from "react-router-dom";
 import { AppSelect, Banner, Card, SectionTitle, ScreenHeader } from "@/components/ui";
 import { PublicShell } from "@/components/layout/PublicShell";
 import { SkillRadar } from "@/components/players/SkillRadar";
 import { cn } from "@/lib/utils";
-import { publicStatsService } from "@/services/publicStatsService";
 import {
   PLAYER_ALL_SKILL_FIELDS,
   PLAYER_SKILL_LABEL_ALL,
@@ -17,15 +17,11 @@ import {
 
 export default function ComparePage() {
   const [params, setParams] = useSearchParams();
-  const [stats, setStats] = useState<PublicStats | null>(null);
-  const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
-    publicStatsService
-      .getStats()
-      .then(setStats)
-      .catch((e) => setError(e instanceof Error ? e.message : "Не удалось загрузить"));
-  }, []);
+  const statsQuery = usePublicStats();
+  const stats: PublicStats | null = statsQuery.data ?? null;
+  // A failed background refresh keeps what is already on screen.
+  const error = !stats && statsQuery.error ? (statsQuery.error instanceof Error ? statsQuery.error.message : "Не удалось загрузить") : null;
 
   const options = useMemo(
     () => (stats?.players ?? []).map((p) => ({ id: p.id, label: p.full_name })),
