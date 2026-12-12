@@ -4,12 +4,13 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import { RoundsPanel } from "./RoundsPanel";
 import type { GameRound, GameTeamWithMembers, ParticipantWithPlayer } from "@/types/domain";
 
-const { start, finish, remove } = vi.hoisted(() => ({
+const { start, finish, remove, setScore } = vi.hoisted(() => ({
   start: vi.fn(async (..._args: unknown[]) => "new-round"),
   finish: vi.fn(async () => {}),
   remove: vi.fn(async () => {}),
+  setScore: vi.fn(async () => {}),
 }));
-vi.mock("@/services/roundsService", () => ({ roundsService: { start, finish, remove } }));
+vi.mock("@/services/roundsService", () => ({ roundsService: { start, finish, remove, setScore } }));
 
 const team = (id: string, name: string, color: string, sort_order: number, members: string[]) =>
   ({ id, game_id: "g1", name, color, sort_order, members }) as GameTeamWithMembers;
@@ -43,6 +44,7 @@ describe("RoundsPanel", () => {
     fireEvent.click(screen.getByRole("button", { name: "Начать партию" }));
     await waitFor(() => expect(start).toHaveBeenCalledWith("g1", "t1", "t2"));
     expect(onChanged).toHaveBeenCalled();
+    expect(await screen.findByRole("button", { name: "Синие: 0, плюс очко" })).toBeTruthy();
   });
 
   it("with three teams asks who plays", async () => {
@@ -85,7 +87,14 @@ describe("RoundsPanel", () => {
     renderPanel([blue, red], [round("r1", 0, {})]);
     expect(screen.getByText("Партия 1 · идёт: Синие — Красные")).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Начать партию" })).toBeNull();
-    expect(screen.getByRole("button", { name: "Ввести счёт" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Табло" })).toBeTruthy();
+  });
+
+  it("shows the live score of the playing round and opens the scoreboard", async () => {
+    renderPanel([blue, red], [round("r1", 0, { score_a: 18, score_b: 15 })]);
+    expect(screen.getByText("18 : 15")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Табло" }));
+    expect(await screen.findByRole("button", { name: "Синие: 18, плюс очко" })).toBeTruthy();
   });
 
   it("lists finished rounds numbered by start time, newest first, with lineups on tap", () => {

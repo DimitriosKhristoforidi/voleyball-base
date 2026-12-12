@@ -1,10 +1,13 @@
 import { useMemo, useState } from "react";
-import { ChevronDown, Play, X } from "lucide-react";
+import { ChevronDown, Maximize2, Play, QrCode as QrIcon, X } from "lucide-react";
 import { AppModal, Button, ConfirmDialog, IconButton, Pill } from "@/components/ui";
 import { roundsService } from "@/services/roundsService";
 import { canPlay } from "@/lib/teams";
 import { cn } from "@/lib/utils";
 import type { GameRound, GameTeam, GameTeamWithMembers, ParticipantWithPlayer } from "@/types/domain";
+import { Scoreboard } from "@/components/board/Scoreboard";
+import type { BoardApi } from "@/lib/scoreboard";
+import { BoardLinkSheet } from "./BoardLinkSheet";
 import { RoundScoreSheet } from "./RoundScoreSheet";
 import { colorOf } from "./teamColor";
 
@@ -14,7 +17,20 @@ interface RoundsPanelProps {
   participants: ParticipantWithPlayer[];
   rounds: GameRound[];
   onChanged: () => Promise<void> | void;
+  /** «Табло на вечер»; left out for a cancelled game. */
+  boardLink?: { token: string | null; issue: () => Promise<string> };
+  /** The scoreboard opened or closed (the page pauses the live polling). */
+  onBoardOpenChange?: (open: boolean) => void;
 }
+
+/** Admin keeps score straight in the database. */
+const adminApi: BoardApi = {
+  setScore: (id, a, b) => roundsService.setScore(id, a, b),
+  finish: (id, a, b) => roundsService.finish(id, a, b),
+  cancel: (id) => roundsService.remove(id),
+};
+
+type PlayingRound = Omit<GameRound, "players">;
 
 function errorText(err: unknown): string {
   const msg = err instanceof Error ? err.message : String(err ?? "");
@@ -26,8 +42,40 @@ function errorText(err: unknown): string {
  * Rounds of a game under the current lineups: start a match of two teams,
  * enter its score, browse the finished ones. No tournament rules.
  */
-export function RoundsPanel({ gameId, teams, participants, rounds, onChanged }: RoundsPanelProps) {
+export function RoundsPanel({
+  gameId,
+  teams,
+  participants,
+  rounds,
+  onChanged,
+  boardLink,
+  onBoardOpenChange,
+}: RoundsPanelProps) {
   const [busy, setBusy] = useState(false);
+  const [board, setBoard] = useState<PlayingRound | null>(null);
+  const [linkOpen, setLinkOpen] = useState(false);
+
+  function openBoard(r: PlayingRound | null) {
+    setBoard(r);
+    onBoardOpenChange?.(r != null);
+  }
+
+  /** Start a round and go straight to its scoreboard. */
+  async function startRound(a: string, b: string): Promise<boolean> {
+    const started = { id: "" };
+    const ok = await run(async () => {
+      started.id = await roundsService.start(gameId, a, b);
+    });
+    const id = started.id;
+    if (ok && id) {
+      const now = new Date().toISOString();
+      openBoard({
+        id, game_id: gameId, team_a_id: a, team_b_id: b, score_a: null, score_b: null,
+        status: "playing", started_at: now, finished_at: null, updated_at: now,
+      });
+    }
+    return ok;
+  }
   const [error, setError] = useState<string | null>(null);
   const [picking, setPicking] = useState(false);
   const [picked, setPicked] = useState<string[]>([]);
@@ -86,7 +134,7 @@ export function RoundsPanel({ gameId, teams, participants, rounds, onChanged }: 
 
   function startClick() {
     if (ready.length === 2 && sharedNames(ready[0], ready[1]).length === 0) {
-      void run(() => roundsService.start(gameId, ready[0].id, ready[1].id));
+      void startRound(ready[0].id, ready[1].id);
     } else {
       setPicked(ready.length === 2 ? [ready[0].id, ready[1].id] : []);
       setPicking(true);
@@ -103,7 +151,7 @@ export function RoundsPanel({ gameId, teams, participants, rounds, onChanged }: 
   async function startPicked() {
     const [a, b] = ready.filter((t) => picked.includes(t.id));
     if (!a || !b) return;
-    if (await run(() => roundsService.start(gameId, a.id, b.id))) setPicking(false);
+    if (await startRound(a.id, b.id)) setPicking(false);
   }
 
   return (
@@ -123,15 +171,25 @@ export function RoundsPanel({ gameId, teams, participants, rounds, onChanged }: 
               <X />
             </IconButton>
           </div>
-          <p className="mt-1 text-xs text-muted">Составы можно поправить выше: в партию попадут составы на момент счёта.</p>
-          <Button className="mt-3 w-full" disabled={busy} onClick={() => setScoring(playing.r)}>
-            Ввести счёт
+          <p className="mt-2 text-center text-4xl font-bold tabular-nums">
+            {playing.r.score_a ?? 0} : {playing.r.score_b ?? 0}
+          </p>
+          <p className="mt-1 text-xs text-muted">В партию попадут составы команд на момент завершения.</p>
+          <Button className="mt-3 w-full" disabled={busy} onClick={() => openBoard(playing.r)}>
+            <Maximize2 />
+            Табло
           </Button>
         </div>
       ) : (
         <Pill variant="primary" className="mb-3" disabled={busy || ready.length < 2} onClick={startClick}>
           <Play />
           Начать партию
+        </Pill>
+      )}
+      {boardLink && (
+        <Pill className="mb-3 ml-2" onClick={() => setLinkOpen(true)}>
+          <QrIcon />
+          Табло на вечер
         </Pill>
       )}
 
@@ -235,6 +293,31 @@ export function RoundsPanel({ gameId, teams, participants, rounds, onChanged }: 
             setScoring(null);
             await onChanged();
           }}
+        />
+      )}
+
+      {board && (
+        <Scoreboard
+          round={board}
+          teamA={teamById.get(board.team_a_id) ?? { id: board.team_a_id, name: "Команда", color: "blue" }}
+          teamB={teamById.get(board.team_b_id) ?? { id: board.team_b_id, name: "Команда", color: "red" }}
+          api={adminApi}
+          onClose={() => {
+            openBoard(null);
+            void onChanged();
+          }}
+          onFinished={() => {
+            openBoard(null);
+            void onChanged();
+          }}
+        />
+      )}
+      {boardLink && (
+        <BoardLinkSheet
+          isOpen={linkOpen}
+          token={boardLink.token}
+          onIssue={boardLink.issue}
+          onClose={() => setLinkOpen(false)}
         />
       )}
 
