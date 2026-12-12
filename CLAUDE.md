@@ -181,24 +181,24 @@ React Router 6, Supabase. Пакетный менеджер — **pnpm**.
   (SQL-тест это проверяет).
 - Миграции: `supabase/migrations/`, применяются `supabase db push` или
   через Management API.
-- Edge-функции: `pnpm deploy:functions [имя] [--dry-run]`
-  (`scripts/deploy-edge-functions.mjs`, multipart в Management API, файлы
-  собирает из папки функции и общую папку `supabase/functions/_shared/`;
-  `verify_jwt` задан в скрипте: `send-game-reminder` и `receipt-file` — true,
-  `telegram-bot` и `scheduled-tasks` — false). Нужен
-  `SUPABASE_ACCESS_TOKEN`; ref берётся из `.env`. Альтернатива —
-  `supabase functions deploy <имя> --use-api`. В облачном чате Claude
-  запускать с `NODE_USE_ENV_PROXY=1` (иначе Node fetch не видит прокси) и
-  `SUPABASE_ACCESS_TOKEN=dummy`: настоящий токен подставляет секрет окружения.
+- **Прод — через плагин (коннектор) Supabase, без токена** (решение
+  владельца 2026-12-12). Миграции — `apply_migration`, SQL — `execute_sql`,
+  edge-функции — `deploy_edge_function`: фоновый агент шлёт `ИМЯ/index.ts` и
+  все не тестовые `supabase/functions/_shared/*.ts` байт в байт (не-ASCII —
+  через `\u`-экранирование, собирать Python'ом), entrypoint `ИМЯ/index.ts`.
+  `verify_jwt`: `send-game-reminder` и `receipt-file` — true,
+  `telegram-bot` и `scheduled-tasks` — false. Деплой идёт 5–45 минут.
+  Проверка, что функция поднялась: `net.http_post` на её URL из
+  `execute_sql`, затем `net._http_response` (бот без секрета отвечает 401
+  «unauthorized» — это норма).
+- Скрипт `pnpm deploy:functions` (`scripts/deploy-edge-functions.mjs`) и
+  `supabase functions deploy` требуют `SUPABASE_ACCESS_TOKEN`; в облачном
+  чате их не используем.
 - Секреты функций задаются в Supabase → Edge Functions → Secrets:
   `TELEGRAM_BOT_TOKEN`, `TELEGRAM_GROUP_CHAT_ID`, `PUBLIC_APP_URL`,
   `OCR_SPACE_API_KEY`. Подробнее
   в `docs/TELEGRAM_BOT.md`.
 - `scheduled-tasks` дёргает pg_cron каждую минуту (команда в
   `docs/TELEGRAM_BOT.md`); расписание живёт на проде, не в миграциях.
-- Токена Supabase в репозитории нет. Он постоянно лежит сетевым секретом
-  облачного окружения (владелец решил не отзывать), поэтому миграции и деплой
-  функций можно делать из чата — но только после явного «да».
-  С 2026-12-11 этот токен отвечает 401: пока его не заменят, деплой функций
-  идёт через коннектор Supabase (`deploy_edge_function`, фоновый агент,
-  файлы `ИМЯ/index.ts` + все не тестовые `_shared/*.ts` байт в байт).
+- Токена Supabase в репозитории и окружении нет и не нужно: всё через
+  плагин Supabase. Прод по-прежнему только после явного «да».

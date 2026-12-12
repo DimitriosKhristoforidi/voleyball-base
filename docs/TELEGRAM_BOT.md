@@ -53,6 +53,9 @@ supabase functions deploy receipt-file --use-api
 SUPABASE_ACCESS_TOKEN=... pnpm deploy:functions
 ```
 
+From a cloud Claude chat there is no token: Claude deploys through the Supabase
+plugin (`deploy_edge_function`), see `CLAUDE.md` → «Деплой».
+
 ## 5. Register the webhook (required — without this, Start shows “An error occurred”)
 
 ### Option A — recommended (`FUNCTION_SECRET`)
