@@ -1,6 +1,6 @@
 /** /stats/:id — public player profile: skills vs group, attendance, rounds. No login. */
 import { PublicPlayerSkeleton } from "@/components/skeletons/ScreenSkeletons";
-import { useEffect, useState } from "react";
+import { usePublicPlayer } from "@/queries/publicQueries";
 import { Link, useParams } from "react-router-dom";
 import { ChevronLeft, GitCompare, UserX } from "lucide-react";
 import {
@@ -20,7 +20,6 @@ import { RatingHistoryChart } from "@/components/players/RatingHistoryChart";
 import { PlayerRoundsCard } from "@/components/players/PlayerRoundsCard";
 import { formatDateShortRu } from "@/lib/date";
 import { cn } from "@/lib/utils";
-import { publicStatsService } from "@/services/publicStatsService";
 import {
   PLAYER_SKILL_FIELDS,
   PLAYER_SKILL_RADAR_ORDER,
@@ -30,16 +29,14 @@ import {
 
 export default function PublicPlayerPage() {
   const { id = "" } = useParams<{ id: string }>();
-  const [player, setPlayer] = useState<PublicPlayer | null | undefined>(undefined);
-  const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    setPlayer(undefined);
-    publicStatsService
-      .getPlayer(id)
-      .then(setPlayer)
-      .catch((e) => setError(e instanceof Error ? e.message : "Не удалось загрузить"));
-  }, [id]);
+  const playerQuery = usePublicPlayer(id);
+  const player: PublicPlayer | null | undefined = playerQuery.data;
+  const error =
+    player === undefined && playerQuery.error
+      ? playerQuery.error instanceof Error
+        ? playerQuery.error.message
+        : "Не удалось загрузить"
+      : null;
 
   if (error) return <PublicShell><Banner tone="danger">{error}</Banner></PublicShell>;
   if (player === undefined) return <PublicShell><PublicPlayerSkeleton /></PublicShell>;

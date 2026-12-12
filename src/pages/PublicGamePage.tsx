@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { usePublicGame } from "@/queries/publicQueries";
 import { PublicGameSkeleton } from "@/components/skeletons/ScreenSkeletons";
 import { useParams } from "react-router-dom";
 import { MapPin, Volleyball } from "lucide-react";
@@ -8,48 +8,25 @@ import {
   Card,
 } from "@/components/ui";
 
-import { gamesService } from "@/services/gamesService";
 import { formatDateHeadingRu, formatTimeRange } from "@/lib/date";
 import type { PublicGameView } from "@/types/domain";
 
 export default function PublicGamePage() {
   const { id } = useParams<{ id: string }>();
-  const [game, setGame] = useState<PublicGameView | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (!id) {
-      setLoading(false);
-      setError("Ссылка недействительна");
-      return;
-    }
-    let cancelled = false;
-    setLoading(true);
-    setError(null);
-    gamesService
-      .getPublicView(id)
-      .then((data) => {
-        if (cancelled) return;
-        if (!data) {
-          setError("Игра не найдена");
-          setGame(null);
-        } else {
-          setGame(data);
-        }
-      })
-      .catch((err) => {
-        if (cancelled) return;
-        setError(err instanceof Error ? err.message : "Ошибка загрузки");
-        setGame(null);
-      })
-      .finally(() => {
-        if (!cancelled) setLoading(false);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [id]);
+  const gameQuery = usePublicGame(id ?? "");
+  const game: PublicGameView | null = gameQuery.data ?? null;
+  const loading = id ? gameQuery.isPending : false;
+  const error = !id
+    ? "Ссылка недействительна"
+    : game
+      ? null
+      : gameQuery.error
+        ? gameQuery.error instanceof Error
+          ? gameQuery.error.message
+          : "Ошибка загрузки"
+        : gameQuery.isSuccess
+          ? "Игра не найдена"
+          : null;
 
   if (loading) {
     return (
