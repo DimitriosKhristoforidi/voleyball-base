@@ -107,4 +107,24 @@ describe("Scoreboard", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Сбросить счёт" }));
     expect(await screen.findByRole("button", { name: /^Синие: 0/ })).toBeTruthy();
   });
+
+  it("stops saving and says so when the round was closed elsewhere", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    api.setScore.mockRejectedValue({ message: "round not playing" });
+    renderRound();
+    tap(/^Синие: 3/);
+    await act(() => vi.advanceTimersByTimeAsync(500));
+    expect(screen.getByText("Партию уже завершили или отменили — счёт не сохраняется")).toBeTruthy();
+    await act(() => vi.advanceTimersByTimeAsync(10_000));
+    expect(api.setScore).toHaveBeenCalledTimes(1);
+  });
+
+  it("finishing a round closed elsewhere shows a Russian message", async () => {
+    api.finish.mockRejectedValue({ message: "round not playing" });
+    renderRound();
+    fireEvent.click(screen.getByRole("button", { name: "Завершить" }));
+    const sheet = await screen.findByRole("dialog");
+    fireEvent.click(within(sheet).getByRole("button", { name: "Сохранить" }));
+    expect(await within(sheet).findByText("Партию уже завершили или отменили")).toBeTruthy();
+  });
 });

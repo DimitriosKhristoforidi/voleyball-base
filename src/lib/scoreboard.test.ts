@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { boardReducer, classifyGesture, initBoard, pickStartScore, type BoardAction, type BoardState } from "./scoreboard";
+import {
+  boardGoneText,
+  boardReducer,
+  classifyGesture,
+  initBoard,
+  pickStartScore,
+  type BoardAction,
+  type BoardState,
+} from "./scoreboard";
 
 const run = (s: BoardState, ...actions: BoardAction[]) => actions.reduce(boardReducer, s);
 const plus = (side: "a" | "b"): BoardAction => ({ type: "point", side, delta: 1 });
@@ -62,5 +70,20 @@ describe("pickStartScore", () => {
   it("takes the server score otherwise; no score yet is 0", () => {
     expect(pickStartScore(server, { a: 7, b: 5, at: "2026-12-12T14:59:00Z" })).toEqual({ a: 3, b: 2, fromLocal: false });
     expect(pickStartScore({ a: null, b: null, updatedAt: "x" }, null)).toEqual({ a: 0, b: 0, fromLocal: false });
+  });
+});
+
+describe("boardGoneText", () => {
+  it("names a round finished or cancelled elsewhere", () => {
+    expect(boardGoneText(new Error("round not playing"))).toBe("Партию уже завершили или отменили");
+    expect(boardGoneText({ message: "round not playing" })).toBe("Партию уже завершили или отменили");
+  });
+  it("names a closed board", () => {
+    const e = new Error("Табло этой игры уже закрыто");
+    e.name = "BoardClosedError";
+    expect(boardGoneText(e)).toBe("Табло этой игры уже закрыто");
+  });
+  it("leaves network errors alone", () => {
+    expect(boardGoneText(new TypeError("Failed to fetch"))).toBeNull();
   });
 });

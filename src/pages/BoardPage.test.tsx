@@ -30,10 +30,12 @@ const view = (rounds: BoardView["rounds"] = []): BoardView => ({
   rounds,
 });
 
-function open(path: string) {
+function open(path: string, before: string[] = []) {
   return renderWithQuery(
-    <MemoryRouter initialEntries={[path]}>
+    <MemoryRouter initialEntries={[...before, path]} initialIndex={before.length}>
       <Routes>
+        <Route path="/stats" element={<p>Статистика</p>} />
+        <Route path="/games" element={<p>Игры</p>} />
         <Route path="/board" element={<BoardPage />} />
         <Route path="/board/:token" element={<BoardPage />} />
       </Routes>
@@ -78,5 +80,17 @@ describe("BoardPage", () => {
     open("/board");
     expect(await screen.findByRole("button", { name: "Слева: 0, плюс очко" })).toBeTruthy();
     expect(svc.get).not.toHaveBeenCalled();
+  });
+
+  it("free board: closing without history goes to public stats, not sign-in", async () => {
+    open("/board");
+    fireEvent.click(screen.getByRole("button", { name: "Закрыть" }));
+    expect(await screen.findByText("Статистика")).toBeTruthy();
+  });
+
+  it("free board: closing goes back where it came from", async () => {
+    open("/board", ["/games"]);
+    fireEvent.click(screen.getByRole("button", { name: "Закрыть" }));
+    expect(await screen.findByText("Игры")).toBeTruthy();
   });
 });

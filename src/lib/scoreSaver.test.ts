@@ -75,4 +75,26 @@ describe("createScoreSaver", () => {
     await vi.advanceTimersByTimeAsync(5000);
     expect(save).not.toHaveBeenCalled();
   });
+
+  it("stops retrying when the server will never take the score", async () => {
+    const save = vi.fn(async () => {
+      throw new Error("round not playing");
+    });
+    const s = createScoreSaver({
+      roundId: "r1",
+      save,
+      storage,
+      onStatus: (x) => statuses.push(x),
+      isFinal: (e) => e instanceof Error && e.message === "round not playing",
+    });
+    s.push(3, 2);
+    await vi.advanceTimersByTimeAsync(400);
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect(save).toHaveBeenCalledTimes(1);
+    expect(statuses.at(-1)).toBe("stopped");
+    expect(readLocalScore("r1", storage)).toMatchObject({ a: 3, b: 2 });
+    s.push(4, 2);
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect(save).toHaveBeenCalledTimes(1);
+  });
 });

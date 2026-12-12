@@ -1,6 +1,6 @@
 import { Clock, Play } from "lucide-react";
 import { useMemo, useState } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { useLocation, useNavigate, useParams } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
 import { AppModal, Button, EmptyState, Pill } from "@/components/ui";
 import { Scoreboard } from "@/components/board/Scoreboard";
@@ -23,8 +23,12 @@ const FREE_RIGHT = { id: "right", name: "Справа", color: "red" };
 export default function BoardPage() {
   const { token } = useParams<{ token: string }>();
   const navigate = useNavigate();
+  const location = useLocation();
   if (!token) {
-    return <Scoreboard teamA={FREE_LEFT} teamB={FREE_RIGHT} onClose={() => navigate("/")} />;
+    // Opened straight from a link: there is nothing to go back to, and "/"
+    // would send a guest to sign-in, so fall back to the public stats.
+    const close = () => (location.key === "default" ? navigate("/stats") : navigate(-1));
+    return <Scoreboard teamA={FREE_LEFT} teamB={FREE_RIGHT} onClose={close} />;
   }
   return <EveningBoard token={token} />;
 }

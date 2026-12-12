@@ -5,6 +5,7 @@ import { ConfirmDialog, IconButton, ScorePad } from "@/components/ui";
 import { RoundScoreSheet } from "@/components/games/RoundScoreSheet";
 import { colorOf } from "@/components/games/teamColor";
 import {
+  boardGoneText,
   boardReducer,
   initBoard,
   pickStartScore,
@@ -40,6 +41,7 @@ const STATUS_TEXT: Record<SaveStatus, string> = {
   saved: "Сохранено",
   saving: "Сохраняем…",
   offline: "Нет сети, повторим",
+  stopped: "Счёт не сохраняется",
 };
 
 function startState(round: ScoreboardProps["round"]): { state: BoardState; fromLocal: boolean } {
@@ -65,6 +67,7 @@ export function Scoreboard({ round, teamA, teamB, api, onClose, onFinished }: Sc
   const [askCancel, setAskCancel] = useState(false);
   const [askReset, setAskReset] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [gone, setGone] = useState<string | null>(null);
 
   const saverRef = useRef<ReturnType<typeof createScoreSaver> | null>(null);
   useEffect(() => {
@@ -73,6 +76,11 @@ export function Scoreboard({ round, teamA, teamB, api, onClose, onFinished }: Sc
       roundId: round.id,
       save: (a, b) => api.setScore(round.id, a, b),
       onStatus: setStatus,
+      isFinal: (err) => {
+        const text = boardGoneText(err);
+        if (text) setGone(text);
+        return text != null;
+      },
     });
     saverRef.current = saver;
     // The device had a fresher score than the server: send it now.
@@ -102,7 +110,12 @@ export function Scoreboard({ round, teamA, teamB, api, onClose, onFinished }: Sc
     if (!live) return;
     apply({ type: "set", a, b });
     await saverRef.current?.flush();
-    await api.finish(round.id, a, b);
+    try {
+      await api.finish(round.id, a, b);
+    } catch (err) {
+      const text = boardGoneText(err);
+      throw text ? new Error(text) : err;
+    }
     saverRef.current?.dispose();
     clearLocalScore(round.id);
     setFinishing(false);
@@ -118,7 +131,7 @@ export function Scoreboard({ round, teamA, teamB, api, onClose, onFinished }: Sc
       clearLocalScore(round.id);
       onFinished?.();
     } catch (err) {
-      setError(err instanceof Error && err.message ? err.message : "Не удалось отменить");
+      setError(boardGoneText(err) ?? (err instanceof Error && err.message ? err.message : "Не удалось отменить"));
     }
   }
 
@@ -145,8 +158,12 @@ export function Scoreboard({ round, teamA, teamB, api, onClose, onFinished }: Sc
         <IconButton variant="ghost" label="Закрыть" onClick={() => void close()}>
           <ChevronLeft />
         </IconButton>
-        <span className="min-w-0 flex-1 truncate text-sm text-muted">
-          {live ? STATUS_TEXT[status] : "Счёт не сохраняется"}
+        <span className={cn("min-w-0 flex-1 text-sm", status === "stopped" ? "text-danger" : "truncate text-muted")}>
+          {!live
+            ? "Счёт не сохраняется"
+            : status === "stopped" && gone
+              ? `${gone} — счёт не сохраняется`
+              : STATUS_TEXT[status]}
         </span>
         {canFullscreen && (
           <IconButton

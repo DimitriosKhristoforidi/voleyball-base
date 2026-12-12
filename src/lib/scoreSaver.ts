@@ -3,7 +3,8 @@
  * short pause (only the latest score), retrying while the network is down.
  */
 
-export type SaveStatus = "saved" | "saving" | "offline";
+/** stopped: the server refused for good (see `isFinal`); nothing more is sent. */
+export type SaveStatus = "saved" | "saving" | "offline" | "stopped";
 
 type KeyStore = Pick<Storage, "getItem" | "setItem" | "removeItem">;
 
@@ -55,6 +56,8 @@ export function createScoreSaver(opts: {
   delayMs?: number;
   retryMs?: number;
   onStatus: (s: SaveStatus) => void;
+  /** An error no retry will fix: stop sending, keep the device copy. */
+  isFinal?: (err: unknown) => boolean;
 }) {
   const { roundId, save, onStatus } = opts;
   const storage = opts.storage ?? defaultStorage();
@@ -65,6 +68,7 @@ export function createScoreSaver(opts: {
   let timer: ReturnType<typeof setTimeout> | null = null;
   let inFlight: Promise<void> | null = null;
   let disposed = false;
+  let stopped = false;
 
   function schedule(ms: number) {
     if (timer) clearTimeout(timer);
@@ -75,7 +79,7 @@ export function createScoreSaver(opts: {
   }
 
   async function send(): Promise<void> {
-    if (disposed || !pending) return;
+    if (disposed || stopped || !pending) return;
     if (inFlight) {
       await inFlight;
       return send();
@@ -87,8 +91,14 @@ export function createScoreSaver(opts: {
       .then(() => {
         if (!disposed && !pending) onStatus("saved");
       })
-      .catch(() => {
+      .catch((err: unknown) => {
         if (disposed) return;
+        if (opts.isFinal?.(err)) {
+          stopped = true;
+          pending = null;
+          onStatus("stopped");
+          return;
+        }
         // Keep the newest score: a later push wins over the failed one.
         if (!pending) pending = [a, b];
         onStatus("offline");
@@ -103,8 +113,9 @@ export function createScoreSaver(opts: {
   return {
     push(a: number, b: number) {
       if (disposed) return;
-      pending = [a, b];
       writeLocalScore(roundId, a, b, storage);
+      if (stopped) return;
+      pending = [a, b];
       schedule(delayMs);
     },
     async flush() {

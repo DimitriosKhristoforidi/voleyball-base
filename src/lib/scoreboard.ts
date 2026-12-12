@@ -78,3 +78,18 @@ export function pickStartScore(
   }
   return { a: server.a ?? 0, b: server.b ?? 0, fromLocal: false };
 }
+
+/**
+ * Errors the server will keep giving however often we retry: the round was
+ * finished or cancelled on another device, or the link closed. Returns the
+ * text to show, or null for anything that may pass on retry (network).
+ */
+export function boardGoneText(err: unknown): string | null {
+  if (!err || typeof err !== "object") return null;
+  const e = err as { name?: unknown; message?: unknown };
+  if (e.name === "BoardClosedError") return "Табло этой игры уже закрыто";
+  if (typeof e.message === "string" && e.message.includes("round not playing")) {
+    return "Партию уже завершили или отменили";
+  }
+  return null;
+}
