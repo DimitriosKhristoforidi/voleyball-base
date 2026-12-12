@@ -28,13 +28,13 @@ import { formatMoney, rosterCounts } from "@/lib/roster";
 import { useAuth } from "@/lib/auth";
 import { useTheme } from "@/lib/theme";
 import { getStatsUrl } from "@/lib/publicGameUrl";
-import type { GameDetail, GameWithVenue, ParticipantWithPlayer } from "@/types/domain";
+import type { GameDetail, GameWithVenue, UnpaidParticipant } from "@/types/domain";
 
 interface DashboardData {
   upcoming: GameWithVenue[];
   next: GameDetail | null;
   nextBreakdown: CostBreakdown | null;
-  unpaid: ParticipantWithPlayer[];
+  unpaid: UnpaidParticipant[];
   newcomers: number;
   receipts: number;
 }
@@ -93,9 +93,7 @@ export default function DashboardPage() {
   if (loading) return <DashboardSkeleton />;
   if (!data) return <EmptyState title="Нет данных" description={error ?? loadError ?? undefined} />;
 
-  const gameById = new Map(data.upcoming.map((g) => [g.id, g]));
-  // listUpcoming already excludes cancelled games; skip their debtors too.
-  const unpaid = data.unpaid.filter((p) => gameById.has(p.game_id));
+  const unpaid = data.unpaid;
   const later = data.upcoming.slice(1);
 
   return (
@@ -177,22 +175,19 @@ export default function DashboardPage() {
         Кто должен · {unpaid.length}
       </SectionTitle>
       {unpaid.length === 0 ? (
-        <p className="py-4 text-sm text-muted">Все оплатили предстоящие игры</p>
+        <p className="py-4 text-sm text-muted">Все оплатили</p>
       ) : (
         <div>
-          {unpaid.map((p) => {
-            const g = gameById.get(p.game_id);
-            return (
-              <ListRow
-                key={p.id}
-                to={`/games/${p.game_id}`}
-                leading={<Avatar name={p.player.full_name} />}
-                title={p.player.full_name}
-                subtitle={`${formatDateHeadingRu(g!.game_date)} · ${g!.venue?.name ?? "игра"}`}
-                trailing={<ChevronRight className="size-5 text-muted" />}
-              />
-            );
-          })}
+          {unpaid.map((p) => (
+            <ListRow
+              key={p.id}
+              to={`/games/${p.game_id}`}
+              leading={<Avatar name={p.player.full_name} />}
+              title={p.player.full_name}
+              subtitle={`${formatDateHeadingRu(p.game.game_date)} · ${p.game.venue?.name ?? "игра"}`}
+              trailing={<ChevronRight className="size-5 text-muted" />}
+            />
+          ))}
         </div>
       )}
 

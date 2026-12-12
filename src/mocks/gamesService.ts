@@ -219,20 +219,18 @@ export const gameParticipantsService: typeof Real.gameParticipantsService = {
     await sleep();
     return db.participants.filter((p) => p.game_id === gameId).map(withPlayer);
   },
-  async listUnpaidUpcoming() {
+  async listUnpaid() {
     await sleep();
-    const today = todayISO();
     return db.participants
-      .filter((p) => {
+      .flatMap((p) => {
         const g = db.games.find((x) => x.id === p.game_id);
-        return (
-          !p.has_paid &&
-          (p.status === "confirmed" || p.status === "attended") &&
-          !!g &&
-          g.game_date >= today
-        );
+        if (!g || g.status === "cancelled" || p.has_paid) return [];
+        if (p.status !== "confirmed" && p.status !== "attended") return [];
+        const venue = db.venues.find((v) => v.id === g.venue_id);
+        const game = { id: g.id, game_date: g.game_date, status: g.status, venue: venue ? { name: venue.name } : null };
+        return [{ ...withPlayer(p), game }];
       })
-      .map(withPlayer);
+      .sort((a, b) => b.game.game_date.localeCompare(a.game.game_date));
   },
   async add(payload) {
     await sleep();

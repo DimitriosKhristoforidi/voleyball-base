@@ -37,6 +37,11 @@ export type ParticipantWithPlayer = GameParticipant & {
   player: Player;
 };
 
+/** An unpaid participant with the game it is owed for (home screen). */
+export type UnpaidParticipant = ParticipantWithPlayer & {
+  game: { id: string; game_date: string; status: string; venue: { name: string } | null };
+};
+
 export type GameDetail = GameWithVenue & {
   participants: ParticipantWithPlayer[];
   teams: GameTeamWithMembers[];
