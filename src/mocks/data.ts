@@ -161,6 +161,8 @@ const teams: GameTeam[] = [
 ];
 
 let waitSeq = 10;
+/** Seed lineups: participant → team, turned into team members below. */
+const seedLineups: { team_id: string; player_id: string }[] = [];
 function part(
   game_id: string,
   player_id: string,
@@ -169,6 +171,7 @@ function part(
   team_id: string | null = null,
   method: PaymentMethod | null = has_paid ? "cash" : null,
 ): GameParticipant {
+  if (team_id) seedLineups.push({ team_id, player_id });
   return {
     id: uid("gp"),
     game_id,
@@ -179,7 +182,6 @@ function part(
     payment_method: method,
     is_billable: defaultBillableForStatus(status),
     played_minutes: null,
-    team_id,
     attendance_note: null,
     payment_note: null,
     waitlisted_at: status === "waitlist" ? new Date(Date.now() - waitSeq++ * 60_000).toISOString() : null,
@@ -253,10 +255,7 @@ export interface MockTeamMember {
   created_at: string;
 }
 // Lineups live in team members (a player may be in several teams).
-const teamMembers: MockTeamMember[] = participants
-  .filter((p) => p.team_id)
-  .map((p) => ({ team_id: p.team_id!, player_id: p.player_id, created_at: NOW }));
-for (const p of participants) p.team_id = null;
+const teamMembers: MockTeamMember[] = seedLineups.map((m) => ({ ...m, created_at: NOW }));
 
 export const db = { players, venues, games, teams, teamMembers, participants, submissions, ratings };
 export type MockDb = typeof db;

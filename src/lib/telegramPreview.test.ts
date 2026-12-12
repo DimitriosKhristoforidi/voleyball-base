@@ -24,7 +24,7 @@ describe("rating invite", () => {
 function gp(id: string, name: string, status: ParticipantStatus, over: Partial<ParticipantWithPlayer> = {}): ParticipantWithPlayer {
   return {
     id, game_id: "g", player_id: id, status, has_paid: false, paid_amount: null, payment_method: null,
-    is_billable: defaultBillableForStatus(status), played_minutes: null, team_id: null, attendance_note: null,
+    is_billable: defaultBillableForStatus(status), played_minutes: null, attendance_note: null,
     payment_note: null, waitlisted_at: null, created_at: id, updated_at: "",
     player: { id, full_name: name, telegram_username: id === "a" ? "anya" : null } as ParticipantWithPlayer["player"],
     ...over,

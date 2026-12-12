@@ -212,7 +212,6 @@ function makeParticipant(
     payment_method: null,
     is_billable: defaultBillableForStatus(status),
     played_minutes: null,
-    team_id: null,
     attendance_note: null,
     payment_note: null,
     waitlisted_at: null,

@@ -27,7 +27,6 @@ export type Database = {
           played_minutes: number | null;
           player_id: string;
           status: Database["public"]["Enums"]["participant_status"];
-          team_id: string | null;
           updated_at: string;
         };
         Insert: {
@@ -44,7 +43,6 @@ export type Database = {
           played_minutes?: number | null;
           player_id: string;
           status?: Database["public"]["Enums"]["participant_status"];
-          team_id?: string | null;
           updated_at?: string;
         };
         Update: {
@@ -61,7 +59,6 @@ export type Database = {
           played_minutes?: number | null;
           player_id?: string;
           status?: Database["public"]["Enums"]["participant_status"];
-          team_id?: string | null;
           updated_at?: string;
         };
         Relationships: [
@@ -77,13 +74,6 @@ export type Database = {
             columns: ["player_id"];
             isOneToOne: false;
             referencedRelation: "players";
-            referencedColumns: ["id"];
-          },
-          {
-            foreignKeyName: "game_participants_team_id_fkey";
-            columns: ["team_id"];
-            isOneToOne: false;
-            referencedRelation: "game_teams";
             referencedColumns: ["id"];
           },
         ];
@@ -480,6 +470,10 @@ export type Database = {
       };
       get_public_game: {
         Args: { p_game_id: string };
+        Returns: Json;
+      };
+      get_public_games: {
+        Args: Record<string, never>;
         Returns: Json;
       };
       get_rating_session: {
