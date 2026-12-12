@@ -18,7 +18,7 @@ vi.mock("@/lib/supabase", () => {
   };
 });
 
-import { gamesService, teamsService } from "./gamesService";
+import { gamesService, parsePublicGamesList, teamsService } from "./gamesService";
 
 beforeEach(() => {
   calls.from = [];
@@ -72,5 +72,31 @@ describe("teamsService.createMany", () => {
     expect(await teamsService.createMany("g1", teams)).toEqual([{ id: "new" }]);
     expect(calls.rpc).toEqual([["create_teams", { p_game_id: "g1", p_teams: teams }]]);
     expect(calls.from).toEqual([]);
+  });
+});
+
+describe("parsePublicGamesList", () => {
+  it("turns numbers in strings into numbers and keeps a missing round as null", () => {
+    const list = parsePublicGamesList({
+      upcoming: [
+        {
+          id: "g1", title: null, game_date: "2026-12-12", start_time: null, end_time: null, status: "planned",
+          venue_name: "СК", going: "4", max_players: "14",
+          playing: { team_a: "Синие", team_b: "Белые", score_a: "18", score_b: 15 },
+        },
+      ],
+      past: [
+        { id: "g0", title: "Т", game_date: "2026-12-10", start_time: "20:00:00", end_time: null, status: "completed",
+          venue_name: null, going: 10, max_players: null, playing: null },
+      ],
+    });
+    expect(list.upcoming[0]).toMatchObject({ going: 4, max_players: 14, start_time: null,
+      playing: { team_a: "Синие", team_b: "Белые", score_a: 18, score_b: 15 } });
+    expect(list.past[0]).toMatchObject({ playing: null, max_players: null, venue_name: null });
+  });
+
+  it("garbage gives empty lists", () => {
+    expect(parsePublicGamesList(null)).toEqual({ upcoming: [], past: [] });
+    expect(parsePublicGamesList({ upcoming: "x" })).toEqual({ upcoming: [], past: [] });
   });
 });

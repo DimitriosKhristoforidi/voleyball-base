@@ -1,12 +1,11 @@
 import { usePublicGame } from "@/queries/publicQueries";
 import { PublicGameSkeleton } from "@/components/skeletons/ScreenSkeletons";
-import { useParams } from "react-router-dom";
-import { MapPin, Volleyball } from "lucide-react";
-import {
-  Banner,
-  Button,
-  Card,
-} from "@/components/ui";
+import { Link, useParams } from "react-router-dom";
+import { MapPin, Star } from "lucide-react";
+import { Badge, Banner, Button, Card } from "@/components/ui";
+import { PublicShell } from "@/components/layout/PublicShell";
+import { colorOf } from "@/components/games/teamColor";
+import { cn } from "@/lib/utils";
 
 import { formatDateHeadingRu, formatTimeRange } from "@/lib/date";
 import type { PublicGameView } from "@/types/domain";
@@ -46,14 +45,9 @@ export default function PublicGamePage() {
 
   return (
     <PageShell>
-      <div className="flex items-center gap-2 text-[15px] font-semibold text-muted">
-        <span className="flex size-8 items-center justify-center rounded-full bg-accent text-accent-foreground">
-          <Volleyball className="size-4" />
-        </span>
-        {game.title?.trim() || "Волейбол"}
-      </div>
+      {game.title?.trim() && <p className="text-[15px] font-semibold text-muted">{game.title.trim()}</p>}
 
-      <h1 className="mt-5 text-[32px] font-bold leading-tight tracking-tight">
+      <h1 className="mt-1 text-[32px] font-bold leading-tight tracking-tight">
         {formatDateHeadingRu(game.game_date)}
       </h1>
       <p className="mt-1 text-lg text-muted">
@@ -64,6 +58,15 @@ export default function PublicGamePage() {
         <Banner tone="danger" className="mt-4 text-center text-[15px] font-semibold">
           Игра отменена
         </Banner>
+      )}
+
+      {game.rating_open && (
+        <Button asChild className="mt-4">
+          <Link to={`/games/${game.id}/rate`}>
+            <Star />
+            Оценить игру
+          </Link>
+        </Button>
       )}
 
       {game.venue && (
@@ -84,7 +87,7 @@ export default function PublicGamePage() {
       )}
 
       <div className="mt-7 flex items-baseline justify-between">
-        <h2 className="text-[13px] font-semibold uppercase tracking-wide text-muted">Кто идёт</h2>
+        <h2 className="text-base font-semibold">Состав</h2>
         <span className="text-sm text-muted">
           {game.players.length}
           {game.max_players != null && ` из ${game.max_players}`}
@@ -99,7 +102,7 @@ export default function PublicGamePage() {
       {game.reserve.length > 0 && (
         <>
           <div className="mt-7 flex items-baseline justify-between">
-            <h2 className="text-[13px] font-semibold uppercase tracking-wide text-muted">Резерв</h2>
+            <h3 className="text-[13px] font-semibold uppercase tracking-wide text-muted">Резерв</h3>
             <span className="text-sm text-muted">{game.reserve.length}</span>
           </div>
           <p className="mt-1 text-sm text-muted">
@@ -108,6 +111,9 @@ export default function PublicGamePage() {
           <PlayerList players={game.reserve} muted />
         </>
       )}
+
+      <TeamsSection teams={game.teams} />
+      <RoundsSection game={game} />
     </PageShell>
   );
 }
@@ -142,10 +148,73 @@ function PlayerList({
 }
 
 function PageShell({ children }: { children: React.ReactNode }) {
+  return <PublicShell>{children}</PublicShell>;
+}
+
+/** Every team of the evening (only players marked «пришёл»). */
+function TeamsSection({ teams }: { teams: PublicGameView["teams"] }) {
+  if (teams.length === 0) return null;
   return (
-    <div className="min-h-full bg-background px-4 py-8 sm:py-12">
-      <div className="mx-auto w-full max-w-lg">{children}</div>
-    </div>
+    <section className="mt-7">
+      <h2 className="mb-2 text-base font-semibold">Команды</h2>
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        {teams.map((t) => (
+          <div key={t.id} className="rounded-[20px] bg-surface-secondary p-3">
+            <p className="mb-2 flex items-center gap-2 font-semibold">
+              <span className={cn("size-3 rounded-full", colorOf(t.color).dot)} />
+              {t.name}
+              <span className="text-xs font-normal text-muted">{t.players.length}</span>
+            </p>
+            <ul className="flex flex-col gap-1 text-[15px]">
+              {t.players.map((p, i) => (
+                <li key={`${p.full_name}-${i}`} className="truncate rounded-xl bg-background px-3 py-1.5">
+                  {p.full_name}
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+/** The playing round with its live score on top, then played ones, newest first. */
+function RoundsSection({ game }: { game: PublicGameView }) {
+  if (game.rounds.length === 0) return null;
+  const name = (id: string) => game.teams.find((t) => t.id === id)?.name ?? "Команда";
+  const playing = game.rounds.find((r) => r.status === "playing");
+  const finished = game.rounds.filter((r) => r.status === "finished");
+  return (
+    <section className="mt-7">
+      <h2 className="mb-2 text-base font-semibold">Партии</h2>
+      {playing && (
+        <Card className="mb-2 flex flex-col items-center gap-1 text-center">
+          <Badge tone="success">идёт</Badge>
+          <div className="text-[40px] font-bold leading-tight tabular-nums">
+            {playing.score_a ?? 0} : {playing.score_b ?? 0}
+          </div>
+          <div className="text-[15px] text-muted">
+            {name(playing.team_a_id)} — {name(playing.team_b_id)}
+          </div>
+        </Card>
+      )}
+      <div className="flex flex-col gap-1.5">
+        {[...finished].reverse().map((r, i) => {
+          const aWon = (r.score_a ?? 0) > (r.score_b ?? 0);
+          return (
+            <div key={r.id} className="flex items-center gap-2 rounded-2xl bg-surface-secondary px-4 py-3 text-[15px]">
+              <span className="text-muted">{finished.length - i}</span>
+              <span className={cn("min-w-0 truncate", aWon && "font-semibold")}>{name(r.team_a_id)}</span>
+              <span className="shrink-0 tabular-nums">
+                {r.score_a} : {r.score_b}
+              </span>
+              <span className={cn("min-w-0 truncate", !aWon && "font-semibold")}>{name(r.team_b_id)}</span>
+            </div>
+          );
+        })}
+      </div>
+    </section>
   );
 }
 

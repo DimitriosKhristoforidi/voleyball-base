@@ -1,0 +1,44 @@
+import { Suspense } from "react";
+import { Link, Outlet } from "react-router-dom";
+import { Volleyball } from "lucide-react";
+import { useAuth } from "@/lib/auth";
+import { SkeletonGroup, SkeletonList, SkeletonScreenHeader } from "@/components/ui";
+import { PublicTabs } from "./PublicTabs";
+
+/** The players' app: brand header, the page, bottom tabs «Игры · Статистика · Я». */
+export function PublicLayout() {
+  const { session } = useAuth();
+  return (
+    <div className="min-h-full bg-background pb-[calc(4rem+env(safe-area-inset-bottom))]">
+      <header className="mx-auto flex w-full max-w-[720px] items-center justify-between px-4 pt-4">
+        <Link to="/g" className="inline-flex items-center gap-2 text-[15px] font-semibold text-muted">
+          <span className="flex size-8 items-center justify-center rounded-full bg-accent text-accent-foreground">
+            <Volleyball className="size-4" />
+          </span>
+          Волейбол
+        </Link>
+        {session ? (
+          <Link to="/" className="text-sm font-medium text-muted hover:text-foreground">
+            Админка
+          </Link>
+        ) : (
+          <Link to="/login" className="text-sm font-medium text-muted hover:text-foreground">
+            Вход
+          </Link>
+        )}
+      </header>
+      {/* A page still loading keeps the header and tabs (no jump from the root fallback). */}
+      <Suspense
+        fallback={
+          <SkeletonGroup className="mx-auto w-full max-w-[720px] px-4 pt-4">
+            <SkeletonScreenHeader />
+            <SkeletonList rows={6} />
+          </SkeletonGroup>
+        }
+      >
+        <Outlet />
+      </Suspense>
+      <PublicTabs />
+    </div>
+  );
+}

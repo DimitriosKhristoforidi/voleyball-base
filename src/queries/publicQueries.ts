@@ -16,5 +16,17 @@ export function usePublicGame(id: string) {
     queryKey: qk.public("game", id),
     queryFn: () => gamesService.getPublicView(id),
     enabled: id !== "",
+    // Live score: every 5 s while a round is being played.
+    refetchInterval: (query) => (query.state.data?.rounds.some((r) => r.status === "playing") ? 5000 : false),
+  });
+}
+
+/** «Игры» tab; refreshes every 5 s while a round is being played somewhere. */
+export function usePublicGames() {
+  return useQuery({
+    queryKey: qk.public("games"),
+    queryFn: () => gamesService.getPublicList(),
+    refetchInterval: (query) =>
+      [...(query.state.data?.upcoming ?? []), ...(query.state.data?.past ?? [])].some((g) => g.playing) ? 5000 : false,
   });
 }

@@ -15,6 +15,8 @@ import type {
   GameWithVenue,
   ParticipantStatus,
   ParticipantWithPlayer,
+  PublicGameCard,
+  PublicGamesList,
   PublicGameView,
 } from "@/types/domain";
 
@@ -143,6 +145,13 @@ export const gamesService = {
     return parsePublicGameView(data);
   },
 
+  /** Public «Игры» tab: upcoming and the last 20 past games. No sign-in. */
+  async getPublicList(): Promise<PublicGamesList> {
+    const { data, error } = await supabase.rpc("get_public_games");
+    if (error) throw error;
+    return parsePublicGamesList(data);
+  },
+
   async create(payload: GameInsert): Promise<Game> {
     const { data, error } = await supabase
       .from("games")
@@ -181,7 +190,8 @@ function parsePublicPlayers(list: unknown): PublicGameView["players"] {
   });
 }
 
-function parsePublicGameView(data: unknown): PublicGameView | null {
+/** Raw get_public_game JSON → view; fields an older answer lacks default to empty. */
+export function parsePublicGameView(data: unknown): PublicGameView | null {
   if (!data || typeof data !== "object" || !("id" in data)) return null;
   const raw = data as Record<string, unknown>;
   const players = parsePublicPlayers(raw.players);
@@ -204,6 +214,34 @@ function parsePublicGameView(data: unknown): PublicGameView | null {
     start_time: raw.start_time == null ? null : String(raw.start_time),
     end_time: raw.end_time != null ? String(raw.end_time) : null,
     status: raw.status as PublicGameView["status"],
+    teams: Array.isArray(raw.teams)
+      ? raw.teams.map((t) => {
+          const r = t as Record<string, unknown>;
+          return {
+            id: String(r.id ?? ""),
+            name: String(r.name ?? ""),
+            color: String(r.color ?? "blue"),
+            players: Array.isArray(r.players)
+              ? r.players.map((p) => ({ full_name: String((p as Record<string, unknown>).full_name ?? "") }))
+              : [],
+          };
+        })
+      : [],
+    rounds: Array.isArray(raw.rounds)
+      ? raw.rounds.map((x) => {
+          const r = x as Record<string, unknown>;
+          return {
+            id: String(r.id ?? ""),
+            team_a_id: String(r.team_a_id ?? ""),
+            team_b_id: String(r.team_b_id ?? ""),
+            score_a: numOrNull(r.score_a),
+            score_b: numOrNull(r.score_b),
+            status: r.status === "playing" ? ("playing" as const) : ("finished" as const),
+            started_at: String(r.started_at ?? ""),
+          };
+        })
+      : [],
+    rating_open: raw.rating_open === true,
     max_players:
       raw.max_players != null ? Number(raw.max_players) : null,
     venue,
@@ -354,3 +392,35 @@ export const teamsService = {
     if (error) throw error;
   },
 };
+
+const numOrNull = (v: unknown): number | null => (v == null || v === "" ? null : Number(v));
+const strOrNull = (v: unknown): string | null => (v == null ? null : String(v));
+
+function parsePublicGameCard(raw: unknown): PublicGameCard | null {
+  if (!raw || typeof raw !== "object") return null;
+  const r = raw as Record<string, unknown>;
+  if (r.id == null) return null;
+  const p = r.playing && typeof r.playing === "object" ? (r.playing as Record<string, unknown>) : null;
+  return {
+    id: String(r.id),
+    title: strOrNull(r.title),
+    game_date: String(r.game_date ?? ""),
+    start_time: strOrNull(r.start_time),
+    end_time: strOrNull(r.end_time),
+    status: String(r.status ?? "planned") as GameStatus,
+    venue_name: strOrNull(r.venue_name),
+    going: Number(r.going ?? 0),
+    max_players: numOrNull(r.max_players),
+    playing: p
+      ? { team_a: String(p.team_a ?? ""), team_b: String(p.team_b ?? ""), score_a: numOrNull(p.score_a), score_b: numOrNull(p.score_b) }
+      : null,
+  };
+}
+
+/** Raw get_public_games JSON → typed lists; anything malformed is dropped. */
+export function parsePublicGamesList(data: unknown): PublicGamesList {
+  const raw = data && typeof data === "object" ? (data as Record<string, unknown>) : {};
+  const list = (v: unknown) =>
+    Array.isArray(v) ? v.map(parsePublicGameCard).filter((c): c is PublicGameCard => c != null) : [];
+  return { upcoming: list(raw.upcoming), past: list(raw.past) };
+}

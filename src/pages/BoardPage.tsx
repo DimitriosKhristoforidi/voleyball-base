@@ -25,9 +25,9 @@ export default function BoardPage() {
   const navigate = useNavigate();
   const location = useLocation();
   if (!token) {
-    // Opened straight from a link: there is nothing to go back to, and "/"
-    // would send a guest to sign-in, so fall back to the public stats.
-    const close = () => (location.key === "default" ? navigate("/stats") : navigate(-1));
+    // Opened straight from a link: there is nothing to go back to, so open
+    // the players' app (a guest would land on sign-in from the admin home).
+    const close = () => (location.key === "default" ? navigate("/g") : navigate(-1));
     return <Scoreboard teamA={FREE_LEFT} teamB={FREE_RIGHT} onClose={close} />;
   }
   return <EveningBoard token={token} />;

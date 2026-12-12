@@ -2,6 +2,7 @@ import { Navigate, Route, Routes } from "react-router-dom";
 
 import { useAuth } from "@/lib/auth";
 import { AppLayout } from "@/components/layout/AppLayout";
+import { PublicLayout } from "@/components/layout/PublicLayout";
 import { PageSkeleton } from "@/components/skeletons/ScreenSkeletons";
 import { lazy } from "react";
 
@@ -23,6 +24,8 @@ const RatingAccessPage = lazy(() => import("@/pages/RatingAccessPage"));
 const PaymentQrPage = lazy(() => import("@/pages/PaymentQrPage"));
 const ReceiptsPage = lazy(() => import("@/pages/ReceiptsPage"));
 const BoardPage = lazy(() => import("@/pages/BoardPage"));
+const PublicGamesPage = lazy(() => import("@/pages/PublicGamesPage"));
+const MePage = lazy(() => import("@/pages/MePage"));
 
 /** The /ui showcase exists only in dev and mock mode; production builds drop it. */
 const SHOWCASE = import.meta.env.DEV || import.meta.env.MODE === "mock";
@@ -33,11 +36,17 @@ export function App() {
 
   return (
     <Routes>
-      <Route path="/games/:id/view" element={<PublicGamePage />} />
+      {/* The players' app: no sign-in, bottom tabs. */}
+      <Route element={<PublicLayout />}>
+        <Route path="/g" element={<PublicGamesPage />} />
+        <Route path="/games/:id/view" element={<PublicGamePage />} />
+        <Route path="/stats" element={<StatsPage />} />
+        <Route path="/stats/compare" element={<ComparePage />} />
+        <Route path="/stats/:id" element={<PublicPlayerPage />} />
+        <Route path="/me" element={<MePage />} />
+      </Route>
+      {/* Full-screen flows without tabs. */}
       <Route path="/games/:id/rate" element={<RateGamePage />} />
-      <Route path="/stats" element={<StatsPage />} />
-      <Route path="/stats/compare" element={<ComparePage />} />
-      <Route path="/stats/:id" element={<PublicPlayerPage />} />
       <Route path="/board" element={<BoardPage />} />
       <Route path="/board/:token" element={<BoardPage />} />
       {UiShowcasePage && <Route path="/ui" element={<UiShowcasePage />} />}
@@ -47,6 +56,7 @@ export function App() {
       ) : !session ? (
         <>
           <Route path="/login" element={<LoginPage />} />
+          <Route path="/" element={<Navigate to="/g" replace />} />
           <Route path="*" element={<Navigate to="/login" replace />} />
         </>
       ) : (

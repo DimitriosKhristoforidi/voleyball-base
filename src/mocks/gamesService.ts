@@ -8,13 +8,23 @@ import type {
   GameTeam,
   GameWithVenue,
   ParticipantWithPlayer,
+  PublicGameCard,
   PublicGameView,
 } from "@/types/domain";
 import { db, sleep, uid } from "./data";
+import { mockRounds } from "./roundsService";
+import { ratingWindow } from "@/lib/ratingWindow";
 
 export type GamesListFilter = Real.GamesListFilter;
 
 const NOW = () => new Date().toISOString();
+
+/** Same as SQL: a round is live only on its evening (game day or the night after). */
+function isLiveEvening(gameDate: string, today: string): boolean {
+  const d = new Date(`${today}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() - 1);
+  return gameDate >= d.toISOString().slice(0, 10);
+}
 
 function withVenue(g: Game): GameWithVenue {
   return { ...g, venue: db.venues.find((v) => v.id === g.venue_id) ?? null };
@@ -85,6 +95,35 @@ export const gamesService: typeof Real.gamesService = {
     const g = db.games.find((x) => x.id === id);
     return g ? detail(g) : null;
   },
+  async getPublicList() {
+    await sleep();
+    const today = todayISO();
+    const card = (g: Game): PublicGameCard => {
+      const live = isLiveEvening(g.game_date, today)
+        ? mockRounds.find((r) => r.game_id === g.id && r.status === "playing")
+        : undefined;
+      const teamName = (tid: string) => db.teams.find((t) => t.id === tid)?.name ?? "";
+      return {
+        id: g.id,
+        title: g.title,
+        game_date: g.game_date,
+        start_time: g.start_time,
+        end_time: g.end_time,
+        status: g.status,
+        venue_name: db.venues.find((v) => v.id === g.venue_id)?.name ?? null,
+        going: db.participants.filter((p) => p.game_id === g.id && isGoing(p.status)).length,
+        max_players: g.max_players,
+        playing: live
+          ? { team_a: teamName(live.team_a_id), team_b: teamName(live.team_b_id), score_a: live.score_a, score_b: live.score_b }
+          : null,
+      };
+    };
+    const key = (g: Game) => g.game_date + (g.start_time ?? "99");
+    return {
+      upcoming: db.games.filter((g) => g.game_date >= today).sort((a, b) => key(a).localeCompare(key(b))).map(card),
+      past: db.games.filter((g) => g.game_date < today).sort((a, b) => key(b).localeCompare(key(a))).slice(0, 20).map(card),
+    };
+  },
   async getPublicView(id): Promise<PublicGameView | null> {
     await sleep();
     const g = db.games.find((x) => x.id === id);
@@ -111,6 +150,31 @@ export const gamesService: typeof Real.gamesService = {
         .filter((p) => p.status === "waitlist")
         .sort((a, b) => (a.waitlisted_at ?? "").localeCompare(b.waitlisted_at ?? ""))
         .map((p) => ({ full_name: p.player.full_name, telegram_username: p.player.telegram_username })),
+      teams: db.teams
+        .filter((t) => t.game_id === g.id)
+        .sort((a, b) => a.sort_order - b.sort_order)
+        .map((t) => ({
+          id: t.id,
+          name: t.name,
+          color: t.color,
+          players: db.teamMembers
+            .filter((m) => m.team_id === t.id)
+            .filter((m) => db.participants.some((p) => p.game_id === g.id && p.player_id === m.player_id && p.status === "attended"))
+            .map((m) => ({ full_name: db.players.find((x) => x.id === m.player_id)?.full_name ?? "" })),
+        })),
+      rounds: mockRounds
+        .filter((r) => r.game_id === g.id && (r.status === "finished" || isLiveEvening(g.game_date, todayISO())))
+        .sort((a, b) => a.started_at.localeCompare(b.started_at))
+        .map((r) => ({
+          id: r.id,
+          team_a_id: r.team_a_id,
+          team_b_id: r.team_b_id,
+          score_a: r.score_a,
+          score_b: r.score_b,
+          status: r.status,
+          started_at: r.started_at,
+        })),
+      rating_open: ratingWindow(g, todayISO()) === "open",
     };
   },
   async create(payload) {
@@ -212,7 +276,6 @@ function makeParticipant(
     payment_method: null,
     is_billable: defaultBillableForStatus(status),
     played_minutes: null,
-    team_id: null,
     attendance_note: null,
     payment_note: null,
     waitlisted_at: null,
