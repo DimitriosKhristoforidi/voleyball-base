@@ -1,4 +1,4 @@
-import type { GameRow } from "./game-data.ts";
+import type { GameRow, RosterRow } from "./game-data.ts";
 import {
   computeCeilPerPersonPayment,
   mapCurrencyLabel,
@@ -139,8 +139,12 @@ function teamColorEmoji(color: string): string {
   return TEAM_COLOR_EMOJI[color] ?? "⚪️";
 }
 
-/** Message listing every team and its roster (used by the "send teams" button). */
-export function buildTeamsMessage(game: GameRow, publicAppUrl: string): string {
+/**
+ * Message with the chosen teams (every team when `teamIds` is left out).
+ * Only players marked «пришёл»; a player in two chosen teams is in both;
+ * «Без команды» lists those in none of them. Same text as the admin preview.
+ */
+export function buildTeamsMessage(game: GameRow, publicAppUrl: string, teamIds?: string[]): string {
   const lines: string[] = [];
   const title = game.title?.trim();
   if (title) {
@@ -149,9 +153,18 @@ export function buildTeamsMessage(game: GameRow, publicAppUrl: string): string {
   }
   lines.push("🏐 Составы команд");
 
-  const sorted = [...game.teams].sort((a, b) => a.sort_order - b.sort_order);
+  const attended = game.roster.filter((r) => r.status === "attended");
+  const byPlayer = new Map(attended.map((r) => [r.player_id, r]));
+  const chosen = teamIds && teamIds.length > 0 ? new Set(teamIds) : null;
+  const sorted = game.teams
+    .filter((t) => !chosen || chosen.has(t.id))
+    .sort((a, b) => a.sort_order - b.sort_order);
+  const inTeam = new Set<string>();
   for (const team of sorted) {
-    const members = game.roster.filter((r) => r.team_id === team.id);
+    const members = team.members
+      .map((id) => byPlayer.get(id))
+      .filter((m): m is RosterRow => m != null);
+    members.forEach((m) => inTeam.add(m.player_id));
     lines.push("");
     lines.push(`${teamColorEmoji(team.color)} ${team.name} — ${members.length}`);
     if (members.length === 0) {
@@ -161,7 +174,7 @@ export function buildTeamsMessage(game: GameRow, publicAppUrl: string): string {
     }
   }
 
-  const bench = game.roster.filter((r) => r.team_id == null);
+  const bench = attended.filter((r) => !inTeam.has(r.player_id));
   if (bench.length > 0) {
     lines.push("");
     lines.push(`⚪️ Без команды — ${bench.length}`);

@@ -11,12 +11,14 @@ export interface GameTeamRow {
   name: string;
   color: string;
   sort_order: number;
+  /** Player ids in the order they were added. A player may be in several teams. */
+  members: string[];
 }
 
 export interface RosterRow {
+  player_id: string;
   full_name: string;
   telegram_username: string | null;
-  team_id: string | null;
   status: string;
 }
 
@@ -90,7 +92,7 @@ export async function fetchGameForTelegram(
   const { data: participants, error: pErr } = await admin
     .from("game_participants")
     .select(
-      "created_at, waitlisted_at, status, is_billable, played_minutes, team_id, player:players ( full_name, telegram_username )",
+      "created_at, waitlisted_at, status, is_billable, played_minutes, player_id, player:players ( full_name, telegram_username )",
     )
     .eq("game_id", gameId)
     .order("created_at", { ascending: true });
@@ -122,16 +124,16 @@ export async function fetchGameForTelegram(
     if (!isGoingStatus(status)) continue;
     players.push(person);
     roster.push({
+      player_id: String(row.player_id),
       full_name: p.full_name,
       telegram_username: p.telegram_username,
-      team_id: row.team_id != null ? String(row.team_id) : null,
       status: String(row.status),
     });
   }
 
   const { data: teamsData, error: tErr } = await admin
     .from("game_teams")
-    .select("id, name, color, sort_order")
+    .select("id, name, color, sort_order, members:game_team_members ( player_id, created_at )")
     .eq("game_id", gameId)
     .order("sort_order", { ascending: true });
 
@@ -142,6 +144,10 @@ export async function fetchGameForTelegram(
     name: String(t.name),
     color: String(t.color),
     sort_order: Number(t.sort_order),
+    members: ((t.members ?? []) as { player_id: string; created_at: string }[])
+      .slice()
+      .sort((a, b) => String(a.created_at).localeCompare(String(b.created_at)))
+      .map((m) => String(m.player_id)),
   }));
 
   const venueRaw = game.venue as GameRow["venue"] | GameRow["venue"][] | null;
