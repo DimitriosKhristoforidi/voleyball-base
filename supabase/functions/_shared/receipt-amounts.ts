@@ -31,6 +31,9 @@ function isIdWord(word: string): boolean {
 /** Lines that hold codes, account numbers, phones, licences or the phone status bar (LTE), never the paid amount. */
 const ID_LINES = /(код|rrn|идентификатор|номер|сч[её]т|аккаунт|квитанц|телефон|поддержк|лицензи|\bid\b|\b(?:lte|[345]g)\b)/i;
 
+/** A bank's address or legal details: the house number is not money, nor is the line it wraps onto. */
+const ADDRESS = /(республика|бульвар|проспект|улиц|\bул\.|\bг\.\s|\bмкр|инн\b|окпо)/i;
+
 const AMOUNT = /(?<![\d.,])(\d{1,3}(?:[  ]\d{3})+|\d+)(?:[.,](\d{1,2}))?(?![\d.,:])/g;
 
 const MAIN_WORDS = /(сумм|итог|к оплате|переведен|перевод|списан|оплачен|amount|total)/i;
@@ -38,7 +41,7 @@ const CURRENCY = /(сом|kgs|⃀|\d\s*с(?![а-яё]))/i;
 const SIDE_WORDS = /(комисси|кэшб|кешб|бонус|баланс|остат|доступн)/i;
 
 function amountsIn(line: string): number[] {
-  if (ID_LINES.test(line)) return [];
+  if (ID_LINES.test(line) || ADDRESS.test(line)) return [];
   // Whole id words go first: cutting a phone out of «561/996779050561/» would leave «561».
   let clean = line.split(/\s+/).filter((w) => !isIdWord(w)).join(" ");
   for (const re of NOT_MONEY) clean = clean.replace(re, " ");
@@ -65,6 +68,7 @@ export function parseAmounts(text: string): number[] {
     const found = amountsIn(line);
     if (found.length === 0) return;
     const prev = lines[i - 1] ?? "";
+    if (ADDRESS.test(prev) && /,\s*$/.test(prev)) return; // «бульвар Эркиндик,» / «21»
     const labelAbove = MAIN_WORDS.test(prev) && amountsIn(prev).length === 0;
     if (SIDE_WORDS.test(line)) side.push(...found);
     else if (MAIN_WORDS.test(line) || CURRENCY.test(line) || labelAbove) main.push(...found);
