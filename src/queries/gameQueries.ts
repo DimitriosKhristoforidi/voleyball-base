@@ -1,6 +1,6 @@
 import { useCallback, useRef, useState } from "react";
 import { useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
-import { gameParticipantsService, gamesService } from "@/services/gamesService";
+import { gameParticipantsService, gamesService, teamsService } from "@/services/gamesService";
 import { playersService } from "@/services/playersService";
 import { roundsService } from "@/services/roundsService";
 import { qk } from "./keys";
@@ -177,34 +177,43 @@ export function usePatchParticipant(gameId: string) {
   return { patch, rowErrors };
 }
 
-export interface TeamAssignment {
-  participantId: string;
-  teamId: string | null;
-}
-
-/** Moves players between teams on screen at once; rejects (after rollback) on error. */
-export function useAssignTeams(gameId: string) {
+/**
+ * Puts a player into a team or takes them out: on screen at once, saved in the
+ * background; rejects (after rollback) on error.
+ */
+export function useToggleMember(gameId: string) {
   const client = useQueryClient();
   const track = useGameWrites(gameId);
   return useCallback(
-    async (assignments: TeamAssignment[]) => {
+    async (teamId: string, playerId: string, on: boolean) => {
       void client.cancelQueries({ queryKey: qk.game(gameId) });
-      const before = new Map(
-        assignments.map((a) => [a.participantId, currentFields(client, gameId, a.participantId, ["team_id"])]),
-      );
-      patchRows(
-        client,
-        gameId,
-        new Map(assignments.map((a) => [a.participantId, { team_id: a.teamId }])),
-      );
+      const setMember = (present: boolean) =>
+        client.setQueryData<GameDetail | null>(qk.game(gameId), (g) =>
+          g
+            ? {
+                ...g,
+                teams: g.teams.map((t) =>
+                  t.id !== teamId
+                    ? t
+                    : {
+                        ...t,
+                        members: present
+                          ? t.members.includes(playerId)
+                            ? t.members
+                            : [...t.members, playerId]
+                          : t.members.filter((id) => id !== playerId),
+                      },
+                ),
+              }
+            : g,
+        );
+      setMember(on);
       try {
         await track(() =>
-          assignments.length === 1
-            ? gameParticipantsService.assignTeam(assignments[0].participantId, assignments[0].teamId)
-            : gameParticipantsService.assignTeamMany(assignments),
+          on ? teamsService.addMember(teamId, playerId) : teamsService.removeMember(teamId, playerId),
         );
       } catch (err) {
-        patchRows(client, gameId, before);
+        setMember(!on);
         throw err;
       }
     },

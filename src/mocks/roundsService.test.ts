@@ -19,10 +19,11 @@ describe("mock roundsService", () => {
     const done = rounds.find((x) => x.id === id)!;
     expect(done.status).toBe("finished");
     expect([done.score_a, done.score_b]).toEqual([25, 21]);
-    const going = db.participants.filter(
-      (p) => p.game_id === "game-today" && (p.team_id === "t1" || p.team_id === "t2") && p.status === "attended",
+    const here = new Set(
+      db.participants.filter((p) => p.game_id === "game-today" && p.status === "attended").map((p) => p.player_id),
     );
-    expect(done.players.map((p) => p.player_id).sort()).toEqual(going.map((p) => p.player_id).sort());
+    const going = db.teamMembers.filter((m) => (m.team_id === "t1" || m.team_id === "t2") && here.has(m.player_id));
+    expect(done.players.map((p) => p.player_id).sort()).toEqual(going.map((m) => m.player_id).sort());
     expect(done.players.every((p) => p.full_name.length > 0)).toBe(true);
 
     await roundsService.remove(id);

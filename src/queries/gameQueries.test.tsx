@@ -10,8 +10,8 @@ import type { GameDetail } from "@/types/domain";
 const svc = vi.hoisted(() => ({
   getDetail: vi.fn(),
   update: vi.fn(),
-  assignTeam: vi.fn(),
-  assignTeamMany: vi.fn(),
+  addMember: vi.fn(),
+  removeMember: vi.fn(),
   list: vi.fn(),
   listEffectiveSkills: vi.fn(),
   listByGame: vi.fn(),
@@ -19,18 +19,15 @@ const svc = vi.hoisted(() => ({
 
 vi.mock("@/services/gamesService", () => ({
   gamesService: { getDetail: svc.getDetail },
-  gameParticipantsService: {
-    update: svc.update,
-    assignTeam: svc.assignTeam,
-    assignTeamMany: svc.assignTeamMany,
-  },
+  gameParticipantsService: { update: svc.update },
+  teamsService: { addMember: svc.addMember, removeMember: svc.removeMember },
 }));
 vi.mock("@/services/playersService", () => ({
   playersService: { list: svc.list, listEffectiveSkills: svc.listEffectiveSkills },
 }));
 vi.mock("@/services/roundsService", () => ({ roundsService: { listByGame: svc.listByGame } }));
 
-import { useAssignTeams, useFreshGame, useGameDetail, usePatchParticipant } from "./gameQueries";
+import { useFreshGame, useGameDetail, usePatchParticipant, useToggleMember } from "./gameQueries";
 
 function deferred<T = void>() {
   let resolve!: (v: T) => void;
@@ -49,7 +46,7 @@ const game = (): GameDetail =>
       { id: "a", status: "confirmed", team_id: null },
       { id: "b", status: "confirmed", team_id: null },
     ],
-    teams: [],
+    teams: [{ id: "t1", members: ["pa"] }],
   }) as unknown as GameDetail;
 
 let client: QueryClient;
@@ -155,28 +152,31 @@ describe("useGameDetail", () => {
   });
 });
 
-describe("useAssignTeams", () => {
-  it("moves players at once and rolls back on error", async () => {
-    const d = deferred();
-    svc.assignTeamMany.mockReturnValue(d.promise);
+describe("useToggleMember", () => {
+  const membersOf = () => client.getQueryData<GameDetail>(qk.game("g1"))!.teams[0].members;
+
+  it("adds and removes at once, rolls back on error", async () => {
+    const add = deferred();
+    svc.addMember.mockReturnValue(add.promise);
+    svc.removeMember.mockResolvedValue(undefined);
     svc.getDetail.mockReturnValue(new Promise(() => {}));
-    const { result } = renderHook(() => useAssignTeams("g1"), { wrapper });
+    const { result } = renderHook(() => useToggleMember("g1"), { wrapper });
     let done!: Promise<void>;
     act(() => {
-      done = result.current([
-        { participantId: "a", teamId: "t1" },
-        { participantId: "b", teamId: "t2" },
-      ]);
+      done = result.current("t1", "pb", true);
     });
-    const teamOf = (pid: string) =>
-      client.getQueryData<GameDetail>(qk.game("g1"))!.participants.find((p) => p.id === pid)!.team_id;
-    expect(teamOf("a")).toBe("t1");
-    d.reject(new Error("fail"));
+    expect(membersOf()).toEqual(["pa", "pb"]);
+    expect(svc.addMember).toHaveBeenCalledWith("t1", "pb");
+    add.reject(new Error("fail"));
     await act(async () => {
       await expect(done).rejects.toThrow("fail");
     });
-    expect(teamOf("a")).toBeNull();
-    expect(teamOf("b")).toBeNull();
+    expect(membersOf()).toEqual(["pa"]);
+    await act(async () => {
+      await result.current("t1", "pa", false);
+    });
+    expect(membersOf()).toEqual([]);
+    expect(svc.removeMember).toHaveBeenCalledWith("t1", "pa");
   });
 });
 

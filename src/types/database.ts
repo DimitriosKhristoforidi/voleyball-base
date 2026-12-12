@@ -178,6 +178,24 @@ export type Database = {
           },
         ];
       };
+      game_team_members: {
+        Row: {
+          team_id: string;
+          player_id: string;
+          created_at: string;
+        };
+        Insert: {
+          team_id: string;
+          player_id: string;
+          created_at?: string;
+        };
+        Update: {
+          team_id?: string;
+          player_id?: string;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
       games: {
         Row: {
           rating_invite_sent_at: string | null;

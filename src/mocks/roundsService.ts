@@ -5,10 +5,16 @@ import { db, sleep, uid } from "./data";
 type MockRound = Omit<GameRound, "players"> & { players: { player_id: string; team_id: string }[] };
 
 
+/** Same rule as finish_round: «пришёл» members; someone in both teams counts for neither. */
 function snapshot(gameId: string, teamA: string, teamB: string) {
-  return db.participants
-    .filter((p) => p.game_id === gameId && (p.team_id === teamA || p.team_id === teamB) && p.status === "attended")
-    .map((p) => ({ player_id: p.player_id, team_id: p.team_id! }));
+  const here = new Set(
+    db.participants.filter((p) => p.game_id === gameId && p.status === "attended").map((p) => p.player_id),
+  );
+  const rows = db.teamMembers.filter((m) => (m.team_id === teamA || m.team_id === teamB) && here.has(m.player_id));
+  const inBoth = new Set(
+    rows.filter((m) => m.team_id === teamA).map((m) => m.player_id).filter((id) => rows.some((r) => r.team_id === teamB && r.player_id === id)),
+  );
+  return rows.filter((m) => !inBoth.has(m.player_id)).map((m) => ({ player_id: m.player_id, team_id: m.team_id }));
 }
 
 function nameOf(playerId: string): string {

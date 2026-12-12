@@ -110,21 +110,26 @@ export const gamesService = {
     const { data, error } = await supabase
       .from("games")
       .select(
-        "*, venue:venues(*), participants:game_participants(*, player:players(*)), teams:game_teams(*)",
+        "*, venue:venues(*), participants:game_participants(*, player:players(*)), teams:game_teams(*, members:game_team_members(player_id, created_at))",
       )
       .eq("id", id)
       .maybeSingle();
     if (error) throw error;
     if (!data) return null;
-    const detail = data as unknown as GameDetail;
+    const detail = data as unknown as Omit<GameDetail, "teams"> & {
+      teams: (GameTeam & { members?: { player_id: string; created_at: string }[] })[];
+    };
     const byCreated = (a: { created_at: string }, b: { created_at: string }) =>
       a.created_at.localeCompare(b.created_at);
     return {
       ...detail,
       participants: [...(detail.participants ?? [])].sort(byCreated),
-      teams: [...(detail.teams ?? [])].sort(
-        (a, b) => a.sort_order - b.sort_order || byCreated(a, b),
-      ),
+      teams: [...(detail.teams ?? [])]
+        .sort((a, b) => a.sort_order - b.sort_order || byCreated(a, b))
+        .map((t) => ({
+          ...t,
+          members: [...(t.members ?? [])].sort(byCreated).map((m) => m.player_id),
+        })),
     };
   },
 
@@ -278,27 +283,6 @@ export const gameParticipantsService = {
   },
 
   /** Assign a participant to a team (or NULL to move them to the bench). */
-  async assignTeam(
-    participantId: string,
-    teamId: string | null,
-  ): Promise<void> {
-    const { error } = await supabase
-      .from("game_participants")
-      .update({ team_id: teamId })
-      .eq("id", participantId);
-    if (error) throw error;
-  },
-
-  /** Apply many team assignments at once (used by shuffle/auto-split). */
-  async assignTeamMany(
-    assignments: { participantId: string; teamId: string | null }[],
-  ): Promise<void> {
-    await Promise.all(
-      assignments.map(({ participantId, teamId }) =>
-        gameParticipantsService.assignTeam(participantId, teamId),
-      ),
-    );
-  },
 };
 
 export const teamsService = {
@@ -334,10 +318,46 @@ export const teamsService = {
     return data;
   },
 
-  /**
-   * Delete a team. Members are automatically moved to the bench by the
-   * `ON DELETE SET NULL` foreign key on `game_participants.team_id`.
-   */
+  /** New teams with their players (the auto split, a copy of a team). */
+  async createMany(
+    gameId: string,
+    teams: { name: string; color: string; sort_order: number; member_ids: string[] }[],
+  ): Promise<GameTeam[]> {
+    if (teams.length === 0) return [];
+    const { data, error } = await supabase
+      .from("game_teams")
+      .insert(teams.map(({ name, color, sort_order }) => ({ game_id: gameId, name, color, sort_order })))
+      .select("*");
+    if (error) throw error;
+    const created = (data ?? []) as GameTeam[];
+    const byOrder = new Map(created.map((t) => [t.sort_order, t.id]));
+    const rows = teams.flatMap((t) =>
+      t.member_ids.map((player_id) => ({ team_id: byOrder.get(t.sort_order)!, player_id })),
+    );
+    if (rows.length > 0) {
+      const { error: mErr } = await supabase.from("game_team_members").insert(rows);
+      if (mErr) throw mErr;
+    }
+    return created;
+  },
+
+  async addMember(teamId: string, playerId: string): Promise<void> {
+    const { error } = await supabase
+      .from("game_team_members")
+      .upsert({ team_id: teamId, player_id: playerId }, { onConflict: "team_id,player_id", ignoreDuplicates: true });
+    if (error) throw error;
+  },
+
+  async removeMember(teamId: string, playerId: string): Promise<void> {
+    const { error } = await supabase
+      .from("game_team_members")
+      .delete()
+      .eq("team_id", teamId)
+      .eq("player_id", playerId);
+    if (error) throw error;
+  },
+
+  /** Delete a team (its member rows go with it). A team that played can't go. */
   async remove(id: string): Promise<void> {
     const { error } = await supabase.from("game_teams").delete().eq("id", id);
     if (error) throw error;
