@@ -36,6 +36,12 @@ function MyCard({ id, onGone }: { id: string; onGone: () => void }) {
     return (
       <PublicShell>
         <Banner tone="danger">{query.error instanceof Error ? query.error.message : "Не удалось загрузить"}</Banner>
+        <div className="mt-4 flex gap-2">
+          <Button onClick={() => void query.refetch()}>Повторить</Button>
+          <Button variant="secondary" onClick={onGone}>
+            Это не я
+          </Button>
+        </div>
       </PublicShell>
     );
   }

@@ -86,6 +86,13 @@ describe("PublicGamePage", () => {
   });
 });
 
+describe("PublicGamePage without a time", () => {
+  it("says «Время уточняется», like the games tab", async () => {
+    open({ ...base, start_time: null, end_time: null });
+    expect(await screen.findByText("Время уточняется")).toBeTruthy();
+  });
+});
+
 describe("parsePublicGameView", () => {
   it("an answer without the new fields gives empty teams and rounds, rating closed", () => {
     const v = parsePublicGameView({ id: "g1", game_date: "2026-12-12", status: "planned", players: [], reserve: [] });

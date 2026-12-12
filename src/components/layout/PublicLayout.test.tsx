@@ -63,6 +63,15 @@ describe("PublicLayout", () => {
   });
 });
 
+describe("PublicLayout while sign-in is checked", () => {
+  it("shows neither «Вход» nor «Админка» yet", () => {
+    auth.value = { session: null, loading: true };
+    inLayout("/g");
+    expect(screen.queryByRole("link", { name: "Вход" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "Админка" })).toBeNull();
+  });
+});
+
 describe("PublicLayout while a page loads", () => {
   it("keeps the header and tabs on screen", () => {
     const Never = lazy(() => new Promise<never>(() => {}));

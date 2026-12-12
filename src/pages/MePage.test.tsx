@@ -74,4 +74,23 @@ describe("MePage", () => {
     expect(screen.getByRole("button", { name: "Бек" })).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Аня" })).toBeNull();
   });
+
+  it("a load error still lets you retry or say «Это не я»", async () => {
+    localStorage.setItem("vb-rate-me", "p1");
+    svc.getPlayer.mockRejectedValueOnce(new Error("Нет сети"));
+    open();
+    expect(await screen.findByText("Нет сети")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Повторить" }));
+    expect(await screen.findByRole("heading", { name: "Аня" })).toBeTruthy();
+  });
+
+  it("a load error: «Это не я» opens the list", async () => {
+    localStorage.setItem("vb-rate-me", "p1");
+    svc.getPlayer.mockRejectedValueOnce(new Error("Нет сети"));
+    open();
+    await screen.findByText("Нет сети");
+    fireEvent.click(screen.getByRole("button", { name: "Это не я" }));
+    expect(await screen.findByText("Кто ты?")).toBeTruthy();
+    expect(localStorage.getItem("vb-rate-me")).toBeNull();
+  });
 });

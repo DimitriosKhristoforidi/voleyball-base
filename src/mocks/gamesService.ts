@@ -1,5 +1,5 @@
 import type * as Real from "../services/gamesService";
-import { todayISO } from "@/lib/date";
+import { todayInBishkek, todayISO } from "@/lib/date";
 import { defaultBillableForStatus, isGoing } from "@/lib/payments";
 import type {
   Game,
@@ -97,7 +97,7 @@ export const gamesService: typeof Real.gamesService = {
   },
   async getPublicList() {
     await sleep();
-    const today = todayISO();
+    const today = todayInBishkek();
     const card = (g: Game): PublicGameCard => {
       const live = isLiveEvening(g.game_date, today)
         ? mockRounds.find((r) => r.game_id === g.id && r.status === "playing")
@@ -118,10 +118,13 @@ export const gamesService: typeof Real.gamesService = {
           : null,
       };
     };
-    const key = (g: Game) => g.game_date + (g.start_time ?? "99");
+    // Like SQL: by date, then time; a game without a time is last within its date both ways.
+    const time = (g: Game, none: string) => g.start_time ?? none;
+    const asc = (a: Game, b: Game) => a.game_date.localeCompare(b.game_date) || time(a, "99").localeCompare(time(b, "99"));
+    const desc = (a: Game, b: Game) => b.game_date.localeCompare(a.game_date) || time(b, "").localeCompare(time(a, ""));
     return {
-      upcoming: db.games.filter((g) => g.game_date >= today).sort((a, b) => key(a).localeCompare(key(b))).map(card),
-      past: db.games.filter((g) => g.game_date < today).sort((a, b) => key(b).localeCompare(key(a))).slice(0, 20).map(card),
+      upcoming: db.games.filter((g) => g.game_date >= today).sort(asc).map(card),
+      past: db.games.filter((g) => g.game_date < today).sort(desc).slice(0, 20).map(card),
     };
   },
   async getPublicView(id): Promise<PublicGameView | null> {
@@ -152,7 +155,7 @@ export const gamesService: typeof Real.gamesService = {
         .map((p) => ({ full_name: p.player.full_name, telegram_username: p.player.telegram_username })),
       teams: db.teams
         .filter((t) => t.game_id === g.id)
-        .sort((a, b) => a.sort_order - b.sort_order)
+        .sort((a, b) => a.sort_order - b.sort_order || a.created_at.localeCompare(b.created_at))
         .map((t) => ({
           id: t.id,
           name: t.name,
@@ -163,7 +166,7 @@ export const gamesService: typeof Real.gamesService = {
             .map((m) => ({ full_name: db.players.find((x) => x.id === m.player_id)?.full_name ?? "" })),
         })),
       rounds: mockRounds
-        .filter((r) => r.game_id === g.id && (r.status === "finished" || isLiveEvening(g.game_date, todayISO())))
+        .filter((r) => r.game_id === g.id && (r.status === "finished" || isLiveEvening(g.game_date, todayInBishkek())))
         .sort((a, b) => a.started_at.localeCompare(b.started_at))
         .map((r) => ({
           id: r.id,
@@ -174,7 +177,7 @@ export const gamesService: typeof Real.gamesService = {
           status: r.status,
           started_at: r.started_at,
         })),
-      rating_open: ratingWindow(g, todayISO()) === "open",
+      rating_open: ratingWindow(g, todayInBishkek()) === "open",
     };
   },
   async create(payload) {
