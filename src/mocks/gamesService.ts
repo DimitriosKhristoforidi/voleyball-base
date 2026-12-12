@@ -19,6 +19,13 @@ export type GamesListFilter = Real.GamesListFilter;
 
 const NOW = () => new Date().toISOString();
 
+/** Same as SQL: a round is live only on its evening (game day or the night after). */
+function isLiveEvening(gameDate: string, today: string): boolean {
+  const d = new Date(`${today}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() - 1);
+  return gameDate >= d.toISOString().slice(0, 10);
+}
+
 function withVenue(g: Game): GameWithVenue {
   return { ...g, venue: db.venues.find((v) => v.id === g.venue_id) ?? null };
 }
@@ -92,7 +99,9 @@ export const gamesService: typeof Real.gamesService = {
     await sleep();
     const today = todayISO();
     const card = (g: Game): PublicGameCard => {
-      const live = mockRounds.find((r) => r.game_id === g.id && r.status === "playing");
+      const live = isLiveEvening(g.game_date, today)
+        ? mockRounds.find((r) => r.game_id === g.id && r.status === "playing")
+        : undefined;
       const teamName = (tid: string) => db.teams.find((t) => t.id === tid)?.name ?? "";
       return {
         id: g.id,
@@ -154,7 +163,7 @@ export const gamesService: typeof Real.gamesService = {
             .map((m) => ({ full_name: db.players.find((x) => x.id === m.player_id)?.full_name ?? "" })),
         })),
       rounds: mockRounds
-        .filter((r) => r.game_id === g.id)
+        .filter((r) => r.game_id === g.id && (r.status === "finished" || isLiveEvening(g.game_date, todayISO())))
         .sort((a, b) => a.started_at.localeCompare(b.started_at))
         .map((r) => ({
           id: r.id,

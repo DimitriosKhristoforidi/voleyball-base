@@ -1,6 +1,8 @@
+import { Suspense } from "react";
 import { Link, Outlet } from "react-router-dom";
 import { Volleyball } from "lucide-react";
 import { useAuth } from "@/lib/auth";
+import { SkeletonGroup, SkeletonList, SkeletonScreenHeader } from "@/components/ui";
 import { PublicTabs } from "./PublicTabs";
 
 /** The players' app: brand header, the page, bottom tabs «Игры · Статистика · Я». */
@@ -25,7 +27,17 @@ export function PublicLayout() {
           </Link>
         )}
       </header>
-      <Outlet />
+      {/* A page still loading keeps the header and tabs (no jump from the root fallback). */}
+      <Suspense
+        fallback={
+          <SkeletonGroup className="mx-auto w-full max-w-[720px] px-4 pt-4">
+            <SkeletonScreenHeader />
+            <SkeletonList rows={6} />
+          </SkeletonGroup>
+        }
+      >
+        <Outlet />
+      </Suspense>
       <PublicTabs />
     </div>
   );

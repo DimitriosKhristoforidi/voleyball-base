@@ -2,6 +2,8 @@
 -- teams of the evening, its rounds (with the live score) and the rating window.
 -- Also drops game_participants.team_id: membership lives in game_team_members.
 
+-- A round counts as live only on its evening (game day or the night after);
+-- one left «playing» on an older game is not shown as live and not polled.
 -- Games tab: upcoming (from today in Bishkek, cancelled included) and the last 20 past.
 create or replace function public.get_public_games()
 returns json language sql stable security definer
@@ -23,7 +25,7 @@ set search_path = public, pg_temp as $$
         from public.game_rounds r
         join public.game_teams ta on ta.id = r.team_a_id
         join public.game_teams tb on tb.id = r.team_b_id
-        where r.game_id = g.id and r.status = 'playing'
+        where r.game_id = g.id and r.status = 'playing' and g.game_date >= public.bishkek_today() - 1
         limit 1)
     ) as card
     from public.games g left join public.venues v on v.id = g.venue_id
@@ -90,7 +92,8 @@ set search_path = public, pg_temp as $$
         'id', r.id, 'team_a_id', r.team_a_id, 'team_b_id', r.team_b_id,
         'score_a', r.score_a, 'score_b', r.score_b, 'status', r.status, 'started_at', r.started_at
       ) order by r.started_at)
-      from public.game_rounds r where r.game_id = g.id
+      from public.game_rounds r
+      where r.game_id = g.id and (r.status = 'finished' or g.game_date >= public.bishkek_today() - 1)
     ), '[]'::json),
     'rating_open', public.rating_window(g.game_date, g.status) = 'open'
   )

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { Suspense } from "react";
+import { Suspense, lazy } from "react";
 import { cleanup, render, screen } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 
@@ -60,6 +60,26 @@ describe("PublicLayout", () => {
     inLayout("/g");
     expect(screen.getByRole("link", { name: "Админка" }).getAttribute("href")).toBe("/");
     expect(screen.queryByRole("link", { name: "Вход" })).toBeNull();
+  });
+});
+
+describe("PublicLayout while a page loads", () => {
+  it("keeps the header and tabs on screen", () => {
+    const Never = lazy(() => new Promise<never>(() => {}));
+    render(
+      <MemoryRouter initialEntries={["/g"]}>
+        <Suspense fallback={<p>корневая загрузка</p>}>
+          <Routes>
+            <Route element={<PublicLayout />}>
+              <Route path="/g" element={<Never />} />
+            </Route>
+          </Routes>
+        </Suspense>
+      </MemoryRouter>,
+    );
+    expect(screen.queryByText("корневая загрузка")).toBeNull();
+    expect(screen.getByRole("link", { name: "Игры" })).toBeTruthy();
+    expect(screen.getByText("Волейбол")).toBeTruthy();
   });
 });
 

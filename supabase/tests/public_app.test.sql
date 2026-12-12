@@ -38,6 +38,16 @@ insert into game_rounds (game_id, team_a_id, team_b_id, score_a, score_b, status
   ('b8100000-0000-0000-0000-000000000001', 'c8100000-0000-0000-0000-000000000001',
     'c8100000-0000-0000-0000-000000000002', 18, 15, 'playing', now() - interval '10 minutes', null);
 
+-- A round left «playing» on a game three days ago (nobody pressed «Завершить»).
+insert into games (id, game_date, start_time, status) values
+  ('b8100000-0000-0000-0000-000000000003', bishkek_today() - 3, '20:00', 'completed');
+insert into game_teams (id, game_id, name, color, sort_order) values
+  ('c8100000-0000-0000-0000-000000000003', 'b8100000-0000-0000-0000-000000000003', 'A', 'blue', 0),
+  ('c8100000-0000-0000-0000-000000000004', 'b8100000-0000-0000-0000-000000000003', 'B', 'red', 1);
+insert into game_rounds (game_id, team_a_id, team_b_id, score_a, score_b, status) values
+  ('b8100000-0000-0000-0000-000000000003', 'c8100000-0000-0000-0000-000000000003',
+    'c8100000-0000-0000-0000-000000000004', 0, 0, 'playing');
+
 set role anon;
 
 \echo '  public app: games list splits by Bishkek date, past keeps the last 20'
@@ -66,6 +76,18 @@ begin
     and v::text not like '%telegram_user_id%' and v::text not like '%token%', 'no private fields';
 end $$;
 
+\echo '  public app: a round forgotten «playing» on an old game is not live any more'
+do $$
+declare
+  v jsonb := get_public_games()::jsonb;
+  g jsonb := get_public_game('b8100000-0000-0000-0000-000000000003')::jsonb;
+begin
+  assert (select c->'playing' from jsonb_array_elements(v->'past') c
+    where c->>'id' = 'b8100000-0000-0000-0000-000000000003') = 'null'::jsonb, 'old game card: no «идёт партия»';
+  assert not exists (select 1 from jsonb_array_elements(g->'rounds') r where r->>'status' = 'playing'),
+    'old game page: no live round';
+end $$;
+
 \echo '  public app: game page has teams of «пришёл», rounds and the rating window'
 do $$
 declare v jsonb := get_public_game('b8100000-0000-0000-0000-000000000001')::jsonb;
@@ -90,8 +112,8 @@ do $$ begin
   assert not exists (select 1 from information_schema.columns
     where table_schema = 'public' and table_name = 'game_participants' and column_name = 'team_id'), 'column dropped';
   assert not exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace
-    where n.nspname = 'public' and p.prokind = 'f' and pg_get_functiondef(p.oid) ilike '%gp.team_id%'),
-    'no function reads gp.team_id';
+    where n.nspname = 'public' and p.prokind = 'f' and pg_get_functiondef(p.oid) ~* '(gp|game_participants)\.team_id'),
+    'no function reads game_participants.team_id';
 end $$;
 
 \echo '  public app: create_teams and merge_players still work'
