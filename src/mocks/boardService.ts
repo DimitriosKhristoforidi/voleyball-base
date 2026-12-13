@@ -1,9 +1,10 @@
 import type * as Real from "../services/boardService";
 import type { BoardView } from "@/types/domain";
+import { boardLinkOpen } from "@/lib/scoreboard";
 import { db, sleep, uid } from "./data";
 import { assertRoundScore, mockBoardLinks, mockRounds, mockSnapshot } from "./roundsService";
 
-/** Same rules as the board_* RPCs: a known token, a playing round of that game. */
+/** Same rules as the board_* RPCs: a known token within its time window, a playing round of that game. */
 export class BoardClosedError extends Error {
   constructor() {
     super("Табло этой игры уже закрыто");
@@ -14,7 +15,7 @@ export class BoardClosedError extends Error {
 function gameOf(token: string): string {
   for (const [gameId, t] of mockBoardLinks) {
     const game = db.games.find((g) => g.id === gameId);
-    if (t === token && game && game.status !== "cancelled") return gameId;
+    if (t === token && game && boardLinkOpen(game.game_date, game.status)) return gameId;
   }
   throw new BoardClosedError();
 }

@@ -34,6 +34,14 @@ function renderRound(r = round) {
 }
 
 describe("Scoreboard", () => {
+  it("hands the score back on close, so the game screen shows it at once", async () => {
+    const onClose = vi.fn();
+    render(<Scoreboard round={{ ...round, score_a: 0, score_b: 0 }} teamA={blue} teamB={white} api={api as unknown as BoardApi} onClose={onClose} />);
+    tap(/^Синие: 0/);
+    fireEvent.click(screen.getByRole("button", { name: "Закрыть" }));
+    await waitFor(() => expect(onClose).toHaveBeenCalledWith({ a: 1, b: 0 }));
+  });
+
   it("counts taps and saves only the latest score", async () => {
     renderRound({ ...round, score_a: 0, score_b: 0 });
     tap(/^Синие: 0/);

@@ -6,6 +6,15 @@ describe("mock boardService", () => {
     await expect(boardService.get("nope")).rejects.toBeInstanceOf(BoardClosedError);
   });
 
+  it("keeps a past game's link closed, like the database", async () => {
+    const { db } = await import("./data");
+    const { roundsService } = await import("./roundsService");
+    const { todayInBishkek } = await import("@/lib/date");
+    const past = db.games.find((g) => g.game_date < todayInBishkek() && g.status !== "cancelled")!;
+    const token = await roundsService.issueBoardLink(past.id);
+    await expect(boardService.get(token)).rejects.toBeInstanceOf(BoardClosedError);
+  });
+
   it("follows the same rules as the database", async () => {
     const view = await boardService.get("demo-board");
     const [a, b] = view.teams;

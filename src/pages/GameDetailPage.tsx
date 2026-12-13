@@ -38,6 +38,7 @@ import {
   useFreshGame,
   useGameDetail,
   usePatchParticipant,
+  setRoundScore,
   useRounds,
   useBoardLink,
   useIssueBoardLink,
@@ -589,6 +590,7 @@ export default function GameDetailPage() {
             participants={game.participants}
             rounds={rounds}
             onChanged={() => invalidateRounds(client, gameId)}
+            onScore={(roundId, a, b) => setRoundScore(client, gameId, roundId, a, b)}
             boardLink={cancelled ? undefined : { token: boardToken, issue: issueBoardLink }}
             onBoardOpenChange={setBoardOpen}
           />

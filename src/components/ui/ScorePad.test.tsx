@@ -33,6 +33,21 @@ describe("ScorePad", () => {
     expect(onPoint).toHaveBeenCalledTimes(1);
   });
 
+  it("tells a screen reader how to take a point off", () => {
+    const { el } = pad();
+    expect(el.getAttribute("aria-keyshortcuts")).toBe("ArrowUp ArrowDown");
+    const hint = document.getElementById(el.getAttribute("aria-describedby") ?? "");
+    expect(hint?.textContent).toBe("Стрелка вниз или свайп вниз — минус очко");
+  });
+
+  it("announces the new score, a point off too", () => {
+    const { rerender } = render(<ScorePad label="Белые" value={4} colorClass="bg-blue-500" onPoint={vi.fn()} />);
+    const live = screen.getByRole("status");
+    expect(live.getAttribute("aria-live")).toBe("polite");
+    rerender(<ScorePad label="Белые" value={3} colorClass="bg-blue-500" onPoint={vi.fn()} />);
+    expect(live.textContent).toBe("Белые: 3");
+  });
+
   it("works from the keyboard", () => {
     const { onPoint, el } = pad();
     fireEvent.keyDown(el, { key: "ArrowDown" });

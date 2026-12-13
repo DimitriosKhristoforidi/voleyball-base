@@ -5,7 +5,7 @@ import { QueryClientProvider, type QueryClient } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { makeTestQueryClient } from "@/test/queryWrapper";
 import { qk } from "./keys";
-import type { GameDetail } from "@/types/domain";
+import type { GameDetail, GameRound } from "@/types/domain";
 
 const svc = vi.hoisted(() => ({
   getDetail: vi.fn(),
@@ -28,7 +28,7 @@ vi.mock("@/services/playersService", () => ({
 }));
 vi.mock("@/services/roundsService", () => ({ roundsService: { listByGame: svc.listByGame } }));
 
-import { roundsRefetchInterval, useFreshGame, useGameDetail, usePatchParticipant, useToggleMember } from "./gameQueries";
+import { roundsRefetchInterval, setRoundScore, useFreshGame, useGameDetail, usePatchParticipant, useToggleMember } from "./gameQueries";
 
 function deferred<T = void>() {
   let resolve!: (v: T) => void;
@@ -244,5 +244,17 @@ describe("roundsRefetchInterval", () => {
     expect(roundsRefetchInterval(undefined)).toBe(false);
     expect(roundsRefetchInterval([{ status: "finished" } as never])).toBe(false);
     expect(roundsRefetchInterval([{ status: "playing" } as never])).toBe(5000);
+  });
+});
+
+describe("setRoundScore", () => {
+  it("puts the board's score into the cached rounds of the game", () => {
+    const client = makeTestQueryClient();
+    const r = { id: "r1", score_a: 3, score_b: 2, status: "playing" } as GameRound;
+    const other = { id: "r0", score_a: 25, score_b: 20, status: "finished" } as GameRound;
+    client.setQueryData(qk.rounds("g1"), [other, r]);
+    setRoundScore(client, "g1", "r1", 10, 8);
+    const rounds = client.getQueryData<GameRound[]>(qk.rounds("g1"))!;
+    expect(rounds.map((x) => [x.id, x.score_a, x.score_b])).toEqual([["r0", 25, 20], ["r1", 10, 8]]);
   });
 });

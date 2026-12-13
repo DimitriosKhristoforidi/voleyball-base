@@ -5,6 +5,7 @@ import {
   classifyGesture,
   initBoard,
   pickStartScore,
+  boardLinkOpen,
   type BoardAction,
   type BoardState,
 } from "./scoreboard";
@@ -64,12 +65,32 @@ describe("classifyGesture", () => {
 
 describe("pickStartScore", () => {
   const server = { a: 3, b: 2, updatedAt: "2026-12-12T15:00:00Z" };
-  it("takes the device score when it is newer than the server's", () => {
-    expect(pickStartScore(server, { a: 7, b: 5, at: "2026-12-12T15:01:00Z" })).toEqual({ a: 7, b: 5, fromLocal: true });
+  it("takes the device score the server has not got yet, whatever the phone clock says", () => {
+    const behind = { a: 7, b: 5, at: "2026-12-12T14:00:00Z", synced: false };
+    expect(pickStartScore(server, behind)).toEqual({ a: 7, b: 5, fromLocal: true });
   });
-  it("takes the server score otherwise; no score yet is 0", () => {
+  it("takes the server score when the device copy was already saved, even from a clock running fast", () => {
+    const ahead = { a: 7, b: 5, at: "2026-12-12T18:00:00Z", synced: true };
+    expect(pickStartScore(server, ahead)).toEqual({ a: 3, b: 2, fromLocal: false });
+  });
+  it("an old copy without the flag falls back to comparing times; no score yet is 0", () => {
+    expect(pickStartScore(server, { a: 7, b: 5, at: "2026-12-12T15:01:00Z" })).toEqual({ a: 7, b: 5, fromLocal: true });
     expect(pickStartScore(server, { a: 7, b: 5, at: "2026-12-12T14:59:00Z" })).toEqual({ a: 3, b: 2, fromLocal: false });
     expect(pickStartScore({ a: null, b: null, updatedAt: "x" }, null)).toEqual({ a: 0, b: 0, fromLocal: false });
+  });
+});
+
+describe("boardLinkOpen", () => {
+  // Bishkek is UTC+6: game day 2026-12-12 opens at 2026-12-11T18:00Z, closes at 2026-12-13T00:00Z.
+  const at = (iso: string) => new Date(iso);
+  it("opens at 00:00 of the game day in Bishkek and closes at 06:00 the next day", () => {
+    expect(boardLinkOpen("2026-12-12", "planned", at("2026-12-11T17:59:00Z"))).toBe(false);
+    expect(boardLinkOpen("2026-12-12", "planned", at("2026-12-11T18:00:00Z"))).toBe(true);
+    expect(boardLinkOpen("2026-12-12", "planned", at("2026-12-12T23:59:00Z"))).toBe(true);
+    expect(boardLinkOpen("2026-12-12", "planned", at("2026-12-13T00:00:00Z"))).toBe(false);
+  });
+  it("is closed for a cancelled game", () => {
+    expect(boardLinkOpen("2026-12-12", "cancelled", at("2026-12-12T10:00:00Z"))).toBe(false);
   });
 });
 

@@ -68,15 +68,35 @@ export function classifyGesture(dx: number, dy: number): Gesture {
   return null;
 }
 
-/** The score to start from: the device's, if it is newer than the server's. */
+/**
+ * The score to start from: the device's while the server has not got it yet
+ * (`synced: false`), otherwise the server's. No clock comparison, so a phone
+ * clock running fast cannot bring back an old score. A copy saved before the
+ * flag existed falls back to comparing times.
+ */
 export function pickStartScore(
   server: { a: number | null; b: number | null; updatedAt: string },
-  local: { a: number; b: number; at: string } | null,
+  local: { a: number; b: number; at: string; synced?: boolean } | null,
 ): { a: number; b: number; fromLocal: boolean } {
-  if (local && Date.parse(local.at) > Date.parse(server.updatedAt)) {
-    return { a: local.a, b: local.b, fromLocal: true };
-  }
+  const localWins =
+    local != null &&
+    (local.synced === undefined ? Date.parse(local.at) > Date.parse(server.updatedAt) : !local.synced);
+  if (local && localWins) return { a: local.a, b: local.b, fromLocal: true };
   return { a: server.a ?? 0, b: server.b ?? 0, fromLocal: false };
+}
+
+const BISHKEK_OFFSET_MS = 6 * 60 * 60 * 1000; // UTC+6, no daylight saving
+
+/**
+ * «Табло на вечер» is open from 00:00 of the game day to 06:00 the next day
+ * in Bishkek, never for a cancelled game. Same as `board_link_open` in SQL.
+ */
+export function boardLinkOpen(gameDate: string, status: string, now: Date = new Date()): boolean {
+  if (status === "cancelled") return false;
+  const opens = Date.parse(`${gameDate}T00:00:00Z`) - BISHKEK_OFFSET_MS;
+  const closes = opens + 30 * 60 * 60 * 1000;
+  const t = now.getTime();
+  return t >= opens && t < closes;
 }
 
 /**
