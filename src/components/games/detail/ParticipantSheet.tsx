@@ -129,7 +129,7 @@ export function ParticipantSheet({
                   p.played_minutes !== gameDurationMinutes && (
                     <Button
                       variant="secondary"
-                      className="h-11 shrink-0 rounded-xl px-3 font-medium"
+                      className="h-11 shrink-0 px-4 font-medium"
                       onClick={onFullTime}
                       disabled={pending}
                     >

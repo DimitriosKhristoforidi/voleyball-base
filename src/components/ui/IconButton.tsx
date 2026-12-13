@@ -24,7 +24,7 @@ export const IconButton = forwardRef<HTMLButtonElement, IconButtonProps>(
       title={label}
       className={cn(
         "inline-flex shrink-0 items-center justify-center rounded-full transition-[background-color,color,opacity,scale] duration-150 active:scale-[0.94] disabled:pointer-events-none disabled:opacity-40 [&_svg]:size-5",
-        size === 52 ? "size-[52px] rounded-2xl" : "size-11",
+        size === 52 ? "size-[52px]" : "size-11",
         VARIANT[variant],
         className,
       )}

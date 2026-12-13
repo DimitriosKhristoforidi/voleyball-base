@@ -269,7 +269,7 @@ function BarButton({
       onClick={onClick}
       disabled={disabled}
       className={cn(
-        "flex min-h-12 flex-1 items-center justify-center gap-2 rounded-2xl text-[15px] font-medium transition-[scale,opacity] active:scale-[0.97] disabled:opacity-40 [&_svg]:size-5",
+        "flex min-h-12 flex-1 items-center justify-center gap-2 rounded-full text-[15px] font-medium transition-[scale,opacity] active:scale-[0.97] disabled:opacity-40 [&_svg]:size-5",
         primary ? "bg-accent text-accent-foreground" : "bg-surface-secondary",
       )}
     >
