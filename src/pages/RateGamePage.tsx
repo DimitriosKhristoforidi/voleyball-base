@@ -1,7 +1,8 @@
 /**
  * /games/:id/rate — public post-game rating (no login).
- * Steps: who are you → one card per other player → summary → thanks.
- * One submission per (game, rater) is enforced by the server.
+ * Steps: who are you → confirm via Telegram (unless this device already is) →
+ * one card per other player → summary → thanks.
+ * The server identifies the rater by the device secret; one submission per (game, rater).
  */
 import { RateWhoSkeleton } from "@/components/skeletons/ScreenSkeletons";
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -19,6 +20,8 @@ import {
   SectionTitle,
 } from "@/components/ui";
 import { ratingsService } from "@/services/ratingsService";
+import { identityService } from "@/services/identityService";
+import { ConfirmIdentity } from "@/components/identity/ConfirmIdentity";
 import { RatingError } from "@/services/ratingErrors";
 import { formatDateHeadingRu, formatTimeOrTbd } from "@/lib/date";
 import {
@@ -40,11 +43,32 @@ import {
   PLAYER_SKILL_LABEL_ALL,
   PLAYER_VOLLEY_SKILL_FIELDS,
   type PlayerSkillField,
+  type DeviceMe,
   type RatingSession,
   type SkillScores,
 } from "@/types/domain";
 
-type Step = "who" | "card" | "summary" | "done";
+type Step = "who" | "confirm" | "card" | "summary" | "done";
+
+/**
+ * The device's player, checked against the server. A definite «no» (expired,
+ * forgotten, merged) forgets the device; a network error only skips it for now.
+ */
+async function verifiedMe(): Promise<DeviceMe | null> {
+  const stored = loadMe();
+  if (!stored) return null;
+  let playerId: string | null;
+  try {
+    playerId = await identityService.check(stored.secret);
+  } catch {
+    return null;
+  }
+  if (playerId !== stored.playerId) {
+    forgetMe();
+    return null;
+  }
+  return stored;
+}
 
 const CLOSED_TEXT = {
   not_yet: { title: "Оценка откроется в день игры", icon: Hourglass },
@@ -60,18 +84,31 @@ export default function RateGamePage() {
   const [step, setStep] = useState<Step>("who");
   const [draft, setDraft] = useState<Draft | null>(null);
   const [sending, setSending] = useState(false);
-  // Who this device rated as last time; «Это не я» forgets it.
-  const [remembered, setRemembered] = useState<string | null>(() => loadMe()?.playerId ?? null);
+  // The player this device is confirmed for (checked on load); only they skip the confirm step.
+  const [me, setMe] = useState<DeviceMe | null>(null);
+  // Whose name «Кто ты?» offers alone; «Это не я» clears it.
+  const [remembered, setRemembered] = useState<string | null>(null);
+  // Who is being confirmed on the "confirm" step, and where to go after.
+  const [confirming, setConfirming] = useState<string | null>(null);
+  const [afterConfirm, setAfterConfirm] = useState<"card" | "summary">("card");
 
   const load = useCallback(async () => {
     try {
-      const s = await ratingsService.getSession(id);
+      const [s, checked] = await Promise.all([ratingsService.getSession(id), verifiedMe()]);
       setSession(s);
+      setMe(checked);
+      setRemembered(checked?.playerId ?? null);
       const saved = loadDraft(id);
       const rater = s?.players.find((p) => p.id === saved?.raterId);
       if (saved && rater && !rater.already_rated) {
         setDraft(saved);
-        setStep("card");
+        if (checked?.playerId === saved.raterId) {
+          setStep("card");
+        } else {
+          setConfirming(saved.raterId);
+          setAfterConfirm("card");
+          setStep("confirm");
+        }
       }
     } catch (e) {
       setError(e instanceof Error ? e.message : "Не удалось загрузить игру");
@@ -118,25 +155,66 @@ export default function RateGamePage() {
     });
   }
 
+  /** «Это не я»: the device forgets its player here and on the server (in the background). */
   function notMe() {
+    const stored = loadMe();
+    if (stored) identityService.forget(stored.secret).catch(() => {});
     forgetMe();
+    setMe(null);
     setRemembered(null);
   }
 
-  function pickMe(playerId: string) {
-    saveMe({ playerId, secret: "" });
-    setRemembered(playerId);
+  function startCards(playerId: string) {
     setError(null);
     update({ raterId: playerId, index: 0, scores: {} });
     setStep("card");
   }
 
+  function pickMe(playerId: string) {
+    if (me?.playerId === playerId) {
+      startCards(playerId);
+      return;
+    }
+    setError(null);
+    setConfirming(playerId);
+    setAfterConfirm("card");
+    setStep("confirm");
+  }
+
+  function onConfirmed(next: DeviceMe) {
+    saveMe(next);
+    setMe(next);
+    setRemembered(next.playerId);
+    setConfirming(null);
+    setError(null);
+    if (draft?.raterId === next.playerId) setStep(afterConfirm);
+    else startCards(next.playerId);
+  }
+
+  /** «Это не я» on the confirm step: back to the full list; a draft for that name is dropped. */
+  function confirmNotMe() {
+    if (draft && draft.raterId === confirming) {
+      clearDraft(id);
+      setDraft(null);
+    }
+    setConfirming(null);
+    setRemembered(null);
+    setError(null);
+    setStep("who");
+  }
+
   async function send() {
     if (!draft) return;
+    if (me?.playerId !== draft.raterId) {
+      setConfirming(draft.raterId);
+      setAfterConfirm("summary");
+      setStep("confirm");
+      return;
+    }
     setSending(true);
     setError(null);
     try {
-      await ratingsService.submit(id, loadMe()?.secret ?? "", buildSubmission(others.map((p) => p.id), draft.scores));
+      await ratingsService.submit(id, me.secret, buildSubmission(others.map((p) => p.id), draft.scores));
       clearDraft(id);
       setStep("done");
     } catch (e) {
@@ -146,6 +224,17 @@ export default function RateGamePage() {
         setStep("who");
         setError("С этого имени уже оценили эту игру");
         await load();
+      } else if (e instanceof RatingError && e.code === "invalid_identity") {
+        // The confirmation expired or was withdrawn: confirm again, the draft stays.
+        forgetMe();
+        setMe(null);
+        setRemembered(null);
+        setConfirming(draft.raterId);
+        setAfterConfirm("summary");
+        setStep("confirm");
+        setError("Подтверди ещё раз, что это ты");
+      } else if (e instanceof RatingError && e.code === "update_required") {
+        setError("Обнови страницу — сайт обновился");
       } else if (e instanceof RatingError && e.code === "rating_closed") {
         setError("Оценка уже закрыта");
       } else if (e instanceof RatingError && e.code === "not_attended") {
@@ -236,7 +325,24 @@ export default function RateGamePage() {
     );
   }
 
-  if (step === "who" || !draft) {
+  const confirmingPlayer = step === "confirm" ? session.players.find((p) => p.id === confirming) : undefined;
+  if (confirmingPlayer) {
+    return (
+      <Shell>
+        {header}
+        {error && <Banner tone="danger" className="mb-3">{error}</Banner>}
+        <ConfirmIdentity
+          key={confirmingPlayer.id}
+          playerName={confirmingPlayer.full_name}
+          playerId={confirmingPlayer.id}
+          onConfirmed={onConfirmed}
+          onNotMe={confirmNotMe}
+        />
+      </Shell>
+    );
+  }
+
+  if (step === "who" || step === "confirm" || !draft) {
     const view = whoView(session.players, remembered);
     const me = view.kind === "all" ? null : session.players.find((p) => p.id === view.playerId)!;
     const notMeLink = (
