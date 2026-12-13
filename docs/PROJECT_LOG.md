@@ -10,9 +10,11 @@
   `docs/superpowers/specs/2026-12-12-snappy-ui-design.md`) отложен владельцем.
   Мешает лимит бесплатного плана Supabase: 2 активных проекта, заняты
   `voleyball-base` и `dev-guide`. Сначала замер задержки до регионов с телефона.
-- Вопрос не решён: нужны ли в коммитах строки `Claude-Session` и
-  «Generated with Claude Code». Владелец пока не ответил, по умолчанию
-  `Co-Authored-By` не пишем.
+
+## 2026-12-13 — коммиты без `Claude-Session`
+
+Владелец: строки `Claude-Session` в коммитах не нужны. В коммитах нет ни
+`Co-Authored-By`, ни `Claude-Session` (правило в `CLAUDE.md`).
 
 ## 2026-12-13 — мелочи ревью кэша
 
