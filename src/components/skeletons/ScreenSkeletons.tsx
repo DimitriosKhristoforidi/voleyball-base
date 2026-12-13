@@ -292,16 +292,23 @@ export function CompareSkeleton() {
 export function PublicGameSkeleton() {
   return (
     <SkeletonGroup>
-      <div className="mt-1 flex h-10 items-center">
-        <Skeleton className="h-8 w-52 rounded-xl" />
+      <div className="flex items-start justify-between gap-3">
+        <div>
+          <div className="mt-1 flex h-10 items-center">
+            <Skeleton className="h-8 w-52 rounded-xl" />
+          </div>
+          <div className="mt-0.5 flex h-7 items-center">
+            <Skeleton className="h-4 w-28" />
+          </div>
+        </div>
       </div>
-      <div className="mt-1 flex h-7 items-center">
-        <Skeleton className="h-4 w-28" />
+      <Skeleton className="mt-4 h-12 w-full rounded-2xl md:max-w-xl" />
+      <div className="md:mt-2 md:grid md:grid-cols-2 md:gap-x-10">
+        <div>
+          <SectionTitleSkeleton action />
+          <SkeletonList rows={8} leading="index" trailing="text" subtitle={false} />
+        </div>
       </div>
-      <Skeleton className="mt-4 h-11 w-40 rounded-full" />
-      <Skeleton className="mt-4 h-[136px] w-full rounded-[20px]" />
-      <SectionTitleSkeleton action />
-      <SkeletonList rows={8} leading="index" trailing="text" subtitle={false} />
     </SkeletonGroup>
   );
 }

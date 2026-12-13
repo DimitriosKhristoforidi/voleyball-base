@@ -86,6 +86,53 @@ describe("PublicGamePage", () => {
   });
 });
 
+describe("PublicGamePage layout", () => {
+  const venue = { name: "Кийизбаева 204а", address: "ул. Кийизбаевой, 204а", map_url: "https://2gis.kg/x" };
+
+  it("rating sits in one row with the date", async () => {
+    open(base);
+    const link = await screen.findByRole("link", { name: "Оценить игру" });
+    const date = screen.getByRole("heading", { level: 1 });
+    expect(link.closest("[data-row='head']")?.contains(date)).toBe(true);
+  });
+
+  it("the venue is one line: name and address open the map", async () => {
+    open({ ...base, venue });
+    const link = await screen.findByRole("link", { name: /Кийизбаева 204а.*ул\. Кийизбаевой, 204а/ });
+    expect(link.getAttribute("href")).toBe("https://2gis.kg/x");
+    expect(screen.queryByText("Открыть на карте")).toBeNull();
+  });
+
+  it("a venue without a map is plain text", async () => {
+    open({ ...base, venue: { ...venue, map_url: null } });
+    expect(await screen.findByText("Кийизбаева 204а")).toBeTruthy();
+    expect(screen.queryByRole("link", { name: /Кийизбаева/ })).toBeNull();
+  });
+
+  it("the playing round comes before the lineup", async () => {
+    open(base);
+    const live = await screen.findByText("идёт");
+    const lineup = screen.getByRole("heading", { name: "Состав" });
+    expect(live.compareDocumentPosition(lineup) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it("two columns on a computer: lineup left, rounds and teams right", async () => {
+    open(base);
+    const lineup = await screen.findByRole("heading", { name: "Состав" });
+    const section = (name: string) => screen.getByRole("heading", { name }).closest("section")!;
+    expect(lineup.closest("[data-layout='columns']")!.className).toContain("md:grid-cols-2");
+    expect(section("Состав").className).toContain("md:col-start-1");
+    expect(section("Партии").className).toContain("md:col-start-2");
+    expect(section("Команды").className).toContain("md:col-start-2");
+  });
+
+  it("without rounds and teams the lineup keeps one column", async () => {
+    open({ ...base, teams: [], rounds: [] });
+    const lineup = await screen.findByRole("heading", { name: "Состав" });
+    expect(lineup.closest("[data-layout]")!.className).not.toContain("md:grid-cols-2");
+  });
+});
+
 describe("PublicGamePage without a time", () => {
   it("says «время уточняется», like the games tab", async () => {
     open({ ...base, start_time: null, end_time: null });
