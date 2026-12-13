@@ -298,26 +298,17 @@ async function ensureBotInit() {
 }
 
 /**
- * Accepted: FUNCTION_SECRET (or WEBHOOK_SECRET) in the
- * X-Telegram-Bot-Api-Secret-Token header or in ?secret=, and — for the old
- * setup still live on prod (webhook URL with ?secret=<bot token>) — the bot
- * token in ?secret=. The token in the URL ends up in request logs: re-register
- * the webhook with scripts/telegram-set-webhook.mjs, then drop the token branch.
+ * Only FUNCTION_SECRET (or WEBHOOK_SECRET): Telegram sends it in the
+ * X-Telegram-Bot-Api-Secret-Token header (setWebhook with secret_token);
+ * ?secret= is still read for manual tests. The bot token is never accepted
+ * here. Without a configured secret every update is refused.
  */
 function isWebhookAuthorized(req: Request): boolean {
+  if (!functionSecret) return false;
   const headerSecret = req.headers.get("X-Telegram-Bot-Api-Secret-Token")?.trim();
   const querySecret = new URL(req.url).searchParams.get("secret")?.trim();
-  if (functionSecret) {
-    if (headerSecret && constantTimeEqual(headerSecret, functionSecret)) return true;
-    if (querySecret && constantTimeEqual(querySecret, functionSecret)) return true;
-  }
-  if (token && querySecret && constantTimeEqual(querySecret, token)) {
-    console.warn(
-      "telegram-bot: webhook uses the bot token in the URL; re-register it with FUNCTION_SECRET",
-    );
-    return true;
-  }
-  return false;
+  return (!!headerSecret && constantTimeEqual(headerSecret, functionSecret)) ||
+    (!!querySecret && constantTimeEqual(querySecret, functionSecret));
 }
 
 Deno.serve(async (req) => {

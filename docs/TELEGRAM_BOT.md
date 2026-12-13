@@ -84,20 +84,11 @@ Or open in browser (one line):
 https://api.telegram.org/bot<BOT_TOKEN>/setWebhook?url=https://<PROJECT_REF>.supabase.co/functions/v1/telegram-bot&secret_token=<FUNCTION_SECRET>
 ```
 
-### Option B — bot token in URL (simpler, less ideal)
+### No option B
 
-Still accepted (also when `FUNCTION_SECRET` is set) because the live webhook
-was registered this way, but each request logs a warning: the token ends up in
-request logs. Prefer option A; once the webhook is re-registered, the token
-branch in `isWebhookAuthorized` can be removed.
-
-The `secret` query param must be **URL-encoded** (token contains `:`):
-
-```
-https://api.telegram.org/bot<BOT_TOKEN>/setWebhook?url=https%3A%2F%2F<PROJECT_REF>.supabase.co%2Ffunctions%2Fv1%2Ftelegram-bot%3Fsecret%3D<URL_ENCODED_BOT_TOKEN>
-```
-
-Easiest: run `TELEGRAM_BOT_TOKEN=xxx SUPABASE_PROJECT_REF=xxx node scripts/telegram-set-webhook.mjs` (encodes automatically).
+The bot token in the webhook URL is **not accepted** (it ended up in request
+logs; removed 2026-12-13). `FUNCTION_SECRET` is required: without it every
+update gets 401.
 
 ### Verify
 
@@ -125,7 +116,7 @@ about how the webhook is protected.
 | Symptom | Fix |
 |--------|-----|
 | **“An error occurred”** when pressing Start | Webhook missing or wrong secret → step 5; run `getWebhookInfo` and check `last_error_message` |
-| Log warns "webhook uses the bot token in the URL" | Works, but the token is logged: re-register the webhook with `FUNCTION_SECRET` (`secret_token`) |
+| Every update 401 «unauthorized» | `FUNCTION_SECRET` missing in Secrets, or differs from `secret_token` given to `setWebhook`: set both to the same value |
 | Nothing happens in group | **Private chat** + `/chatid`, or `/chatid@BotName` in group |
 | `send-game-reminder` 503 | Set `TELEGRAM_BOT_TOKEN` + `TELEGRAM_GROUP_CHAT_ID` secrets |
 | Health check `ok: false` | Add `TELEGRAM_BOT_TOKEN` in Edge Function secrets |
@@ -291,20 +282,22 @@ select cron.schedule(
       url := 'https://<PROJECT_REF>.supabase.co/functions/v1/scheduled-tasks',
       headers := jsonb_build_object(
         'Content-Type', 'application/json',
-        'x-cron-secret', '<CRON_SECRET>'
+        'x-cron-secret', (select decrypted_secret from vault.decrypted_secrets where name = 'cron_secret')
       ),
       body := '{}'::jsonb
     )$$
 );
 -- cron.schedule with an existing name replaces the job's command.
--- Without CRON_SECRET drop the 'x-cron-secret' pair.
+-- Put the same value as CRON_SECRET into Vault first (Project Settings →
+-- Vault, name cron_secret); the job reads it at each run.
 -- check: select * from cron.job; select * from cron.job_run_details order by start_time desc limit 5;
 --        select status_code, content from net._http_response order by created desc limit 5;
 -- stop:  select cron.unschedule('scheduled-tasks');
 ```
 
-The secret then lives in `cron.job` on the project (not in the repository) —
-never commit it.
+The secret lives only in Vault and in the function's Secrets, not in
+`cron.job` and not in the repository. Changing it: update both, Vault first is
+harmless only while `CRON_SECRET` is unset — otherwise expect a minute of 401.
 
 ## Functions
 

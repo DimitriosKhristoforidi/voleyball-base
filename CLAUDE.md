@@ -265,11 +265,11 @@ React Router 6, Supabase. Пакетный менеджер — **pnpm**.
   чате их не используем.
 - Секреты функций задаются в Supabase → Edge Functions → Secrets:
   `TELEGRAM_BOT_TOKEN`, `TELEGRAM_GROUP_CHAT_ID`, `PUBLIC_APP_URL`,
-  `OCR_SPACE_API_KEY`, `FUNCTION_SECRET` (секрет вебхука; вебхук на проде пока
-  зарегистрирован с токеном бота в адресе — это принимается с предупреждением
-  в логе, токен виден в логах запросов; после перерегистрации скриптом
-  `scripts/telegram-set-webhook.mjs` ветку с токеном убрать); по желанию `CRON_SECRET` (сейчас не задан: задавать
-  только вместе с заголовком `x-cron-secret` в задаче pg_cron, иначе
+  `OCR_SPACE_API_KEY`, `FUNCTION_SECRET` (секрет вебхука, обязателен: Telegram шлёт его
+  в заголовке, `setWebhook` с `secret_token`; токен бота в адресе не
+  принимается); `CRON_SECRET` (то же значение лежит в Vault как
+  `cron_secret`, задача pg_cron jobid 1 берёт его оттуда и шлёт заголовком
+  `x-cron-secret`; меняя секрет, меняй в обоих местах, иначе
   `scheduled-tasks` отвечает 401) и `TELEGRAM_BOT_USERNAME`. Подробнее
   в `docs/TELEGRAM_BOT.md`.
 - `scheduled-tasks` дёргает pg_cron каждую минуту (команда в

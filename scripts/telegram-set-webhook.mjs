@@ -5,8 +5,8 @@
  * Usage:
  *   TELEGRAM_BOT_TOKEN=xxx SUPABASE_PROJECT_REF=abcd FUNCTION_SECRET=my-secret node scripts/telegram-set-webhook.mjs
  *
- * FUNCTION_SECRET is optional but recommended (the same value as the function
- * secret in Supabase). Without it the bot token goes into the webhook URL.
+ * FUNCTION_SECRET is required: the same value as the function secret in
+ * Supabase. The bot accepts only it (header X-Telegram-Bot-Api-Secret-Token).
  */
 const token = process.env.TELEGRAM_BOT_TOKEN?.trim();
 const functionSecret = process.env.FUNCTION_SECRET?.trim();
@@ -14,6 +14,7 @@ const projectRef = process.env.SUPABASE_PROJECT_REF?.trim();
 
 const missing = [
   !token && "TELEGRAM_BOT_TOKEN (токен бота от @BotFather)",
+  !functionSecret && "FUNCTION_SECRET (тот же, что в Supabase → Edge Functions → Secrets)",
   !projectRef && "SUPABASE_PROJECT_REF (id проекта Supabase, например bjyqdsyxjfjpknzjsvdp)",
 ].filter(Boolean);
 if (missing.length > 0) {
@@ -25,24 +26,20 @@ if (!/^[a-z0-9]+$/.test(projectRef)) {
   process.exit(1);
 }
 
-if (functionSecret && !/^[A-Za-z0-9_-]{1,256}$/.test(functionSecret)) {
+if (!/^[A-Za-z0-9_-]{1,256}$/.test(functionSecret)) {
   console.error("FUNCTION_SECRET: Telegram принимает только латиницу, цифры, «_» и «-» (до 256 символов)");
   process.exit(1);
 }
 
 const baseUrl = `https://${projectRef}.supabase.co/functions/v1/telegram-bot`;
-const webhookUrl = functionSecret
-  ? baseUrl
-  : `${baseUrl}?secret=${encodeURIComponent(token)}`;
+const webhookUrl = baseUrl;
 
 const params = new URLSearchParams({
   url: webhookUrl,
   // «Иду / Не иду» buttons arrive as callback_query.
   allowed_updates: JSON.stringify(["message", "callback_query"]),
 });
-if (functionSecret) {
-  params.set("secret_token", functionSecret);
-}
+params.set("secret_token", functionSecret);
 
 const setUrl = `https://api.telegram.org/bot${token}/setWebhook?${params}`;
 
