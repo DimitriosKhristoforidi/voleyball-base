@@ -242,8 +242,9 @@ the file from Telegram by `file_id`; if Telegram no longer has it, it answers
 
 ### Подтверждение на сайте («Кто ты?»)
 
-Сайт открывает `t.me/<бот>?start=me_<challenge>`. Бот отвечает **только в
-личке** (в группе молчит): сверяет Telegram с игроком (RPC
+Сайт открывает `t.me/<бот>?start=me_<challenge>`. Подтверждение идёт
+**только в личке**: в группе `/start me_…` получает обычное приветствие. Бот
+сверяет Telegram с игроком (RPC
 `telegram_check_identity`) и спрашивает «Подтвердить вход на сайте как …?» с
 кнопками «Да, это я» (`me_yes:<challenge>`) и «Нет» (`me_no:<challenge>`;
 `telegram_answer_identity`). Ссылка живёт 10 минут и одноразовая. Чужой
