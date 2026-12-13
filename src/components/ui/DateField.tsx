@@ -3,7 +3,7 @@ import { CalendarDays, ChevronLeft, ChevronRight } from "lucide-react";
 import { Sheet, SheetContent, SheetTitle } from "./sheet";
 import { Pill } from "./Pill";
 import { IconButton } from "./IconButton";
-import { formatDateHeadingRu, todayISO } from "@/lib/date";
+import { formatDateHeadingRu, todayInBishkek } from "@/lib/date";
 import {
   MONTHS_GEN,
   WEEKDAYS_MON_FIRST,
@@ -26,7 +26,7 @@ interface DateFieldProps {
 
 /** Date picker: a strip of the next 14 days plus a month calendar. */
 export function DateField({ label, value, onChange, required, placeholder = "Выберите дату" }: DateFieldProps) {
-  const today = todayISO();
+  const today = todayInBishkek();
   const [open, setOpen] = useState(false);
   const [view, setView] = useState({ year: 0, month0: 0 });
   const triggerRef = useRef<HTMLButtonElement>(null);

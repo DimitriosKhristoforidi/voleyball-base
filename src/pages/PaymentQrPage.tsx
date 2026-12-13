@@ -1,29 +1,26 @@
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { ImageUp, QrCode, Trash2 } from "lucide-react";
 import { Banner, Button, Card, ConfirmDialog, EmptyState, ScreenHeader } from "@/components/ui";
 import { PageContainer } from "@/components/layout/PageContainer";
 import { PaymentQrSkeleton } from "@/components/skeletons/ScreenSkeletons";
 import { prepareQrImage } from "@/lib/qrImage";
 import { paymentQrService, type PaymentQr } from "@/services/paymentQrService";
+import { usePaymentQr } from "@/queries/adminQueries";
+import { qk } from "@/queries/keys";
 
 /** /qr — the signed-in admin's own payment QR for the reminder «С QR». */
 export default function PaymentQrPage() {
-  const [qr, setQr] = useState<PaymentQr | null | undefined>(undefined);
+  const client = useQueryClient();
+  const query = usePaymentQr();
+  const qr = query.isPending && !query.isError ? undefined : (query.data ?? null);
+  const setQr = (value: PaymentQr | null) => client.setQueryData(qk.paymentQr, value);
+  const loadError = query.error instanceof Error ? query.error.message : null;
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [uploading, setUploading] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const input = useRef<HTMLInputElement>(null);
-
-  useEffect(() => {
-    paymentQrService
-      .getMine()
-      .then(setQr)
-      .catch((e: unknown) => {
-        setQr(null);
-        setError(e instanceof Error ? e.message : "Не удалось загрузить QR-код");
-      });
-  }, []);
 
   async function onFile(file: File | undefined) {
     if (!file) return;
@@ -48,7 +45,7 @@ export default function PaymentQrPage() {
 
   return (
     <PageContainer narrow>
-      <ScreenHeader title="Мой QR-код" subtitle="Уходит в группу с напоминанием «С QR»" />
+      <ScreenHeader back="/" title="Мой QR-код" subtitle="Уходит в группу с напоминанием «С QR»" />
       <input
         ref={input}
         type="file"
@@ -56,7 +53,7 @@ export default function PaymentQrPage() {
         className="hidden"
         onChange={(e) => void onFile(e.target.files?.[0])}
       />
-      {error && <Banner tone="danger" className="mb-3">{error}</Banner>}
+      {(error ?? loadError) && <Banner tone="danger" className="mb-3">{error ?? loadError}</Banner>}
       {notice && <Banner tone="success" className="mb-3">{notice}</Banner>}
       {qr ? (
         <Card className="flex flex-col items-center gap-4">

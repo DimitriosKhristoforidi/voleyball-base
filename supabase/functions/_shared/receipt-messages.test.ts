@@ -1,5 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { askKeyboard, askText, parseReceiptCallback, paidText, payLink } from "./receipt-messages";
+import { afterEach } from "vitest";
+import type { Api } from "npm:grammy@^1.34.0";
+import {
+  askKeyboard,
+  askText,
+  botUsername,
+  parseReceiptCallback,
+  paidText,
+  payLink,
+  resetBotUsernameCache,
+} from "./receipt-messages";
 
 const ID = "0f8fad5b-d9cb-469f-a165-70867728950e";
 
@@ -46,5 +56,26 @@ describe("receipt messages", () => {
 
   it("pay link opens a private chat with /start pay", () => {
     expect(payLink("vb_bot")).toBe("https://t.me/vb_bot?start=pay");
+  });
+});
+
+describe("botUsername", () => {
+  const g = globalThis as { Deno?: unknown };
+  afterEach(() => {
+    resetBotUsernameCache();
+    delete g.Deno;
+  });
+  const api = (getMe: () => Promise<{ username?: string }>) => ({ getMe }) as unknown as Api;
+
+  it("remembers the name after the first success", async () => {
+    expect(await botUsername(api(async () => ({ username: "vb_bot" })))).toBe("vb_bot");
+    expect(await botUsername(api(async () => { throw new Error("down"); }))).toBe("vb_bot");
+  });
+
+  it("falls back to TELEGRAM_BOT_USERNAME, else null", async () => {
+    const failing = api(async () => { throw new Error("down"); });
+    expect(await botUsername(failing)).toBeNull();
+    g.Deno = { env: { get: (n: string) => (n === "TELEGRAM_BOT_USERNAME" ? " @env_bot " : undefined) } };
+    expect(await botUsername(failing)).toBe("env_bot");
   });
 });

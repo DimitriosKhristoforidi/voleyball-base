@@ -55,6 +55,21 @@ export function isParticipantBillable(p: {
   return p.is_billable;
 }
 
+/** Statuses that never owe money, as a PostgREST `not.in` list. */
+export const NOT_GOING_STATUSES_FILTER = "(cancelled,absent,waitlist)";
+
+/**
+ * A debt in «Кто должен»: going (incl. invited), billable and not marked paid.
+ * The one definition used by the dashboard, the receipts screen and the mocks.
+ */
+export function isUnpaidDebt(p: {
+  status: ParticipantStatus;
+  is_billable: boolean;
+  has_paid: boolean;
+}): boolean {
+  return isParticipantBillable(p) && !p.has_paid;
+}
+
 /**
  * Default billable flag for a participant given their status only.
  * Used when status changes to keep the flag in a sensible default state.
@@ -97,6 +112,8 @@ export interface ParticipantPayment {
   remaining_amount: number;
   has_paid: boolean;
   payment_status: PaymentStatus;
+  /** What counts as collected: paid_amount, or the full share when marked paid without one. */
+  settled_amount: number;
 }
 
 export interface CostBreakdown {
@@ -152,7 +169,10 @@ export function calculateParticipantPayments(game: GameDetail): CostBreakdown {
         owed = (totalCost * minutes) / totalBillableMinutes;
       }
       const paid = Number(p.paid_amount ?? 0);
-      const remaining = Math.max(0, owed - paid);
+      // «Оплатил» without an amount (tapped while nothing was owed yet) counts
+      // as the full share, so «ждём» does not stay positive forever.
+      const settled = paid > 0 ? paid : billable && p.has_paid ? owed : 0;
+      const remaining = Math.max(0, owed - settled);
       const status = derivePaymentStatus({
         owed,
         paid,
@@ -173,11 +193,12 @@ export function calculateParticipantPayments(game: GameDetail): CostBreakdown {
         remaining_amount: round2(remaining),
         has_paid: p.has_paid,
         payment_status: status,
+        settled_amount: round2(settled),
       };
     },
   );
 
-  const collected = rows.reduce((acc, r) => acc + r.paid_amount, 0);
+  const collected = rows.reduce((acc, r) => acc + r.settled_amount, 0);
   const remaining =
     totalCost != null ? Math.max(0, round2(totalCost - collected)) : null;
   const paidCount = rows.filter(

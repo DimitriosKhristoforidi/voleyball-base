@@ -1,13 +1,13 @@
 import { usePublicGame } from "@/queries/publicQueries";
 import { PublicGameSkeleton } from "@/components/skeletons/ScreenSkeletons";
 import { Link, useParams } from "react-router-dom";
-import { MapPin, Star } from "lucide-react";
-import { Badge, Banner, Button, Card } from "@/components/ui";
+import { CalendarX, MapPin, Star } from "lucide-react";
+import { Badge, Banner, Button, Card, EmptyState } from "@/components/ui";
 import { PublicShell } from "@/components/layout/PublicShell";
 import { colorOf } from "@/components/games/teamColor";
 import { cn } from "@/lib/utils";
 
-import { formatDateHeadingRu, formatTimeRange } from "@/lib/date";
+import { formatDateHeadingRu, formatTimeOrTbd } from "@/lib/date";
 import type { PublicGameView } from "@/types/domain";
 
 export default function PublicGamePage() {
@@ -38,7 +38,16 @@ export default function PublicGamePage() {
   if (error || !game) {
     return (
       <PageShell>
-        <p className="py-16 text-center text-lg font-semibold">{error ?? "Игра не найдена"}</p>
+        <EmptyState
+          icon={CalendarX}
+          title={error ?? "Игра не найдена"}
+          description="Её могли удалить. Посмотрите список игр."
+          action={
+            <Button asChild variant="secondary">
+              <Link to="/g">Все игры</Link>
+            </Button>
+          }
+        />
       </PageShell>
     );
   }
@@ -51,7 +60,7 @@ export default function PublicGamePage() {
         {formatDateHeadingRu(game.game_date)}
       </h1>
       <p className="mt-1 text-lg text-muted">
-        {formatTimeRange(game.start_time, game.end_time) || "Время уточняется"}
+        {formatTimeOrTbd(game.start_time, game.end_time)}
       </p>
 
       {game.status === "cancelled" && (

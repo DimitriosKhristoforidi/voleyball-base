@@ -25,7 +25,7 @@ export function Rating({ label, caption, value, onChange, max = 10 }: RatingProp
   return (
     <div className="flex w-full flex-col gap-1.5">
       <span className="text-[15px]">{caption ?? label}</span>
-      <div className="flex w-full gap-1" role="group" aria-label={label}>
+      <div className="grid w-full grid-cols-5 gap-1 min-[360px]:flex" role="group" aria-label={label}>
         {Array.from({ length: max }, (_, i) => {
           const n = i + 1;
           const selected = value === n;
@@ -37,7 +37,7 @@ export function Rating({ label, caption, value, onChange, max = 10 }: RatingProp
               aria-pressed={selected}
               onClick={() => onChange(n)}
               className={cn(
-                "flex h-10 min-w-0 flex-1 items-center justify-center rounded-xl text-sm font-semibold tabular-nums transition-[background-color,color,scale] duration-150 active:scale-90",
+                "flex h-11 min-w-0 flex-1 items-center justify-center rounded-xl text-[15px] font-semibold tabular-nums transition-[background-color,color,scale] duration-150 active:scale-90",
                 selected ? "bg-accent text-accent-foreground" : "bg-surface-secondary text-muted hover:text-foreground",
               )}
             >

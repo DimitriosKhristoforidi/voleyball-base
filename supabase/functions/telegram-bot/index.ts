@@ -21,6 +21,7 @@ import { downloadTelegramFile, pickReceiptFile, type ReceiptFile } from "../_sha
 import { ocrSpace } from "../_shared/ocr.ts";
 import { bishkekToday } from "../_shared/rating-window.ts";
 import type { Api } from "npm:grammy@^1.34.0";
+import { constantTimeEqual } from "../_shared/secure-compare.ts";
 
 function trimEnv(name: string): string | undefined {
   const v = Deno.env.get(name)?.trim();
@@ -200,8 +201,10 @@ bot.on(["message:photo", "message:document"], async (ctx) => {
   await inBackground(work);
 });
 
-bot.on("message:text", async (ctx, next) => {
-  if (ctx.chat.type !== "private" || ctx.message.text.startsWith("/")) return next();
+// Anything else in a private chat (text, sticker, voice, video, …): only receipts here.
+// Commands (/start, /chatid) are answered above; an unknown command stays silent.
+bot.on("message", async (ctx) => {
+  if (ctx.chat.type !== "private" || ctx.message.text?.startsWith("/")) return;
   await ctx.reply(NOT_A_RECEIPT_TEXT);
 });
 
@@ -267,7 +270,7 @@ bot.on("callback_query:data", async (ctx) => {
       const content = reminderContent(game, trimEnv("PUBLIC_APP_URL") ?? "", {
         photo,
         withPayment: rsvp.withPayment,
-        botUsername: await botUsername(ctx.api),
+        botUsername: ctx.me.username ?? await botUsername(ctx.api),
       });
       try {
         await editReminder(ctx.api, message.chat.id, message.message_id, photo, content);
@@ -294,36 +297,35 @@ async function ensureBotInit() {
   }
 }
 
+/**
+ * Accepted: FUNCTION_SECRET (or WEBHOOK_SECRET) in the
+ * X-Telegram-Bot-Api-Secret-Token header or in ?secret=, and — for the old
+ * setup still live on prod (webhook URL with ?secret=<bot token>) — the bot
+ * token in ?secret=. The token in the URL ends up in request logs: re-register
+ * the webhook with scripts/telegram-set-webhook.mjs, then drop the token branch.
+ */
 function isWebhookAuthorized(req: Request): boolean {
-  const headerSecret = req.headers
-    .get("X-Telegram-Bot-Api-Secret-Token")
-    ?.trim();
-  if (functionSecret && headerSecret === functionSecret) {
+  const headerSecret = req.headers.get("X-Telegram-Bot-Api-Secret-Token")?.trim();
+  const querySecret = new URL(req.url).searchParams.get("secret")?.trim();
+  if (functionSecret) {
+    if (headerSecret && constantTimeEqual(headerSecret, functionSecret)) return true;
+    if (querySecret && constantTimeEqual(querySecret, functionSecret)) return true;
+  }
+  if (token && querySecret && constantTimeEqual(querySecret, token)) {
+    console.warn(
+      "telegram-bot: webhook uses the bot token in the URL; re-register it with FUNCTION_SECRET",
+    );
     return true;
   }
-
-  const querySecret = new URL(req.url).searchParams.get("secret")?.trim();
-  if (!querySecret) return false;
-
-  if (functionSecret && querySecret === functionSecret) return true;
-  if (token && querySecret === token) return true;
-
   return false;
 }
 
 Deno.serve(async (req) => {
   if (req.method === "GET") {
-    return new Response(
-      JSON.stringify({
-        ok: !!token,
-        bot_token_set: !!token,
-        function_secret_set: !!functionSecret,
-        hint: functionSecret
-          ? "Register webhook with secret_token header (see TELEGRAM_BOT.md)"
-          : "Register webhook with ?secret=<BOT_TOKEN> URL-encoded, or set FUNCTION_SECRET",
-      }),
-      { headers: { "Content-Type": "application/json" } },
-    );
+    // Health check only: says nothing about how the webhook is protected.
+    return new Response(JSON.stringify({ ok: !!token }), {
+      headers: { "Content-Type": "application/json" },
+    });
   }
 
   if (req.method !== "POST") {

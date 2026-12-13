@@ -1,4 +1,5 @@
 import { supabase } from "@/lib/supabase";
+import { NOT_GOING_STATUSES_FILTER } from "@/lib/payments";
 import type { PaymentReceipt, ReceiptStatus } from "@/types/domain";
 
 const COLUMNS =
@@ -66,6 +67,7 @@ export const receiptsService = {
       .eq("player_id", playerId)
       .eq("has_paid", false)
       .eq("is_billable", true)
+      .not("status", "in", NOT_GOING_STATUSES_FILTER)
       .neq("game.status", "cancelled");
     if (error) throw error;
     return [...new Set((data ?? []).map((r) => String(r.game_id)))];

@@ -42,7 +42,19 @@ export function payButtonRow(botUsername: string): InlineKeyboard["inline_keyboa
 
 let cachedUsername: string | null = null;
 
-/** The bot's own @name (getMe once per function instance); null if Telegram fails. */
+/** TELEGRAM_BOT_USERNAME from the function secrets (without @), if set. */
+function usernameFromEnv(): string | null {
+  const deno = (globalThis as { Deno?: { env: { get(n: string): string | undefined } } }).Deno;
+  const v = deno?.env.get("TELEGRAM_BOT_USERNAME")?.trim().replace(/^@/, "");
+  return v || null;
+}
+
+/**
+ * The bot's own @name: getMe once per function instance, remembered after the
+ * first success. If Telegram fails, TELEGRAM_BOT_USERNAME; null if neither —
+ * callers that redraw a message which had «Отправить чек» must then retry
+ * later instead of drawing it without the button.
+ */
 export async function botUsername(api: Api): Promise<string | null> {
   if (cachedUsername) return cachedUsername;
   try {
@@ -50,7 +62,12 @@ export async function botUsername(api: Api): Promise<string | null> {
   } catch (err) {
     console.warn("botUsername:", err);
   }
-  return cachedUsername;
+  return cachedUsername ?? usernameFromEnv();
+}
+
+/** For tests: forget the remembered name. */
+export function resetBotUsernameCache(): void {
+  cachedUsername = null;
 }
 
 export function askText(amount: number, currency: string): string {

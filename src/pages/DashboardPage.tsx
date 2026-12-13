@@ -165,7 +165,7 @@ export default function DashboardPage() {
                   [...new Set(unpaid.map((p) => p.game_id))],
                 )
               }
-              className="text-sm font-medium text-muted hover:text-foreground disabled:opacity-50"
+              className="-mr-3 -my-3 inline-flex min-h-11 items-center rounded-full px-3 text-sm font-medium text-muted hover:text-foreground disabled:opacity-50"
             >
               Напомнить
             </button>
@@ -195,7 +195,10 @@ export default function DashboardPage() {
         <>
           <SectionTitle
             action={
-              <Link to="/games" className="text-sm font-medium text-muted hover:text-foreground">
+              <Link
+                to="/games"
+                className="-mr-3 -my-3 inline-flex min-h-11 items-center rounded-full px-3 text-sm font-medium text-muted hover:text-foreground"
+              >
                 Все игры
               </Link>
             }
@@ -248,10 +251,10 @@ function NextGameCard({ game, breakdown }: { game: GameDetail; breakdown: CostBr
       <div className="mt-4 flex flex-wrap items-end justify-between gap-3">
         <div className="text-sm opacity-80">
           Идут {counts.expected}
-          {game.max_players != null && ` из ${game.max_players}`} · оплатили {counts.paid}/
+          {game.max_players != null && ` из ${game.max_players}`} · оплатили {counts.paid} из{" "}
           {counts.billable}
         </div>
-        {remaining != null && remaining > 0 ? (
+        {counts.billable === 0 ? null : remaining != null && remaining > 0 ? (
           <span className="rounded-full bg-money px-3 py-1.5 text-sm font-semibold text-money-foreground">
             ждём {formatMoney(remaining, currency)}
           </span>

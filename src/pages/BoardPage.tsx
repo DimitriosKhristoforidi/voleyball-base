@@ -1,6 +1,6 @@
 import { Clock, Play } from "lucide-react";
 import { useMemo, useState } from "react";
-import { useLocation, useNavigate, useParams } from "react-router-dom";
+import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
 import { AppModal, Button, EmptyState, Pill } from "@/components/ui";
 import { Scoreboard } from "@/components/board/Scoreboard";
@@ -16,8 +16,9 @@ import type { BoardView } from "@/types/domain";
 
 type PlayingRound = BoardView["rounds"][number];
 
-const FREE_LEFT = { id: "left", name: "Слева", color: "blue" };
-const FREE_RIGHT = { id: "right", name: "Справа", color: "red" };
+// Halves stack top/bottom in portrait, so no «left/right» names.
+const FREE_LEFT = { id: "left", name: "Команда 1", color: "blue" };
+const FREE_RIGHT = { id: "right", name: "Команда 2", color: "amber" };
 
 /** /board — a free scoreboard; /board/:token — the evening of one game, for anyone with the link. */
 export default function BoardPage() {
@@ -122,11 +123,19 @@ function EveningBoard({ token }: { token: string }) {
   return (
     <div className="min-h-full bg-background px-4 pb-10 pt-6">
       <div className="mx-auto flex w-full max-w-lg flex-col gap-4">
-        <div>
-          <h1 className="text-2xl font-bold">{view.game.title?.trim() || formatDateHeadingRu(view.game.game_date)}</h1>
-          <p className="mt-1 text-sm text-muted">
-            Табло вечера · {formatTimeOrTbd(view.game.start_time, view.game.end_time)}
-          </p>
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0">
+            <h1 className="text-2xl font-bold">{view.game.title?.trim() || formatDateHeadingRu(view.game.game_date)}</h1>
+            <p className="mt-1 text-sm text-muted">
+              Табло вечера · {formatTimeOrTbd(view.game.start_time, view.game.end_time)}
+            </p>
+          </div>
+          <Link
+            to={`/games/${view.game.id}/view`}
+            className="-mr-2 inline-flex min-h-11 shrink-0 items-center rounded-full px-3 text-sm font-medium text-muted hover:text-foreground"
+          >
+            К игре
+          </Link>
         </div>
 
         {error && (

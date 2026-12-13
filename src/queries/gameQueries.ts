@@ -74,7 +74,7 @@ export function useIssueBoardLink(gameId: string) {
  * get marked stale: they refetch when shown again, not now.
  */
 export const invalidateGame = (client: QueryClient, gameId: string) => {
-  void client.invalidateQueries({ queryKey: ["games"], refetchType: "none" });
+  void client.invalidateQueries({ queryKey: qk.all.games, refetchType: "none" });
   void client.invalidateQueries({ queryKey: qk.dashboard, refetchType: "none" });
   return client.invalidateQueries({ queryKey: qk.game(gameId) });
 };

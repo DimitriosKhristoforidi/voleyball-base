@@ -27,15 +27,6 @@ const MONTHS_RU = [
   "декабря",
 ];
 
-/** Returns today's date as YYYY-MM-DD in local timezone. */
-export function todayISO(): string {
-  const d = new Date();
-  const yyyy = d.getFullYear();
-  const mm = String(d.getMonth() + 1).padStart(2, "0");
-  const dd = String(d.getDate()).padStart(2, "0");
-  return `${yyyy}-${mm}-${dd}`;
-}
-
 /** Format a YYYY-MM-DD date to e.g. "Суббота, 15 марта 2026". */
 export function formatDateRu(isoDate: string | null | undefined): string {
   if (!isoDate) return "-";
@@ -77,11 +68,6 @@ export function formatTimeOrTbd(
   end: string | null | undefined,
 ): string {
   return formatTimeRange(start, end) || "время уточняется";
-}
-
-/** Compare ISO date strings (YYYY-MM-DD). */
-export function isDateInFutureOrToday(isoDate: string): boolean {
-  return isoDate >= todayISO();
 }
 
 /** YYYY-MM-DD for tomorrow in the given IANA timezone (default Bishkek). */
@@ -147,4 +133,12 @@ export function formatDateHeadingRu(isoDate: string | null | undefined): string 
 /** Today's date (YYYY-MM-DD) in the group's time zone, as the SQL side uses. */
 export function todayInBishkek(now: Date = new Date()): string {
   return now.toLocaleDateString("en-CA", { timeZone: "Asia/Bishkek" });
+}
+
+/** A moment (ISO timestamp) in Bishkek time: "13 декабря, 10:30". */
+export function formatDateTimeRu(iso: string): string {
+  const d = new Date(iso);
+  const date = d.toLocaleDateString("ru-RU", { day: "numeric", month: "long", timeZone: "Asia/Bishkek" });
+  const time = d.toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Bishkek" });
+  return `${date}, ${time}`;
 }

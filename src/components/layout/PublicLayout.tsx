@@ -19,11 +19,11 @@ export function PublicLayout() {
         </Link>
         {/* Nothing while sign-in is checked, so an admin doesn't see «Вход» flash. */}
         {loading ? null : session ? (
-          <Link to="/" className="text-sm font-medium text-muted hover:text-foreground">
+          <Link to="/" className="-mr-3 inline-flex min-h-11 items-center rounded-full px-3 text-sm font-medium text-muted hover:text-foreground">
             Админка
           </Link>
         ) : (
-          <Link to="/login" className="text-sm font-medium text-muted hover:text-foreground">
+          <Link to="/login" className="-mr-3 inline-flex min-h-11 items-center rounded-full px-3 text-sm font-medium text-muted hover:text-foreground">
             Вход
           </Link>
         )}

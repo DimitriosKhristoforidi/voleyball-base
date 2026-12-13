@@ -1,6 +1,6 @@
 /** Mock-mode equivalents of the SQL views/RPCs, built on the shared TS rules. */
 import { attendanceStats } from "@/lib/attendance";
-import { todayISO } from "@/lib/date";
+import { todayInBishkek } from "@/lib/date";
 import { effectiveSkills, groupAverage, overallRating } from "@/lib/skills";
 import {
   PLAYER_ALL_SKILL_FIELDS,
@@ -21,7 +21,7 @@ export function effectiveFor(p: Player): EffectiveSkillsRow {
       skills: Object.fromEntries(PLAYER_ALL_SKILL_FIELDS.map((f) => [f, r[f]])) as SkillScores,
     }];
   });
-  return { player_id: p.id, ...effectiveSkills(peer, todayISO()) };
+  return { player_id: p.id, ...effectiveSkills(peer, todayInBishkek()) };
 }
 
 export function publicRow(p: Player): PublicPlayerStats {
@@ -29,7 +29,7 @@ export function publicRow(p: Player): PublicPlayerStats {
   const attended = new Set(
     db.participants.filter((x) => x.player_id === p.id && x.status === "attended").map((x) => x.game_id),
   );
-  const a = attendanceStats(db.games, attended, todayISO());
+  const a = attendanceStats(db.games, attended, todayInBishkek());
   return {
     id: p.id,
     full_name: p.full_name,
@@ -48,7 +48,7 @@ export function recentFor(p: Player) {
   const attended = new Set(
     db.participants.filter((x) => x.player_id === p.id && x.status === "attended").map((x) => x.game_id),
   );
-  return attendanceStats(db.games, attended, todayISO()).recent;
+  return attendanceStats(db.games, attended, todayInBishkek()).recent;
 }
 
 export function groupAvg(): SkillValues {

@@ -1,6 +1,6 @@
 import type * as Real from "../services/gamesService";
-import { todayInBishkek, todayISO } from "@/lib/date";
-import { defaultBillableForStatus, isGoing } from "@/lib/payments";
+import { todayInBishkek } from "@/lib/date";
+import { defaultBillableForStatus, isGoing, isUnpaidDebt } from "@/lib/payments";
 import type {
   Game,
   GameDetail,
@@ -39,7 +39,7 @@ function byDateDesc(a: Game, b: Game) {
 }
 
 function filterGames(filter: GamesListFilter = {}): Game[] {
-  const today = todayISO();
+  const today = todayInBishkek();
   let list = [...db.games].sort(byDateDesc);
   if (filter.status && filter.status !== "all")
     list = list.filter((g) => g.status === filter.status);
@@ -78,7 +78,7 @@ export const gamesService: typeof Real.gamesService = {
   },
   async listUpcoming(limit = 10) {
     await sleep();
-    const today = todayISO();
+    const today = todayInBishkek();
     return [...db.games]
       .filter((g) => g.game_date >= today && g.status !== "cancelled")
       .sort((a, b) => byDateDesc(b, a))
@@ -224,8 +224,7 @@ export const gameParticipantsService: typeof Real.gameParticipantsService = {
     return db.participants
       .flatMap((p) => {
         const g = db.games.find((x) => x.id === p.game_id);
-        if (!g || g.status === "cancelled" || p.has_paid) return [];
-        if (p.status !== "confirmed" && p.status !== "attended") return [];
+        if (!g || g.status === "cancelled" || !isUnpaidDebt(p)) return [];
         const venue = db.venues.find((v) => v.id === g.venue_id);
         const game = { id: g.id, game_date: g.game_date, status: g.status, venue: venue ? { name: venue.name } : null };
         return [{ ...withPlayer(p), game }];
@@ -338,6 +337,10 @@ export const teamsService: typeof Real.teamsService = {
   },
   async remove(id) {
     await sleep();
+    // Like the real FK: a team that played a round can't go.
+    if (mockRounds.some((r) => r.team_a_id === id || r.team_b_id === id)) {
+      throw new Error('update or delete on table "game_teams" violates foreign key constraint');
+    }
     db.teams = db.teams.filter((t) => t.id !== id);
     db.teamMembers = db.teamMembers.filter((m) => m.team_id !== id);
   },

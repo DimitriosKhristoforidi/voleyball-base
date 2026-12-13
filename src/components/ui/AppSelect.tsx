@@ -1,3 +1,4 @@
+import { FieldError } from "./AppField";
 import { useId, type ReactNode } from "react";
 import { Label } from "./label";
 import {
@@ -26,6 +27,9 @@ interface AppSelectProps<T extends string> {
   className?: string;
   /** Render override for the trigger value. */
   renderValue?: (value: T | null) => ReactNode;
+  isRequired?: boolean;
+  /** Shown under the field in red. */
+  errorMessage?: string | null;
 }
 
 /**
@@ -42,11 +46,18 @@ export function AppSelect<T extends string>({
   isDisabled,
   className,
   renderValue,
+  isRequired,
+  errorMessage,
 }: AppSelectProps<T>) {
   const id = useId();
   return (
     <div className="flex flex-col gap-1.5">
-      {label && <Label htmlFor={id}>{label}</Label>}
+      {label && (
+        <Label htmlFor={id}>
+          {label}
+          {isRequired && <span className="ml-0.5 text-danger">*</span>}
+        </Label>
+      )}
       <Select
         value={value ?? undefined}
         onValueChange={(v) => onChange((v as T) ?? null)}
@@ -55,6 +66,7 @@ export function AppSelect<T extends string>({
         <SelectTrigger
           id={id}
           aria-label={ariaLabel ?? label}
+          aria-invalid={errorMessage ? true : undefined}
           className={className}
         >
           {renderValue ? (
@@ -75,6 +87,7 @@ export function AppSelect<T extends string>({
           ))}
         </SelectContent>
       </Select>
+      <FieldError message={errorMessage} />
     </div>
   );
 }

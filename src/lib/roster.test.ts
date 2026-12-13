@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { calculateParticipantPayments, defaultBillableForStatus } from "./payments";
+import { calculateParticipantPayments, defaultBillableForStatus, isUnpaidDebt } from "./payments";
 import {
   buildRoster,
   currencyLabel,
@@ -157,7 +157,7 @@ describe("buildRoster", () => {
       rows.find((r) => r.participant.player.full_name === name)!.caption;
     expect(cap("Алексей Ким")).toBe("оплатил · B");
     expect(cap("Марина Ли")).toBe("должен 2\u00a0000 сом · A");
-    expect(cap("Олег Нет")).toBe("не учитывается");
+    expect(cap("Олег Нет")).toBe("не платит");
   });
 });
 
@@ -165,7 +165,7 @@ describe("rosterCounts", () => {
   it("counts here/expected/paid/billable/unpaid/absent", () => {
     expect(rosterCounts(standardGame())).toEqual({
       here: 9,
-      expected: 11,
+      expected: 10, // «не пришёл» is not going (isGoing)
       paid: 8,
       billable: 10,
       unpaid: 2,
@@ -316,5 +316,22 @@ describe("reserve (waitlist)", () => {
   it("has its own filter", () => {
     const rows = buildRoster(g, calculateParticipantPayments(g), "reserve");
     expect(rows.map((r) => r.participant.player.full_name)).toEqual(["Ян Резерв", "Аня Резерв"]);
+  });
+});
+
+describe("debts", () => {
+  it("a share marked paid without an amount counts as collected", () => {
+    const g = gameWith([
+      part("А", "attended", { has_paid: true }),
+      part("Б", "attended", { has_paid: true, paid_amount: 2000 }),
+    ]);
+    expect(calculateParticipantPayments(g).remaining).toBe(0);
+  });
+  it("invited players owe; non-billable, reserve and declined do not", () => {
+    expect(isUnpaidDebt(part("А", "invited"))).toBe(true);
+    expect(isUnpaidDebt(part("Б", "confirmed", { is_billable: false }))).toBe(false);
+    expect(isUnpaidDebt(part("В", "waitlist"))).toBe(false);
+    expect(isUnpaidDebt(part("Г", "absent", { is_billable: true }))).toBe(false);
+    expect(isUnpaidDebt(part("Д", "attended", { has_paid: true }))).toBe(false);
   });
 });

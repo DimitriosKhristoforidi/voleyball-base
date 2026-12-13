@@ -1,3 +1,5 @@
+import { PLAYER_ALL_SKILL_FIELDS } from "@/types/domain";
+import { plural } from "@/lib/plural";
 import { Copy, Plus, Send, Shuffle, UserPen, X } from "lucide-react";
 import { useMemo, useState } from "react";
 import { ConfirmDialog, IconButton, Pill } from "@/components/ui";
@@ -33,14 +35,6 @@ interface TeamsBoardProps {
 }
 
 const NO_TEAMS: ReadonlySet<string> = new Set();
-
-function plural(n: number, one: string, few: string, many: string): string {
-  const m10 = n % 10;
-  const m100 = n % 100;
-  if (m10 === 1 && m100 !== 11) return one;
-  if (m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14)) return few;
-  return many;
-}
 
 /**
  * Teams are standalone variants: any number, any size, one player may be in
@@ -229,6 +223,8 @@ function TeamCard({ team, byPlayer, strengths, busy, onEdit, onCopy, onRemove }:
   const members = team.members.map((id) => byPlayer.get(id)).filter((p): p is ParticipantWithPlayer => p != null);
   const playing = members.filter((p) => canPlay(p.status));
   const total = teamStrength(playing.map((p) => p.player_id), strengths);
+  // Average skill per player (1–10, like the rating); the raw sum meant nothing to admins.
+  const avg = playing.length > 0 ? total / playing.length / PLAYER_ALL_SKILL_FIELDS.length : 0;
   return (
     <section className="flex min-w-0 flex-col rounded-[20px] bg-surface-secondary">
       <div className="flex items-center justify-between gap-1 py-1 pl-4 pr-1">
@@ -239,9 +235,9 @@ function TeamCard({ team, byPlayer, strengths, busy, onEdit, onCopy, onRemove }:
           {total > 0 && (
             <span
               className="rounded-full bg-background px-2 py-0.5 text-[11px] font-medium text-muted"
-              title="Суммарная сила команды"
+              title="Средний навык игрока команды, 1–10"
             >
-              сила {total}
+              сила {avg.toFixed(1)}
             </span>
           )}
         </div>

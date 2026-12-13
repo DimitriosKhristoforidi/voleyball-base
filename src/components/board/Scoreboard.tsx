@@ -158,13 +158,6 @@ export function Scoreboard({ round, teamA, teamB, api, onClose, onFinished }: Sc
         <IconButton variant="ghost" label="Закрыть" onClick={() => void close()}>
           <ChevronLeft />
         </IconButton>
-        <span className={cn("min-w-0 flex-1 text-sm", status === "stopped" ? "text-danger" : "truncate text-muted")}>
-          {!live
-            ? "Счёт не сохраняется"
-            : status === "stopped" && gone
-              ? `${gone} — счёт не сохраняется`
-              : STATUS_TEXT[status]}
-        </span>
         {canFullscreen && (
           <IconButton
             variant="ghost"
@@ -174,6 +167,13 @@ export function Scoreboard({ round, teamA, teamB, api, onClose, onFinished }: Sc
             <Maximize />
           </IconButton>
         )}
+        <span className={cn("min-w-0 flex-1 text-sm", status === "stopped" ? "text-danger" : "truncate text-muted")}>
+          {!live
+            ? "Счёт не сохраняется"
+            : status === "stopped" && gone
+              ? `${gone} — счёт не сохраняется`
+              : STATUS_TEXT[status]}
+        </span>
         {live ? (
           <IconButton variant="ghost" label="Отменить партию" onClick={() => setAskCancel(true)}>
             <Ban />
@@ -193,7 +193,7 @@ export function Scoreboard({ round, teamA, teamB, api, onClose, onFinished }: Sc
             key={p.side}
             label={p.team.name}
             value={p.value}
-            colorClass={cn(colorOf(p.team.color).dot, "rounded-[20px]")}
+            colorClass={cn(colorOf(p.team.color).pad, "rounded-[20px]")}
             onPoint={(delta) => apply({ type: "point", side: p.side, delta })}
           />
         ))}

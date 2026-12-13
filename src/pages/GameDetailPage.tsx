@@ -70,6 +70,7 @@ import type {
   SkillValues,
   GameInsert,
   GameParticipantUpdate,
+  GameDetail,
   ParticipantStatus,
   ParticipantWithPlayer,
   PaymentMethod,
@@ -247,9 +248,7 @@ export default function GameDetailPage() {
     if (!game) return;
     const before = game;
     await gamesService.update(game.id, payload);
-    await refresh();
-    void client.invalidateQueries({ queryKey: ["games"] });
-    void client.invalidateQueries({ queryKey: qk.dashboard });
+    await refresh(); // also marks the lists and the home screen stale
     // The pinned message updates itself; a real change in date/time/place
     // may deserve a notification — the admin decides.
     if (before.tg_message_id == null) return;
@@ -301,8 +300,8 @@ export default function GameDetailPage() {
     if (!game) return;
     await gamesService.remove(game.id);
     client.removeQueries({ queryKey: qk.game(game.id) });
-    void client.invalidateQueries({ queryKey: ["games"] });
-    void client.invalidateQueries({ queryKey: qk.dashboard });
+    void client.invalidateQueries({ queryKey: qk.all.games, refetchType: "none" });
+    void client.invalidateQueries({ queryKey: qk.dashboard, refetchType: "none" });
     navigate("/games");
   }
 
@@ -323,9 +322,21 @@ export default function GameDetailPage() {
     await refresh();
   }
 
+  // The row goes at once; a failed delete puts it back and shows the error.
   async function handleRemove(p: ParticipantWithPlayer) {
-    await gameParticipantsService.remove(p.id);
-    await refresh();
+    const key = qk.game(gameId);
+    const before = client.getQueryData<GameDetail | null>(key);
+    client.setQueryData<GameDetail | null>(key, (g) =>
+      g ? { ...g, participants: g.participants.filter((x) => x.id !== p.id) } : g,
+    );
+    try {
+      await gameParticipantsService.remove(p.id);
+    } catch (err) {
+      client.setQueryData(key, before);
+      setError(err instanceof Error ? err.message : "Не удалось убрать игрока");
+      return;
+    }
+    void refresh();
   }
 
   async function handleSendTelegramReminder(withImage: boolean) {
@@ -497,7 +508,6 @@ export default function GameDetailPage() {
             breakdown={breakdown}
             disabled={cancelled}
             onEdit={() => void openEdit()}
-            onReminder={(withImage) => void openReminderPreview(withImage)}
             onCopyLink={() => void copyPublicLink()}
             onDelete={() => setDeleteOpen(true)}
             ratingBlockedReason={ratingBlockedReason}
@@ -592,12 +602,15 @@ export default function GameDetailPage() {
         )}
       </div>
 
-      <GameActionBar
-        reminderDisabled={cancelled}
-        reminderPending={reminderSending !== null}
-        onReminder={(withImage) => void openReminderPreview(withImage)}
-        onAdd={() => setAddOpen(true)}
-      />
+      {/* Teams and rounds have their own «в чат» actions: one bar per tab. */}
+      {tab === "players" && (
+        <GameActionBar
+          reminderDisabled={cancelled}
+          reminderPending={reminderSending !== null}
+          onReminder={(withImage) => void openReminderPreview(withImage)}
+          onAdd={() => setAddOpen(true)}
+        />
+      )}
 
       <ParticipantSheet
         participant={sheetParticipant}

@@ -1,4 +1,4 @@
-import { ClipboardList, Ellipsis, HandCoins, Link2, Pencil, QrCode, Send, Star, Trash2 } from "lucide-react";
+import { ClipboardList, Ellipsis, HandCoins, Link2, Pencil, Star, Trash2 } from "lucide-react";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -6,7 +6,7 @@ import {
   DropdownMenuTrigger,
   IconButton,
 } from "@/components/ui";
-import { formatMinutesRu } from "@/lib/date";
+import { formatDateTimeRu, formatMinutesRu } from "@/lib/date";
 import { formatMoney } from "@/lib/roster";
 import type { CostBreakdown } from "@/lib/payments";
 import type { GameDetail } from "@/types/domain";
@@ -15,7 +15,6 @@ interface GameMenuProps {
   game: GameDetail;
   breakdown: CostBreakdown;
   onEdit: () => void;
-  onReminder: (withImage: boolean) => void;
   onCopyLink: () => void;
   onDelete: () => void;
   disabled: boolean;
@@ -32,7 +31,6 @@ export function GameMenu({
   game,
   breakdown,
   onEdit,
-  onReminder,
   onCopyLink,
   onDelete,
   disabled,
@@ -56,13 +54,8 @@ export function GameMenu({
   ];
   if (game.telegram_reminder_sent_at) {
     info.push([
-      "Напоминание",
-      new Date(game.telegram_reminder_sent_at).toLocaleString("ru-RU", {
-        day: "numeric",
-        month: "short",
-        hour: "2-digit",
-        minute: "2-digit",
-      }),
+      "Напомнили в чат",
+      formatDateTimeRu(game.telegram_reminder_sent_at),
     ]);
   }
 
@@ -77,14 +70,6 @@ export function GameMenu({
         <DropdownMenuItem onSelect={onEdit}>
           <Pencil />
           Изменить игру
-        </DropdownMenuItem>
-        <DropdownMenuItem disabled={disabled} onSelect={() => onReminder(false)}>
-          <Send />
-          Напоминание без QR
-        </DropdownMenuItem>
-        <DropdownMenuItem disabled={disabled} onSelect={() => onReminder(true)}>
-          <QrCode />
-          Напоминание с QR
         </DropdownMenuItem>
         <DropdownMenuItem disabled={disabled} onSelect={onDebts}>
           <HandCoins />

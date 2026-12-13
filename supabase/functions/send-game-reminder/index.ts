@@ -22,6 +22,12 @@ import {
 } from "../_shared/bot-messages.ts";
 import { reminderContent } from "../_shared/pinned-reminder.ts";
 import { botUsername, payButtonRow } from "../_shared/receipt-messages.ts";
+import { gameHasEnded } from "../_shared/game-time.ts";
+
+const env = (n: string) => Deno.env.get(n)?.trim() || undefined;
+
+const MODES = ["reminder", "teams", "rating", "debts", "change"] as const;
+type Mode = (typeof MODES)[number];
 
 Deno.serve(async (req) => {
   const options = handleOptions(req);
@@ -37,8 +43,8 @@ Deno.serve(async (req) => {
       return jsonResponse({ error: "Unauthorized" }, 401);
     }
 
-    const supabaseUrl = Deno.env.get("SUPABASE_URL");
-    const supabaseAnonKey = Deno.env.get("SUPABASE_ANON_KEY");
+    const supabaseUrl = env("SUPABASE_URL");
+    const supabaseAnonKey = env("SUPABASE_ANON_KEY");
     if (!supabaseUrl || !supabaseAnonKey) {
       return jsonResponse({ error: "Server misconfigured" }, 500);
     }
@@ -57,24 +63,19 @@ Deno.serve(async (req) => {
     const body = await req.json();
     const gameId = body?.game_id as string | undefined;
     const withImage = body?.with_image === true;
-    const mode =
-      body?.mode === "teams"
-        ? "teams"
-        : body?.mode === "rating"
-          ? "rating"
-          : body?.mode === "debts"
-            ? "debts"
-            : body?.mode === "change"
-              ? "change"
-              : "reminder";
+    // No mode: the plain reminder (the admin app sends it so). Anything unknown is a mistake.
+    const rawMode = body?.mode ?? "reminder";
+    if (!MODES.includes(rawMode)) {
+      return jsonResponse({ error: `Неизвестный режим: ${String(rawMode)}` }, 400);
+    }
+    const mode = rawMode as Mode;
     if (!gameId && mode !== "debts") {
       return jsonResponse({ error: "game_id is required" }, 400);
     }
 
-    const botToken =
-      Deno.env.get("TELEGRAM_BOT_TOKEN") ?? Deno.env.get("BOT_TOKEN");
-    const chatId = Deno.env.get("TELEGRAM_GROUP_CHAT_ID");
-    const publicAppUrl = Deno.env.get("PUBLIC_APP_URL") ?? "";
+    const botToken = env("TELEGRAM_BOT_TOKEN") ?? env("BOT_TOKEN");
+    const chatId = env("TELEGRAM_GROUP_CHAT_ID");
+    const publicAppUrl = env("PUBLIC_APP_URL") ?? "";
 
     if (!botToken || !chatId) {
       return jsonResponse(
@@ -170,16 +171,18 @@ Deno.serve(async (req) => {
     const { data: prev, error: prevError } = await admin
       .from("games").select("tg_message_id").eq("id", game.id).single();
     if (prevError) throw prevError;
+    const oldId = prev?.tg_message_id ? Number(prev.tg_message_id) : null;
     // «С QR»: the QR of the admin who sends it.
     const imageUrl = withImage ? await resolveAdminQrUrl(admin, user.id) : null;
     if (withImage && !imageUrl) {
       return jsonResponse({ error: "Сначала добавьте свой QR-код: меню → «Мой QR-код»" }, 400);
     }
+    const username = withImage ? await botUsername(bot.api) : null;
     const photo = imageUrl != null;
     const content = reminderContent(game, publicAppUrl, {
       photo,
       withPayment: withImage,
-      botUsername: withImage ? await botUsername(bot.api) : null,
+      botUsername: username,
     });
     const sent = imageUrl != null
       ? await bot.api.sendPhoto(chatId, imageUrl, { caption: content.text, reply_markup: content.keyboard })
@@ -188,8 +191,11 @@ Deno.serve(async (req) => {
           link_preview_options: { is_disabled: true },
         });
 
+    // Compare-and-set: only if nobody replaced the message since we read it
+    // (two admins sending at once). The loser deletes its own message, so the
+    // chat keeps exactly one reminder.
     const sentAt = new Date().toISOString();
-    const { error: updateError } = await admin
+    const update = admin
       .from("games")
       .update({
         telegram_reminder_sent_at: sentAt,
@@ -200,9 +206,21 @@ Deno.serve(async (req) => {
         tg_dirty_at: null,
       })
       .eq("id", game.id);
-    if (updateError) throw updateError;
+    const { data: won, error: updateError } = await (oldId == null
+      ? update.is("tg_message_id", null)
+      : update.eq("tg_message_id", oldId)
+    ).select("id");
+    if (updateError || !won || won.length === 0) {
+      await bot.api.deleteMessage(chatId, sent.message_id).catch((err) =>
+        console.warn("send-game-reminder: delete lost reminder", err)
+      );
+      if (updateError) throw updateError;
+      return jsonResponse(
+        { error: "Напоминание по этой игре только что отправили — обновите страницу" },
+        409,
+      );
+    }
 
-    const oldId = prev?.tg_message_id ? Number(prev.tg_message_id) : null;
     if (oldId && oldId !== sent.message_id) {
       // Unpin first: if the delete fails (bots may delete their own messages
       // only for 48 h unless admin), the old one must not stay pinned.
@@ -212,20 +230,28 @@ Deno.serve(async (req) => {
       );
     }
 
+    // A game that already ended (e.g. «С QR» to collect money) is not pinned:
+    // the pin is for the upcoming game.
+    const ended = gameHasEnded(game);
     let pinError: string | null = null;
-    try {
-      await bot.api.pinChatMessage(chatId, sent.message_id, { disable_notification: true });
-      await admin.from("games").update({ tg_pinned: true }).eq("id", game.id);
-    } catch (err) {
-      pinError = err instanceof Error ? err.message : String(err);
-      console.warn("send-game-reminder: pin", pinError);
+    if (!ended) {
+      try {
+        await bot.api.pinChatMessage(chatId, sent.message_id, { disable_notification: true });
+        await admin.from("games").update({ tg_pinned: true })
+          .eq("id", game.id).eq("tg_message_id", sent.message_id);
+      } catch (err) {
+        pinError = err instanceof Error ? err.message : String(err);
+        console.warn("send-game-reminder: pin", pinError);
+      }
     }
 
     return jsonResponse({
       ok: true,
       sent_at: sentAt,
       with_image: withImage,
+      // "pinned" means "no pin problem" for the admin app; a finished game is skipped on purpose.
       pinned: pinError == null,
+      pin_skipped: ended,
       pin_error: pinError,
     });
   } catch (err) {

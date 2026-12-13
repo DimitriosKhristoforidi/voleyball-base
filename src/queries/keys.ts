@@ -12,4 +12,19 @@ export const qk = {
   venues: ["venues"] as const,
   dashboard: ["dashboard"] as const,
   public: (...parts: string[]) => ["public", ...parts] as const,
+  ratingAccess: (userId: string) => ["ratingAccess", userId] as const,
+  ratingAccessList: ["ratingAccessList"] as const,
+  ratingGames: ["ratingGames"] as const,
+  ratingLog: (gameId: string) => ["ratingLog", gameId] as const,
+  paymentQr: ["paymentQr"] as const,
+  receipts: ["receipts"] as const,
+  receiptDebts: (playerId: string) => ["receiptDebts", playerId] as const,
+  /** Prefixes: invalidate everything of one kind. */
+  all: {
+    games: ["games"] as const,
+    gameDetails: ["game"] as const,
+    players: ["players"] as const,
+    playerCards: ["player"] as const,
+    receiptDebts: ["receiptDebts"] as const,
+  },
 };

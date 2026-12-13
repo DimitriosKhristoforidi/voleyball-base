@@ -144,7 +144,7 @@ export default function PlayerDetailPage() {
                 rel="noreferrer noopener"
                 className="inline-flex items-center gap-1 underline-offset-4 hover:underline"
               >
-                {player.telegram_username || "Telegram"}
+                {player.telegram_username ? `@${player.telegram_username.replace(/^@/, "")}` : "Telegram"}
                 <ExternalLink className="size-3.5" />
               </a>
             )}
@@ -208,7 +208,7 @@ export default function PlayerDetailPage() {
         <Card className="px-6 py-8 text-center">
           <p className="text-[15px] font-semibold">Пока мало оценок</p>
           <p className="mt-1 text-sm text-muted">
-            Навыки появятся, когда ребята оценят игрока 3 раза за 90 дней.
+            Пока мало оценок — нужно 3 оценки за 90 дней.
           </p>
         </Card>
       )}

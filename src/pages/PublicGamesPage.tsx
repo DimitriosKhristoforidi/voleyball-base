@@ -24,14 +24,24 @@ export default function PublicGamesPage() {
           <Section title="Ближайшие" games={list.upcoming}>
             <EmptyState title="Ближайших игр пока нет" icon={CalendarDays} />
           </Section>
-          {list.past.length > 0 && <Section title="Прошедшие" games={list.past} />}
+          {list.past.length > 0 && <Section title="Прошедшие" games={list.past} past />}
         </div>
       ) : null}
     </PublicShell>
   );
 }
 
-function Section({ title, games, children }: { title: string; games: Card[]; children?: React.ReactNode }) {
+function Section({
+  title,
+  games,
+  past,
+  children,
+}: {
+  title: string;
+  games: Card[];
+  past?: boolean;
+  children?: React.ReactNode;
+}) {
   return (
     <section>
       <h2 className="mb-2 text-base font-semibold">{title}</h2>
@@ -40,7 +50,7 @@ function Section({ title, games, children }: { title: string; games: Card[]; chi
       ) : (
         <div className="flex flex-col gap-2">
           {games.map((g) => (
-            <PublicGameCard key={g.id} game={g} />
+            <PublicGameCard key={g.id} game={g} past={past} />
           ))}
         </div>
       )}

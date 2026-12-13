@@ -1,6 +1,7 @@
 import type * as Real from "../services/receiptsService";
 import type { PaymentReceipt } from "@/types/domain";
 import { db, sleep } from "./data";
+import { isUnpaidDebt } from "@/lib/payments";
 
 export const RECEIPT_GONE: typeof Real.RECEIPT_GONE = "Чек больше недоступен в Telegram";
 
@@ -64,7 +65,7 @@ export const receiptsService: typeof Real.receiptsService = {
   async unpaidGameIds(playerId) {
     await sleep(150);
     const ids = db.participants
-      .filter((p) => p.player_id === playerId && !p.has_paid && p.is_billable)
+      .filter((p) => p.player_id === playerId && isUnpaidDebt(p))
       .map((p) => p.game_id)
       .filter((id) => db.games.find((g) => g.id === id)?.status !== "cancelled");
     return [...new Set(ids)];

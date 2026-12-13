@@ -17,7 +17,7 @@ import type {
   Venue,
 } from "@/types/domain";
 import { GAME_STATUS_LABEL_RU, GAME_STATUSES } from "@/types/domain";
-import { diffTimeMinutes, todayISO } from "@/lib/date";
+import { diffTimeMinutes, todayInBishkek } from "@/lib/date";
 import { computeAutoTotalCost, formatAmount } from "@/lib/payments";
 
 interface GameFormModalProps {
@@ -48,7 +48,7 @@ interface FormState {
 const emptyState = (): FormState => ({
   title: "",
   venue_id: "",
-  game_date: todayISO(),
+  game_date: todayInBishkek(),
   start_time: "20:00",
   end_time: "",
   time_tbd: false,
@@ -88,11 +88,13 @@ export function GameFormModal({
   const [form, setForm] = useState<FormState>(emptyState);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [venueError, setVenueError] = useState<string | null>(null);
 
   useEffect(() => {
     if (isOpen) {
       setForm(toFormState(initialValue));
       setError(null);
+      setVenueError(null);
     }
   }, [isOpen, initialValue]);
 
@@ -154,8 +156,13 @@ export function GameFormModal({
 
   async function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    setLoading(true);
     setError(null);
+    // A new game needs a place; an old one without it can still be edited.
+    if (!form.venue_id && !initialValue) {
+      setVenueError("Выберите площадку");
+      return;
+    }
+    setLoading(true);
     try {
       const payload: GameInsert = {
         title: emptyToNull(form.title),
@@ -220,6 +227,7 @@ export function GameFormModal({
       <form
         id="game-form"
         onSubmit={handleSubmit}
+        noValidate
         className="flex flex-col gap-3"
       >
         <AppInput
@@ -231,9 +239,14 @@ export function GameFormModal({
         <AppSelect
           label="Площадка"
           value={form.venue_id || null}
-          onChange={(v) => handleVenueChange(v ?? "")}
+          onChange={(v) => {
+            setVenueError(null);
+            handleVenueChange(v ?? "");
+          }}
           options={venues.map((v) => ({ id: v.id, label: v.name }))}
           placeholder="Выберите площадку"
+          isRequired={!initialValue}
+          errorMessage={venueError}
         />
         <DateField
           label="Дата"

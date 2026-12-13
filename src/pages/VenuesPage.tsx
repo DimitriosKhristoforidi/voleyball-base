@@ -33,7 +33,7 @@ export default function VenuesPage() {
       client.invalidateQueries({ queryKey: qk.venues }),
       invalidateGames(client),
       // Price per hour drives what each player owes on a game screen.
-      client.invalidateQueries({ queryKey: ["game"] }),
+      client.invalidateQueries({ queryKey: qk.all.gameDetails }),
     ]);
   const [editing, setEditing] = useState<Venue | null>(null);
   const [formOpen, setFormOpen] = useState(false);

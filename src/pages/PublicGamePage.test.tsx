@@ -87,9 +87,9 @@ describe("PublicGamePage", () => {
 });
 
 describe("PublicGamePage without a time", () => {
-  it("says «Время уточняется», like the games tab", async () => {
+  it("says «время уточняется», like the games tab", async () => {
     open({ ...base, start_time: null, end_time: null });
-    expect(await screen.findByText("Время уточняется")).toBeTruthy();
+    expect(await screen.findByText("время уточняется")).toBeTruthy();
   });
 });
 

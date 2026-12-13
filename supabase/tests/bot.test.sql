@@ -102,6 +102,14 @@ insert into game_participants (game_id, player_id, status) values
   ('f0000000-0000-0000-0000-000000000012', 'e0000000-0000-0000-0000-000000000001', 'attended'),
   ('f0000000-0000-0000-0000-000000000013', 'e0000000-0000-0000-0000-000000000001', 'attended');
 do $$ declare ids uuid[]; begin
+  -- Invites go only between 10:00 and 22:00 Bishkek (20261222000000); at night nothing is due.
+  if (now() at time zone 'Asia/Bishkek')::time not between '10:00' and '22:00' then
+    assert cardinality(array(select claim_rating_invites())) = 0, 'no invites at night';
+    update games set rating_invite_sent_at = now() - interval '3 hours'
+      where id in ('f0000000-0000-0000-0000-000000000010', 'f0000000-0000-0000-0000-000000000011',
+                   'f0000000-0000-0000-0000-000000000002');
+    return;
+  end if;
   -- f2 has no attended → waits; f10 due; f11 ended after midnight two days ago → due;
   -- f12 window closed; f13 tomorrow
   ids := array(select claim_rating_invites());
@@ -128,7 +136,9 @@ end $$;
 \echo '  rating nudge: next day from 10:00, only after the invite'
 do $$ declare ids uuid[]; begin
   assert cardinality(array(select claim_rating_nudges())) = 0, 'not within 2 h of the invite';
-  update games set rating_invite_sent_at = now() - interval '3 hours' where rating_invite_sent_at is not null;
+  -- invites went out on the evening of yesterday's game (a nudge waits for the day after the invite)
+  update games set rating_invite_sent_at = ((bishkek_today() - 1) + time '23:00') at time zone 'Asia/Bishkek'
+    where rating_invite_sent_at is not null;
   ids := array(select claim_rating_nudges());
   -- yesterday's invited games are due between 10:00 and 22:00 Bishkek; else none
   if (now() at time zone 'Asia/Bishkek')::time between '10:00' and '22:00' then

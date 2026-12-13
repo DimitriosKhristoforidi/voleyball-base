@@ -1,6 +1,6 @@
 import type * as Real from "../services/ratingsService";
 import { RatingError } from "../services/ratingErrors";
-import { todayISO } from "@/lib/date";
+import { todayInBishkek } from "@/lib/date";
 import { ratingWindow } from "@/lib/ratingWindow";
 import { prefillScore } from "@/lib/skills";
 import { PLAYER_ALL_SKILL_FIELDS, type RatingSession, type SkillScores } from "@/types/domain";
@@ -42,7 +42,7 @@ export const ratingsService: typeof Real.ratingsService = {
         status: g.status,
         venue_name: venue?.name ?? null,
       },
-      window: ratingWindow(g, todayISO()),
+      window: ratingWindow(g, todayInBishkek()),
       players,
     };
     return session;
@@ -51,7 +51,7 @@ export const ratingsService: typeof Real.ratingsService = {
   async submit(gameId, raterId, ratings) {
     await sleep(300);
     const g = db.games.find((x) => x.id === gameId);
-    if (!g || ratingWindow(g, todayISO()) !== "open") throw new RatingError("rating_closed");
+    if (!g || ratingWindow(g, todayInBishkek()) !== "open") throw new RatingError("rating_closed");
     if (!attended(gameId, raterId)) throw new RatingError("not_attended");
     const seen = new Set<string>();
     for (const r of ratings) {

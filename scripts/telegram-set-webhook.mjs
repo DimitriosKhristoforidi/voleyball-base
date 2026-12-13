@@ -3,16 +3,30 @@
  * Register Telegram webhook for Supabase telegram-bot function.
  *
  * Usage:
- *   TELEGRAM_BOT_TOKEN=xxx node scripts/telegram-set-webhook.mjs
- *   TELEGRAM_BOT_TOKEN=xxx FUNCTION_SECRET=my-secret node scripts/telegram-set-webhook.mjs
+ *   TELEGRAM_BOT_TOKEN=xxx SUPABASE_PROJECT_REF=abcd FUNCTION_SECRET=my-secret node scripts/telegram-set-webhook.mjs
  *
+ * FUNCTION_SECRET is optional but recommended (the same value as the function
+ * secret in Supabase). Without it the bot token goes into the webhook URL.
  */
 const token = process.env.TELEGRAM_BOT_TOKEN?.trim();
 const functionSecret = process.env.FUNCTION_SECRET?.trim();
-const projectRef = process.env.SUPABASE_PROJECT_REF;
+const projectRef = process.env.SUPABASE_PROJECT_REF?.trim();
 
-if (!token) {
-  console.error("Set TELEGRAM_BOT_TOKEN");
+const missing = [
+  !token && "TELEGRAM_BOT_TOKEN (токен бота от @BotFather)",
+  !projectRef && "SUPABASE_PROJECT_REF (id проекта Supabase, например bjyqdsyxjfjpknzjsvdp)",
+].filter(Boolean);
+if (missing.length > 0) {
+  console.error(`Не заданы переменные окружения:\n  ${missing.join("\n  ")}`);
+  process.exit(1);
+}
+if (!/^[a-z0-9]+$/.test(projectRef)) {
+  console.error(`SUPABASE_PROJECT_REF выглядит неверно: «${projectRef}». Нужен id проекта из адреса https://<id>.supabase.co`);
+  process.exit(1);
+}
+
+if (functionSecret && !/^[A-Za-z0-9_-]{1,256}$/.test(functionSecret)) {
+  console.error("FUNCTION_SECRET: Telegram принимает только латиницу, цифры, «_» и «-» (до 256 символов)");
   process.exit(1);
 }
 

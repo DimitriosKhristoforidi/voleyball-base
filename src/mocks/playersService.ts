@@ -1,3 +1,4 @@
+import { mockRounds } from "./roundsService";
 import type * as Real from "../services/playersService";
 import type { Player } from "@/types/domain";
 import { db, sleep, uid } from "./data";
@@ -73,8 +74,23 @@ export const playersService: typeof Real.playersService = {
       (x) => !(x.player_id === fromId && db.participants.some((y) => y.game_id === x.game_id && y.player_id === intoId)),
     );
     for (const x of db.participants) if (x.player_id === fromId) x.player_id = intoId;
+    // Teams: one row per team, like the real merge.
+    db.teamMembers = db.teamMembers.filter(
+      (m) => !(m.player_id === fromId && db.teamMembers.some((k) => k.team_id === m.team_id && k.player_id === intoId)),
+    );
+    for (const m of db.teamMembers) if (m.player_id === fromId) m.player_id = intoId;
+    for (const r of mockRounds) for (const rp of r.players) if (rp.player_id === fromId) rp.player_id = intoId;
+    // A game both rated: the kept player's submission stays; no self-ratings.
+    const dupSubs = db.submissions.filter(
+      (s) => s.rater_id === fromId && db.submissions.some((k) => k.game_id === s.game_id && k.rater_id === intoId),
+    );
+    const dupIds = new Set(dupSubs.map((s) => s.id));
+    db.submissions = db.submissions.filter((s) => !dupIds.has(s.id));
+    db.ratings = db.ratings.filter((r) => !dupIds.has(r.submission_id));
     for (const r of db.ratings) if (r.ratee_id === fromId) r.ratee_id = intoId;
     for (const s of db.submissions) if (s.rater_id === fromId) s.rater_id = intoId;
+    const raterOf = new Map(db.submissions.map((s) => [s.id, s.rater_id]));
+    db.ratings = db.ratings.filter((r) => raterOf.get(r.submission_id) !== r.ratee_id);
     into.telegram_user_id ??= src.telegram_user_id;
     into.telegram_username ||= src.telegram_username;
     into.pending_review = false;

@@ -193,6 +193,16 @@ export function StatsSkeleton() {
   );
 }
 
+/** «Кто ты?» on /me: search field and the name list. */
+export function WhoListSkeleton() {
+  return (
+    <SkeletonGroup>
+      <Skeleton className="mb-3 h-12 w-full rounded-full" />
+      <SkeletonList rows={9} leading="avatar" subtitle={false} />
+    </SkeletonGroup>
+  );
+}
+
 /** «Игры» tab: under the real header, a section title and game cards. */
 export function PublicGamesSkeleton() {
   return (
@@ -233,7 +243,8 @@ export function PublicGameSkeleton() {
       <div className="mt-1 flex h-7 items-center">
         <Skeleton className="h-4 w-28" />
       </div>
-      <Skeleton className="mt-5 h-[136px] w-full rounded-[20px]" />
+      <Skeleton className="mt-4 h-11 w-40 rounded-full" />
+      <Skeleton className="mt-4 h-[136px] w-full rounded-[20px]" />
       <SectionTitleSkeleton action />
       <SkeletonList rows={8} leading="index" trailing="text" subtitle={false} />
     </SkeletonGroup>
@@ -327,7 +338,7 @@ export function PaymentQrSkeleton() {
   return (
     <PageContainer narrow>
       <SkeletonGroup>
-        <SkeletonScreenHeader subtitle />
+        <SkeletonScreenHeader back subtitle />
         <div className="flex flex-col items-center gap-4 rounded-[20px] bg-surface-secondary p-4">
           <Skeleton className="aspect-square w-full max-w-[280px] rounded-2xl" />
           <div className="flex gap-2">
@@ -344,7 +355,7 @@ export function ReceiptsSkeleton() {
   return (
     <PageContainer narrow>
       <SkeletonGroup>
-        <SkeletonScreenHeader subtitle />
+        <SkeletonScreenHeader back subtitle />
         <div className="flex flex-col gap-3">
           {[0, 1].map((i) => (
             <div key={i} className="flex flex-col gap-3 rounded-[20px] bg-surface-secondary p-4">
@@ -354,7 +365,7 @@ export function ReceiptsSkeleton() {
               </div>
               <Skeleton className="h-4 w-56" />
               <Skeleton className="h-4 w-32" />
-              <Skeleton className="aspect-[3/4] max-h-[360px] w-full rounded-2xl" />
+              <Skeleton className="h-[260px] w-full rounded-2xl" />
               <div className="flex gap-2">
                 <Skeleton className="h-11 w-40 rounded-full" />
                 <Skeleton className="h-11 w-32 rounded-full" />
@@ -375,9 +386,10 @@ export function BoardSkeleton() {
         <Skeleton className="h-7 w-48" />
         <Skeleton className="h-4 w-32" />
         <Skeleton className="h-11 w-40 rounded-full" />
+        <Skeleton className="mt-2 h-4 w-24" />
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <Skeleton className="h-32 rounded-[20px]" />
-          <Skeleton className="h-32 rounded-[20px]" />
+          <Skeleton className="h-[200px] rounded-[20px]" />
+          <Skeleton className="h-[170px] rounded-[20px]" />
         </div>
       </SkeletonGroup>
     </div>

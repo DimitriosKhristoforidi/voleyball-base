@@ -1,3 +1,4 @@
+import { formatDateTimeRu } from "@/lib/date";
 import { Card } from "@/components/ui";
 import { PLAYER_ALL_SKILL_FIELDS, type PlayerSkillField, type RatingLogSubmission } from "@/types/domain";
 
@@ -21,13 +22,7 @@ function playersWord(n: number): string {
 }
 
 function formatSentAt(iso: string): string {
-  return new Date(iso).toLocaleString("ru-RU", {
-    timeZone: "Asia/Bishkek",
-    day: "numeric",
-    month: "short",
-    hour: "2-digit",
-    minute: "2-digit",
-  });
+  return formatDateTimeRu(iso);
 }
 
 /** One rater's submission: every rated player with all 11 scores. */

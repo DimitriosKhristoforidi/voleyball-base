@@ -16,6 +16,7 @@ import {
 } from "@/components/ui";
 import { PublicShell } from "@/components/layout/PublicShell";
 import { positionsText } from "@/lib/players";
+import { plural } from "@/lib/plural";
 import type { PublicPlayerStats, PublicStats } from "@/types/domain";
 
 type Sort = "rating" | "attendance";
@@ -66,13 +67,16 @@ export default function StatsPage() {
             </Pill>
           </div>
           <div>
-            {players.map((p, i) => (
+            {players.map((p, i) => {
+              // In the rating list only rated players get a place.
+              const place = sort === "attendance" || p.rating != null ? i + 1 : null;
+              return (
               <ListRow
                 key={p.id}
                 to={`/stats/${p.id}`}
                 leading={
                   <span className="flex items-center gap-2">
-                    <span className="w-5 text-right text-sm tabular-nums text-muted">{i + 1}</span>
+                    <span className="w-5 text-right text-sm tabular-nums text-muted">{place ?? ""}</span>
                     <Avatar name={p.full_name} />
                   </span>
                 }
@@ -86,12 +90,13 @@ export default function StatsPage() {
                       <span className="text-sm text-muted">мало оценок</span>
                     )}
                     <span className="text-xs tabular-nums text-muted">
-                      {p.attended_90}/{p.games_90} · {p.games_total} всего
+                      {p.attended_90} из {p.games_90} {plural(p.games_90, "игры", "игр", "игр")} · всего {p.games_total}
                     </span>
                   </span>
                 }
               />
-            ))}
+              );
+            })}
           </div>
         </>
       )}

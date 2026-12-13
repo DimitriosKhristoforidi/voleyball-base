@@ -74,7 +74,18 @@ export function PublicPlayerView({ player, back = true }: { player: PublicPlayer
           <div className="text-sm text-muted">за 3 месяца · всего игр {player.games_total}</div>
         </div>
         {player.recent.length > 0 && (
-          <div className="mt-3 flex flex-wrap gap-1.5" aria-label="Последние игры">
+          <p className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted">
+            <span>Последние игры, старые слева:</span>
+            <span className="flex items-center gap-1">
+              <span className="inline-block size-2.5 rounded-full bg-accent" /> был
+            </span>
+            <span className="flex items-center gap-1">
+              <span className="inline-block size-2.5 rounded-full border border-border bg-background" /> не был
+            </span>
+          </p>
+        )}
+        {player.recent.length > 0 && (
+          <div className="mt-2 flex flex-wrap gap-1.5" aria-label="Последние игры">
             {[...player.recent].reverse().map((r) => (
               <span
                 key={r.game_date}
@@ -104,7 +115,7 @@ export function PublicPlayerView({ player, back = true }: { player: PublicPlayer
       </SectionTitle>
       {player.source !== "peers" ? (
         <Card>
-          <p className="text-[15px] text-muted">Пока мало оценок — нужно 3 за 90 дней</p>
+          <p className="text-[15px] text-muted">Пока мало оценок — нужно 3 оценки за 90 дней</p>
         </Card>
       ) : (
         <div className="flex flex-col gap-4">

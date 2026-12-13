@@ -2,6 +2,7 @@
  * In-memory demo data for `vite --mode mock`. Never bundled in production:
  * only reachable through the mock-mode aliases in vite.config.ts.
  */
+import { todayInBishkek } from "@/lib/date";
 import { defaultBillableForStatus } from "@/lib/payments";
 import {
   PLAYER_ALL_SKILL_FIELDS,
@@ -32,12 +33,11 @@ export function sleep(ms = 150): Promise<void> {
   return new Promise((r) => (SLOW ? undefined : setTimeout(r, ms)));
 }
 
+/** Bishkek «today» + offset, so mock games line up with todayInBishkek(). */
 function isoDate(offsetDays: number): string {
-  const d = new Date();
-  d.setDate(d.getDate() + offsetDays);
-  const mm = String(d.getMonth() + 1).padStart(2, "0");
-  const dd = String(d.getDate()).padStart(2, "0");
-  return `${d.getFullYear()}-${mm}-${dd}`;
+  const [y, m, d] = todayInBishkek().split("-").map(Number);
+  const t = new Date(Date.UTC(y, m - 1, d + offsetDays));
+  return t.toISOString().slice(0, 10);
 }
 
 function player(
@@ -77,7 +77,7 @@ const players: Player[] = [
   player("p12", "Руслан Токтогулов", ["opposite"]),
   // Added by the bot after «Иду»: waits for the admin to confirm or merge.
   { ...player("p13", "Sasha K", []), telegram_username: "sashak", telegram_user_id: 5550001, pending_review: true },
-  player("p13", "Игорь Неактивный", ["universal"], false),
+  player("p14", "Игорь Неактивный", ["universal"], false),
   player("p14", "Вика Отпуск", ["libero"], false),
 ];
 
@@ -157,7 +157,7 @@ const games: Game[] = [
 
 const teams: GameTeam[] = [
   { id: "t1", game_id: "game-today", name: "Синие", color: "blue", sort_order: 0, created_at: NOW, updated_at: NOW },
-  { id: "t2", game_id: "game-today", name: "Белые", color: "amber", sort_order: 1, created_at: NOW, updated_at: NOW },
+  { id: "t2", game_id: "game-today", name: "Жёлтые", color: "amber", sort_order: 1, created_at: NOW, updated_at: NOW },
 ];
 
 let waitSeq = 10;

@@ -61,6 +61,10 @@ export const roundsService: typeof Real.roundsService = {
   },
   async start(gameId, teamA, teamB) {
     await sleep();
+    // Same checks as SQL start_round.
+    const inGame = (id: string) => db.teams.some((t) => t.id === id && t.game_id === gameId);
+    if (teamA === teamB || !inGame(teamA) || !inGame(teamB)) throw new Error("team not in game");
+    if (db.games.find((g) => g.id === gameId)?.status === "cancelled") throw new Error("game cancelled");
     if (rounds.some((r) => r.game_id === gameId && r.status === "playing")) {
       throw new Error('duplicate key value violates unique constraint "game_rounds_one_playing"');
     }

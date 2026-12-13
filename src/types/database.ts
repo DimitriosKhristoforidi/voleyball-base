@@ -89,6 +89,7 @@ export type Database = {
           status: "playing" | "finished";
           started_at: string;
           finished_at: string | null;
+          updated_at: string;
         };
         Insert: {
           id?: string;
@@ -100,14 +101,30 @@ export type Database = {
           status?: "playing" | "finished";
           started_at?: string;
           finished_at?: string | null;
+          updated_at?: string;
         };
         Update: {
           score_a?: number | null;
           score_b?: number | null;
           status?: "playing" | "finished";
           finished_at?: string | null;
+          updated_at?: string;
         };
         Relationships: [];
+      };
+      game_board_links: {
+        Row: { game_id: string; token: string; created_at: string };
+        Insert: { game_id: string; token: string; created_at?: string };
+        Update: { game_id?: string; token?: string; created_at?: string };
+        Relationships: [
+          {
+            foreignKeyName: "game_board_links_game_id_fkey";
+            columns: ["game_id"];
+            isOneToOne: true;
+            referencedRelation: "games";
+            referencedColumns: ["id"];
+          },
+        ];
       };
       game_round_players: {
         Row: { round_id: string; player_id: string; team_id: string };
@@ -364,7 +381,15 @@ export type Database = {
           amount_shown: number | null;
           options: unknown;
           question_message_id: number | null;
-          status: string;
+          status:
+            | "new"
+            | "auto_paid"
+            | "awaiting_choice"
+            | "paid_by_choice"
+            | "needs_review"
+            | "no_debt"
+            | "resolved"
+            | "dismissed";
           reason: string | null;
           participant_ids: string[];
           amount_paid: number | null;

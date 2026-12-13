@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { renderWithQuery } from "@/test/queryWrapper";
 import { MemoryRouter } from "react-router-dom";
 import type { PaymentReceipt } from "@/types/domain";
 
@@ -44,13 +45,14 @@ vi.mock("@/services/gamesService", () => ({
   gamesService: { getDetail: () => Promise.resolve(null) },
   gameParticipantsService: { update: () => Promise.resolve() },
 }));
+vi.mock("@/lib/supabase", () => ({ supabase: {} }));
 vi.mock("@/services/playersService", () => ({
   playersService: { list: () => Promise.resolve([]) },
 }));
 
 const renderPage = async () => {
   const { default: ReceiptsPage } = await import("./ReceiptsPage");
-  render(
+  renderWithQuery(
     <MemoryRouter>
       <ReceiptsPage />
     </MemoryRouter>,
