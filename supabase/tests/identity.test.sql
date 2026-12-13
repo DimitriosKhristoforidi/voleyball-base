@@ -273,7 +273,8 @@ insert into game_participants (game_id, player_id, status) values
 select pg_temp.expect_error($q$select submit_ratings('d2000000-0000-0000-0000-000000000001'::uuid, pg_temp.sec('gena'), '[]'::jsonb)$q$, 'invalid_identity');
 select pg_temp.expect_error($q$select submit_ratings('d2000000-0000-0000-0000-000000000001'::uuid, pg_temp.sec('boria2'), '[]'::jsonb)$q$, 'invalid_identity');
 select pg_temp.expect_error($q$select submit_ratings('d2000000-0000-0000-0000-000000000001'::uuid, 'x', '[]'::jsonb)$q$, 'invalid_identity');
-select pg_temp.expect_error($q$select submit_ratings('d2000000-0000-0000-0000-000000000001'::uuid, 'd1000000-0000-0000-0000-000000000002'::uuid, '[]'::jsonb)$q$, 'update_required');
+-- the old (uuid, uuid, jsonb) signature that trusted the client is gone
+select pg_temp.expect_error($q$select submit_ratings('d2000000-0000-0000-0000-000000000001'::uuid, 'd1000000-0000-0000-0000-000000000002'::uuid, '[]'::jsonb)$q$, 'does not exist');
 do $$ begin
   perform submit_ratings('d2000000-0000-0000-0000-000000000001'::uuid, pg_temp.sec('dev2'),
     jsonb_build_array(pg_temp.r('d1000000-0000-0000-0000-000000000004', 7)));

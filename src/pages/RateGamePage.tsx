@@ -236,8 +236,6 @@ export default function RateGamePage() {
         setAfterConfirm("summary");
         setStep("confirm");
         setError("Подтверди ещё раз, что это ты");
-      } else if (e instanceof RatingError && e.code === "update_required") {
-        setError("Обнови страницу — сайт обновился");
       } else if (e instanceof RatingError && e.code === "rating_closed") {
         setError("Оценка уже закрыта");
       } else if (e instanceof RatingError && e.code === "not_attended") {
