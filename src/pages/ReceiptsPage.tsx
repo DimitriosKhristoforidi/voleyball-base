@@ -5,6 +5,7 @@ import { Check, ReceiptText, X } from "lucide-react";
 import {
   AppModal,
   AppSelect,
+  ButtonStack,
   Banner,
   Button,
   Card,
@@ -220,7 +221,7 @@ function ReceiptCard({ receipt: r, players, onDone, onError }: ReceiptCardProps)
           </ul>
         )}
 
-        <div className="flex flex-wrap gap-2">
+        <ButtonStack>
           {playerId && debts && debts.length > 0 && (
             <Button variant="money" loading={busy} disabled={selected.size === 0} onClick={() => void markPaid()}>
               <Check />
@@ -231,7 +232,7 @@ function ReceiptCard({ receipt: r, players, onDone, onError }: ReceiptCardProps)
             <X />
             Отклонить
           </Button>
-        </div>
+        </ButtonStack>
       </Card>
 
       <AppModal isOpen={zoom} onOpenChange={setZoom} title="Чек" size="md">

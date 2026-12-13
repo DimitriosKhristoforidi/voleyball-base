@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { ChevronDown, Maximize2, Play, QrCode as QrIcon, X } from "lucide-react";
-import { AppModal, Button, ConfirmDialog, IconButton, Pill } from "@/components/ui";
+import { ActionBar, AppModal, Button, ButtonStack, ConfirmDialog, IconButton, Pill } from "@/components/ui";
 import { roundsService } from "@/services/roundsService";
 import { canPlay } from "@/lib/teams";
 import { cn } from "@/lib/utils";
@@ -155,7 +155,8 @@ export function RoundsPanel({
   }
 
   return (
-    <section>
+    // Fills the tab so the action bar sits at the bottom of the screen.
+    <section className="flex flex-1 flex-col">
 
       {error && (
         <div className="mb-2 rounded-md bg-danger-soft px-3 py-2 text-sm text-danger-soft-foreground">{error}</div>
@@ -175,23 +176,8 @@ export function RoundsPanel({
             {playing.r.score_a ?? 0} : {playing.r.score_b ?? 0}
           </p>
           <p className="mt-1 text-xs text-muted">В партию попадут составы команд на момент завершения.</p>
-          <Button className="mt-3 w-full" disabled={busy} onClick={() => openBoard(playing.r)}>
-            <Maximize2 />
-            Табло
-          </Button>
         </div>
-      ) : (
-        <Pill variant="primary" className="mb-3" disabled={busy || ready.length < 2} onClick={startClick}>
-          <Play />
-          Начать партию
-        </Pill>
-      )}
-      {boardLink && (
-        <Pill className="mb-3 ml-2" onClick={() => setLinkOpen(true)}>
-          <QrIcon />
-          Табло на вечер
-        </Pill>
-      )}
+      ) : null}
 
       {finished.length === 0 && !playing && (
         <p className="text-sm text-muted">Сыгранных партий пока нет.</p>
@@ -240,20 +226,41 @@ export function RoundsPanel({
                       </div>
                     ))}
                   </div>
-                  <div className="mt-3 flex flex-wrap gap-2">
-                    <Pill size="sm" disabled={busy} onClick={() => setScoring(r)}>
+                  <ButtonStack className="mt-3">
+                    <Button variant="secondary" className="bg-background hover:bg-border" disabled={busy} onClick={() => setScoring(r)}>
                       Изменить счёт
-                    </Pill>
-                    <Pill size="sm" disabled={busy} onClick={() => setToDelete(r)}>
+                    </Button>
+                    <Button variant="ghost" disabled={busy} onClick={() => setToDelete(r)}>
                       Удалить партию
-                    </Pill>
-                  </div>
+                    </Button>
+                  </ButtonStack>
                 </div>
               )}
             </div>
           );
         })}
       </div>
+
+      <div className="flex-1" />
+      {/* Same place as «Напомнить в чат» on the «Игроки» tab. */}
+      <ActionBar>
+        {playing ? (
+          <Button size="lg" className="flex-1" disabled={busy} onClick={() => openBoard(playing.r)}>
+            <Maximize2 />
+            Табло
+          </Button>
+        ) : (
+          <Button size="lg" className="flex-1" disabled={busy || ready.length < 2} onClick={startClick}>
+            <Play />
+            Начать партию
+          </Button>
+        )}
+        {boardLink && (
+          <IconButton label="Табло на вечер" size={52} onClick={() => setLinkOpen(true)}>
+            <QrIcon />
+          </IconButton>
+        )}
+      </ActionBar>
 
       <AppModal
         isOpen={picking}

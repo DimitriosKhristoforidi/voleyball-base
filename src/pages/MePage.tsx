@@ -1,7 +1,7 @@
 /** /me — the «Я» tab: the card of the player this device remembers, or «Кто ты?». */
 import { useEffect, useMemo, useState } from "react";
 import { Users } from "lucide-react";
-import { Avatar, Banner, Button, EmptyState, ListRow, ScreenHeader, SearchField } from "@/components/ui";
+import { Avatar, Banner, Button, ButtonStack, EmptyState, ListRow, ScreenHeader, SearchField } from "@/components/ui";
 import { PublicShell } from "@/components/layout/PublicShell";
 import { PublicPlayerView } from "@/components/players/PublicPlayerView";
 import { PublicPlayerSkeleton, WhoListSkeleton } from "@/components/skeletons/ScreenSkeletons";
@@ -36,12 +36,12 @@ function MyCard({ id, onGone }: { id: string; onGone: () => void }) {
     return (
       <PublicShell>
         <Banner tone="danger">{query.error instanceof Error ? query.error.message : "Не удалось загрузить"}</Banner>
-        <div className="mt-4 flex gap-2">
+        <ButtonStack className="mt-4">
           <Button onClick={() => void query.refetch()}>Повторить</Button>
           <Button variant="secondary" onClick={onGone}>
             Это не я
           </Button>
-        </div>
+        </ButtonStack>
       </PublicShell>
     );
   }

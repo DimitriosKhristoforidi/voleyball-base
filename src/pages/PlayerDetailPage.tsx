@@ -9,6 +9,7 @@ import {
   Avatar,
   Banner,
   Button,
+  ButtonStack,
   Card,
   ConfirmDialog,
   EmptyState,
@@ -177,14 +178,14 @@ export default function PlayerDetailPage() {
               Нажал «Иду», а в списке его не было. Если это кто-то из своих, но без ника в карточке, —
               объедините, чтобы не было двух карточек.
             </p>
-            <div className="mt-3 flex flex-wrap gap-2">
-              <Button size="sm" onClick={() => void confirmNewcomer()} disabled={reviewBusy}>
+            <ButtonStack className="mt-3">
+              <Button onClick={() => void confirmNewcomer()} disabled={reviewBusy}>
                 Новый игрок, всё верно
               </Button>
-              <Button size="sm" variant="secondary" className="bg-background hover:bg-border" onClick={() => setMergeOpen(true)} disabled={reviewBusy}>
+              <Button variant="secondary" className="bg-background hover:bg-border" onClick={() => setMergeOpen(true)} disabled={reviewBusy}>
                 Это дубль…
               </Button>
-            </div>
+            </ButtonStack>
           </Card>
         )}
 

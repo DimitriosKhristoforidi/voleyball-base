@@ -569,7 +569,7 @@ export default function GameDetailPage() {
         ]}
       />
 
-      <div className={cn("mt-4 flex-1", reveal && "anim-enter")}>
+      <div className={cn("mt-4 flex flex-1 flex-col", reveal && "anim-enter")}>
         {tab === "teams" ? (
           <TeamsBoard
             gameId={game.id}

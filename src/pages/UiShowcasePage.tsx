@@ -36,6 +36,7 @@ import {
   Rating,
   ScreenHeader,
   useRevealAfterLoad,
+  ButtonStack,
   SearchField,
   SectionTitle,
   Segmented,
@@ -253,6 +254,15 @@ export default function UiShowcasePage() {
             <ListRow onClick={() => {}} title="Ср, 9 декабря" subtitle="20:00 – 22:00 · Школа №5" trailing={<span className="text-sm text-muted">0 игроков</span>} />
             <ListRow title="Неактивная строка" subtitle="muted" muted />
           </div>
+        </Section>
+
+        <Section title="ButtonStack · несколько действий в карточке">
+          <Card>
+            <ButtonStack>
+              <Button variant="money">Отметить оплату · 480 сом</Button>
+              <Button variant="ghost">Отклонить</Button>
+            </ButtonStack>
+          </Card>
         </Section>
 
         <Section title="EmptyState">

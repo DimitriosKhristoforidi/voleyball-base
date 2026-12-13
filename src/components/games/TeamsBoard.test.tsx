@@ -73,6 +73,17 @@ describe("TeamsBoard", () => {
     expect(onChanged).toHaveBeenCalled();
   });
 
+  it("keeps its actions in the bottom bar: «Составы в чат», «Разбить», «Новая команда»", async () => {
+    renderBoard({ participants: [part("А")] });
+    // No teams yet and no sender: nothing to send.
+    expect(screen.getByRole("button", { name: "Составы в чат" }).hasAttribute("disabled")).toBe(true);
+    fireEvent.click(screen.getByRole("button", { name: "Новая команда" }));
+    await waitFor(() => expect(svc.createMany).toHaveBeenCalledTimes(1));
+    const [, teams] = svc.createMany.mock.calls[0] as [string, { member_ids: string[] }[]];
+    expect(teams).toHaveLength(1);
+    expect(teams[0].member_ids).toEqual([]);
+  });
+
   it("can't split fewer than four players and says why", () => {
     renderBoard({ participants: [part("А"), part("Б"), part("В")] });
     expect(screen.getByRole("button", { name: /Разбить/ }).hasAttribute("disabled")).toBe(true);

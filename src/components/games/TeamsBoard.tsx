@@ -2,7 +2,7 @@ import { PLAYER_ALL_SKILL_FIELDS } from "@/types/domain";
 import { plural } from "@/lib/plural";
 import { Copy, Plus, Send, Shuffle, UserPen, X } from "lucide-react";
 import { useMemo, useState } from "react";
-import { ConfirmDialog, IconButton, Pill } from "@/components/ui";
+import { ActionBar, Button, ConfirmDialog, IconButton } from "@/components/ui";
 import { teamsService } from "@/services/gamesService";
 import { canPlay, playerStrengths, splitPlayers, teamCountFor, teamStrength } from "@/lib/teams";
 import { cn } from "@/lib/utils";
@@ -110,31 +110,8 @@ export function TeamsBoard({
   const canSend = onSendTeams != null && !busy && !teamsSending && teams.some((t) => t.members.length > 0);
 
   return (
-    <div>
-      <div className="mb-3 flex flex-wrap items-center gap-2">
-        <Pill
-          title="Создать новые команды по 6 из отмеченных «пришёл»"
-          disabled={busy || splitCount === 0}
-          onClick={() => setSplitAsk(true)}
-        >
-          <Shuffle />
-          Разбить
-        </Pill>
-        <Pill disabled={busy} onClick={() => createTeams([[]])}>
-          <Plus />
-          Команда
-        </Pill>
-        <Pill
-          variant="primary"
-          title="Отправить составы команд в Telegram-группу"
-          disabled={!canSend}
-          onClick={() => setSendOpen(true)}
-        >
-          <Send />
-          {teamsSending ? "Отправляем…" : "Составы в чат"}
-        </Pill>
-      </div>
-
+    // Fills the tab so the action bar sits at the bottom of the screen.
+    <div className="flex flex-1 flex-col">
       {splitCount === 0 && (
         <p className="mb-3 text-xs text-muted">Для «Разбить» нужно минимум 4 отмеченных «пришёл»</p>
       )}
@@ -147,7 +124,8 @@ export function TeamsBoard({
         <div className="rounded-[20px] bg-surface-secondary px-6 py-8 text-center">
           <p className="text-sm font-medium">Команд пока нет</p>
           <p className="mt-1 text-sm text-muted">
-            «Разбить» создаст команды по 6 из тех, кто пришёл. Или соберите команду сами.
+            «Разбить» <Shuffle className="inline size-4 align-[-2px]" aria-hidden /> внизу создаст команды по 6 из
+            тех, кто пришёл. Или соберите команду сами.
           </p>
         </div>
       ) : (
@@ -166,6 +144,27 @@ export function TeamsBoard({
           ))}
         </div>
       )}
+
+      <div className="flex-1" />
+      {/* Same place as «Напомнить в чат» on the «Игроки» tab. */}
+      <ActionBar>
+        <Button size="lg" className="flex-1" disabled={!canSend} onClick={() => setSendOpen(true)}>
+          <Send />
+          {teamsSending ? "Отправляем…" : "Составы в чат"}
+        </Button>
+        <IconButton
+          label="Разбить"
+          title="Создать новые команды по 6 из отмеченных «пришёл»"
+          size={52}
+          disabled={busy || splitCount === 0}
+          onClick={() => setSplitAsk(true)}
+        >
+          <Shuffle />
+        </IconButton>
+        <IconButton label="Новая команда" size={52} disabled={busy} onClick={() => createTeams([[]])}>
+          <Plus />
+        </IconButton>
+      </ActionBar>
 
       <TeamMembersSheet
         team={editTeam}

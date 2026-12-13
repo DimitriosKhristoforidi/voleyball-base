@@ -1,7 +1,7 @@
 import { useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { ImageUp, QrCode, Trash2 } from "lucide-react";
-import { Banner, Button, Card, ConfirmDialog, EmptyState, ScreenHeader } from "@/components/ui";
+import { Banner, Button, ButtonStack, Card, ConfirmDialog, EmptyState, ScreenHeader } from "@/components/ui";
 import { PageContainer } from "@/components/layout/PageContainer";
 import { PaymentQrSkeleton } from "@/components/skeletons/ScreenSkeletons";
 import { prepareQrImage } from "@/lib/qrImage";
@@ -70,8 +70,8 @@ export default function PaymentQrPage() {
             alt="Мой QR-код для оплаты"
             className="aspect-square w-full max-w-[280px] rounded-2xl bg-white object-contain"
           />
-          <div className="flex flex-wrap justify-center gap-2">
-            <Button variant="secondary" loading={uploading} onClick={pick}>
+          <ButtonStack className="w-full">
+            <Button variant="secondary" className="bg-background hover:bg-border" loading={uploading} onClick={pick}>
               <ImageUp />
               Заменить
             </Button>
@@ -79,7 +79,7 @@ export default function PaymentQrPage() {
               <Trash2 />
               Удалить
             </Button>
-          </div>
+          </ButtonStack>
         </Card>
       ) : (
         <EmptyState

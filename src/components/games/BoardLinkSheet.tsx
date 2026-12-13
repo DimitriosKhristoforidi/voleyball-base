@@ -1,6 +1,6 @@
 import { Copy, RefreshCw } from "lucide-react";
 import { useState } from "react";
-import { AppModal, Button, ConfirmDialog, Pill, QrCode } from "@/components/ui";
+import { AppModal, Button, ButtonStack, ConfirmDialog, QrCode } from "@/components/ui";
 import { getBoardUrl } from "@/lib/publicGameUrl";
 
 interface BoardLinkSheetProps {
@@ -51,16 +51,16 @@ export function BoardLinkSheet({ isOpen, token, onIssue, onClose }: BoardLinkShe
         <div className="mt-4 flex flex-col items-center gap-3">
           <QrCode value={url} label="QR табло" size={208} />
           <p className="w-full break-all rounded-xl bg-surface-secondary px-3 py-2 text-center text-sm select-all">{url}</p>
-          <div className="flex flex-wrap justify-center gap-2">
-            <Pill variant="primary" onClick={() => void copy()}>
+          <ButtonStack className="w-full">
+            <Button onClick={() => void copy()}>
               <Copy />
               {copied ? "Скопировано" : "Скопировать ссылку"}
-            </Pill>
-            <Pill disabled={busy} onClick={() => setAskNew(true)}>
+            </Button>
+            <Button variant="secondary" disabled={busy} onClick={() => setAskNew(true)}>
               <RefreshCw />
               Новая ссылка
-            </Pill>
-          </div>
+            </Button>
+          </ButtonStack>
         </div>
       ) : (
         <Button className="mt-4 w-full" disabled={busy} onClick={() => void issue()}>

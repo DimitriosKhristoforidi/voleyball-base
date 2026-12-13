@@ -27,6 +27,7 @@ export * from "./TapToggle";
 export * from "./alert-dialog";
 export * from "./badge";
 export * from "./button";
+export * from "./ButtonStack";
 export * from "./dialog";
 export * from "./dropdown-menu";
 export * from "./input";
