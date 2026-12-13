@@ -99,6 +99,9 @@ describe("boardGoneText", () => {
     expect(boardGoneText(new Error("round not playing"))).toBe("Партию уже завершили или отменили");
     expect(boardGoneText({ message: "round not playing" })).toBe("Партию уже завершили или отменили");
   });
+  it("names a round deleted elsewhere (finish_round: round not found)", () => {
+    expect(boardGoneText(new Error("round not found"))).toBe("Партию уже удалили или отменили");
+  });
   it("names a closed board", () => {
     const e = new Error("Табло этой игры уже закрыто");
     e.name = "BoardClosedError";

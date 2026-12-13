@@ -4,6 +4,17 @@ import type { InlineKeyboard } from "./bot-messages.ts";
 import type { ChoiceOption } from "./receipt-match.ts";
 import { formatDateHeading } from "./telegram-message.ts";
 
+/**
+ * Options for the bot's answer about a receipt: a reply to that receipt (so
+ * answers to several receipts in a row are not mixed up), with its buttons.
+ */
+export function receiptReplyOptions(keyboard: InlineKeyboard | undefined, replyTo: number | undefined) {
+  return {
+    ...(keyboard ? { reply_markup: keyboard } : {}),
+    ...(replyTo != null ? { reply_parameters: { message_id: replyTo, allow_sending_without_reply: true } } : {}),
+  };
+}
+
 export const START_PAY_TEXT =
   "Пришли сюда фото, скриншот или PDF чека об оплате — я сам отмечу оплату в списке 🧾";
 export const NOT_FOUND_TEXT =
