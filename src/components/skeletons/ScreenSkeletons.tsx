@@ -2,7 +2,6 @@
 import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { ChevronLeft, GitCompare } from "lucide-react";
-import { cn } from "@/lib/utils";
 import {
   Button,
   IconButton,
@@ -201,41 +200,51 @@ export function PlayerDetailSkeleton() {
 }
 
 /**
- * Inside PublicShell. «Ко всем игрокам» and «Сравнить» are real (the id is in
- * the address), only the player's data waits.
+ * Inside PublicShell. «Ко всем игрокам», «Сравнить» and the extra actions are
+ * real (the id is in the address), only the player's data waits.
  */
-export function PublicPlayerSkeleton({ id, back = true }: { id: string; back?: boolean }) {
+export function PublicPlayerSkeleton({ id, back = true, actions }: { id: string; back?: boolean; actions?: ReactNode }) {
   return (
-    <>
-      <div className={cn("flex items-center", back ? "justify-between" : "justify-end")}>
-        {back && (
-          <Button asChild variant="secondary" size="icon">
-            <Link to="/stats" aria-label="Ко всем игрокам" title="Ко всем игрокам">
-              <ChevronLeft />
-            </Link>
-          </Button>
-        )}
-        <Button asChild variant="secondary">
-          <Link to={`/stats/compare?a=${id}`}>
-            <GitCompare />
-            Сравнить
-          </Link>
-        </Button>
+    <div className="md:grid md:grid-cols-2 md:items-start md:gap-x-10">
+      <div>
+        <div className="flex items-center gap-3">
+          {back && (
+            <Button asChild variant="secondary" size="icon" className="shrink-0">
+              <Link to="/stats" aria-label="Ко всем игрокам" title="Ко всем игрокам">
+                <ChevronLeft />
+              </Link>
+            </Button>
+          )}
+          <SkeletonGroup className="flex min-w-0 flex-1 items-center gap-3">
+            <Skeleton className="size-16 shrink-0 rounded-full" />
+            <div className="flex min-w-0 flex-1 flex-col gap-2.5">
+              <Skeleton className="h-6 w-36 max-w-full rounded-lg" />
+              <Skeleton className="h-4 w-24 max-w-full" />
+            </div>
+          </SkeletonGroup>
+          <div className="flex shrink-0 flex-col items-end gap-1 sm:flex-row sm:items-center">
+            <Button asChild variant="secondary" className="max-sm:size-11 max-sm:px-0">
+              <Link to={`/stats/compare?a=${id}`} aria-label="Сравнить" title="Сравнить">
+                <GitCompare />
+                <span className="max-sm:hidden">Сравнить</span>
+              </Link>
+            </Button>
+            {actions}
+          </div>
+        </div>
+        <SkeletonGroup>
+          <Skeleton className="mt-4 h-6 w-24 rounded-full" />
+          <div className="mt-5 grid grid-cols-2 gap-2">
+            <Skeleton className="h-[76px] rounded-[20px]" />
+            <Skeleton className="h-[76px] rounded-[20px]" />
+          </div>
+        </SkeletonGroup>
       </div>
-      <PublicPlayerBodySkeleton />
-    </>
-  );
-}
-
-function PublicPlayerBodySkeleton() {
-  return (
-    <SkeletonGroup>
-      <PlayerHead />
-      <SectionTitleSkeleton />
-      <Skeleton className="h-[92px] w-full rounded-[20px]" />
-      <SectionTitleSkeleton action />
-      <RadarCardSkeleton />
-    </SkeletonGroup>
+      <SkeletonGroup>
+        <SectionTitleSkeleton action />
+        <RadarCardSkeleton />
+      </SkeletonGroup>
+    </div>
   );
 }
 
