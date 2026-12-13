@@ -48,9 +48,17 @@ export function ListRow({ to, onClick, leading, title, subtitle, trailing, muted
 }
 
 /** Small section heading for list screens. */
-export function SectionTitle({ children, action }: { children: ReactNode; action?: ReactNode }) {
+export function SectionTitle({
+  children,
+  action,
+  className,
+}: {
+  children: ReactNode;
+  action?: ReactNode;
+  className?: string;
+}) {
   return (
-    <div className="mb-1 mt-7 flex items-center justify-between">
+    <div className={cn("mb-1 mt-7 flex items-center justify-between", className)}>
       <h2 className="text-[13px] font-semibold uppercase tracking-wide text-muted">{children}</h2>
       {action}
     </div>

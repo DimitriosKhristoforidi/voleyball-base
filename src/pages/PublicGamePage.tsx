@@ -69,7 +69,7 @@ export default function PublicGamePage() {
           <Button asChild className="mt-1 shrink-0">
             <Link to={`/games/${game.id}/rate`} aria-label="Оценить игру">
               <Star />
-              Оценить<span className="hidden sm:inline">&nbsp;игру</span>
+              Оценить<span className="hidden sm:inline">игру</span>
             </Link>
           </Button>
         )}
