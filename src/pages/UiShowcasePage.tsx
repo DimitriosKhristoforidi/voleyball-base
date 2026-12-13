@@ -35,6 +35,7 @@ import {
   ProgressBar,
   Rating,
   ScreenHeader,
+  useRevealAfterLoad,
   SearchField,
   SectionTitle,
   Segmented,
@@ -270,6 +271,11 @@ export default function UiShowcasePage() {
             <Skeleton className="h-3 w-16" />
             <Skeleton className="mt-3 h-24 w-full rounded-2xl" />
           </Card>
+          <ScreenHeader title="Шапка настоящая" subtitle={<Skeleton inline className="h-4 w-24" />} />
+        </Section>
+
+        <Section title="Появление после загрузки · anim-enter, anim-stagger">
+          <RevealDemo />
         </Section>
 
         <Section title="Модалка · Шторка · Меню · Подтверждение">
@@ -361,4 +367,34 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 
 function Row({ children }: { children: ReactNode }) {
   return <div className="flex flex-wrap items-center gap-2">{children}</div>;
+}
+
+/** Replays the loading → content step: skeleton, then rows with the ladder. */
+function RevealDemo() {
+  const [loading, setLoading] = useState(false);
+  const reveal = useRevealAfterLoad(loading);
+  function replay() {
+    setLoading(true);
+    setTimeout(() => setLoading(false), 800);
+  }
+  return (
+    <div>
+      <Button variant="secondary" onClick={replay}>
+        Показать появление
+      </Button>
+      <div className="mt-3">
+        {loading ? (
+          <SkeletonGroup>
+            <SkeletonList rows={4} leading="avatar" />
+          </SkeletonGroup>
+        ) : (
+          <div className={reveal ? "anim-stagger" : undefined}>
+            {["Аня", "Бека", "Дима", "Эрлан"].map((n) => (
+              <ListRow key={n} leading={<Avatar name={n} />} title={n} subtitle="доигровщик" />
+            ))}
+          </div>
+        )}
+      </div>
+    </div>
+  );
 }

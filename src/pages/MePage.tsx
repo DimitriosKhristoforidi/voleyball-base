@@ -45,20 +45,24 @@ function MyCard({ id, onGone }: { id: string; onGone: () => void }) {
       </PublicShell>
     );
   }
+  const notMe = (
+    <div className="mb-1 flex justify-end">
+      <Button variant="ghost" size="sm" onClick={onGone}>
+        Это не я
+      </Button>
+    </div>
+  );
   if (!player) {
     return (
       <PublicShell>
-        <PublicPlayerSkeleton />
+        {notMe}
+        <PublicPlayerSkeleton id={id} back={false} />
       </PublicShell>
     );
   }
   return (
     <PublicShell>
-      <div className="mb-1 flex justify-end">
-        <Button variant="ghost" size="sm" onClick={onGone}>
-          Это не я
-        </Button>
-      </div>
+      {notMe}
       <PublicPlayerView player={player} back={false} />
     </PublicShell>
   );

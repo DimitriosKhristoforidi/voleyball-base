@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 import { Outlet, useMatch } from "react-router-dom";
-import { SkeletonGroup, SkeletonList, SkeletonScreenHeader } from "@/components/ui";
+import { RouteFallback } from "@/components/skeletons/RouteFallback";
 import { cn } from "@/lib/utils";
 import { BottomNav } from "./BottomNav";
 import { Header } from "./Header";
@@ -24,15 +24,8 @@ export function AppLayout() {
             showBottomNav ? "pb-24" : "pb-4",
           )}
         >
-          {/* Page code loads lazily: keep the nav, show a neutral page skeleton. */}
-          <Suspense
-            fallback={
-              <SkeletonGroup className="mx-auto w-full max-w-[720px]">
-                <SkeletonScreenHeader />
-                <SkeletonList rows={7} leading="avatar" />
-              </SkeletonGroup>
-            }
-          >
+          {/* Page code loads lazily: keep the nav and the screen title, skeleton for the rest. */}
+          <Suspense fallback={<RouteFallback className="mx-auto w-full max-w-[720px]" />}>
             <Outlet />
           </Suspense>
         </main>

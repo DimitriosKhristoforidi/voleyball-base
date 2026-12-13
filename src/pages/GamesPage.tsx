@@ -10,6 +10,7 @@ import {
   IconButton,
   ScreenHeader,
   SectionTitle,
+  useRevealAfterLoad,
 } from "@/components/ui";
 import { PageContainer } from "@/components/layout/PageContainer";
 import { GameFormModal } from "@/components/games/GameFormModal";
@@ -30,6 +31,7 @@ export default function GamesPage() {
   const past: GameDetail[] | null = showPast ? (pastQuery.data ?? null) : null;
   const pastLoading = showPast && pastQuery.isPending;
   const loading = upcomingQuery.isPending;
+  const reveal = useRevealAfterLoad(loading);
   const error =
     upcomingQuery.error instanceof Error
       ? upcomingQuery.error.message
@@ -46,8 +48,6 @@ export default function GamesPage() {
     await gamesService.create(payload);
     await invalidateGames(client);
   }
-
-  if (loading) return <GamesSkeleton />;
 
   return (
     <PageContainer narrow>
@@ -66,14 +66,16 @@ export default function GamesPage() {
         </Banner>
       )}
 
-      {upcoming.length === 0 ? (
+      {loading ? (
+        <GamesSkeleton />
+      ) : upcoming.length === 0 ? (
         <EmptyState
           title="Предстоящих игр нет"
           description="Создайте новую игру кнопкой «+»"
           icon={Volleyball}
         />
       ) : (
-        <div>
+        <div className={reveal ? "anim-stagger" : undefined}>
           {upcoming.map((g) => (
             <GameListRow key={g.id} game={g} />
           ))}

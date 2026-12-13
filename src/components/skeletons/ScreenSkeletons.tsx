@@ -1,12 +1,17 @@
 /* Per-screen loading skeletons: same boxes as the loaded screens, so nothing jumps. */
+import type { ReactNode } from "react";
+import { Link } from "react-router-dom";
+import { ChevronLeft, GitCompare } from "lucide-react";
+import { cn } from "@/lib/utils";
 import {
+  Button,
+  IconButton,
+  Segmented,
   Skeleton,
-  SkeletonBackRow,
   SkeletonGroup,
   SkeletonList,
   SkeletonScreenHeader,
 } from "@/components/ui";
-import { PageContainer } from "@/components/layout/PageContainer";
 
 function SectionTitleSkeleton({ action }: { action?: boolean }) {
   return (
@@ -64,74 +69,108 @@ export function PageSkeleton() {
   );
 }
 
+/*
+ * Screen bodies below go under the screen's real header: title, tabs and
+ * static buttons are drawn at once, only data is a placeholder.
+ */
+
 export function DashboardSkeleton() {
   return (
-    <PageContainer narrow>
-      <SkeletonGroup>
-        <SkeletonScreenHeader actions={2} />
-        <Skeleton className="h-[200px] w-full rounded-[20px]" />
-        <SectionTitleSkeleton />
-        <SkeletonList rows={4} leading="avatar" trailing="chevron" />
-        <SectionTitleSkeleton action />
-        <SkeletonList rows={2} trailing="chevron" />
-      </SkeletonGroup>
-    </PageContainer>
+    <SkeletonGroup>
+      <Skeleton className="h-[200px] w-full rounded-[20px]" />
+      <SectionTitleSkeleton />
+      <SkeletonList rows={4} leading="avatar" trailing="chevron" />
+      <SectionTitleSkeleton action />
+      <SkeletonList rows={2} trailing="chevron" />
+    </SkeletonGroup>
   );
 }
 
 export function GamesSkeleton() {
   return (
-    <PageContainer narrow>
-      <SkeletonGroup>
-        <SkeletonScreenHeader actions={1} />
-        <SkeletonList rows={5} leading="date" trailing="stack" />
-        <Skeleton className="mt-8 h-12 w-full rounded-full" />
-      </SkeletonGroup>
-    </PageContainer>
+    <SkeletonGroup>
+      <SkeletonList rows={5} leading="date" trailing="stack" />
+    </SkeletonGroup>
   );
 }
 
+/** Under the real header and search field. */
 export function PlayersSkeleton() {
   return (
-    <PageContainer narrow>
-      <SkeletonGroup>
-        <SkeletonScreenHeader subtitle actions={1} />
-        <Skeleton className="mb-2 h-12 w-full rounded-full" />
-        <SkeletonList rows={9} leading="avatar" />
-      </SkeletonGroup>
-    </PageContainer>
+    <SkeletonGroup>
+      <SkeletonList rows={9} leading="avatar" />
+    </SkeletonGroup>
   );
 }
 
 export function VenuesSkeleton() {
   return (
-    <PageContainer narrow>
-      <SkeletonGroup>
-        <SkeletonScreenHeader actions={1} />
-        <SkeletonList rows={3} trailing="round" />
-      </SkeletonGroup>
-    </PageContainer>
+    <SkeletonGroup>
+      <SkeletonList rows={3} trailing="round" />
+    </SkeletonGroup>
   );
 }
 
-export function GameDetailSkeleton() {
+type GameTab = "players" | "teams" | "rounds";
+
+/**
+ * Game screen while it loads: real «Назад» and section tabs, placeholders for
+ * the date, the money card and the tab body.
+ */
+export function GameDetailSkeleton({
+  onBack,
+  tab,
+  onTab,
+}: {
+  onBack: () => void;
+  tab: GameTab;
+  onTab: (tab: GameTab) => void;
+}) {
   return (
-    <PageContainer narrow>
-      <SkeletonGroup className="flex flex-col">
-        <SkeletonBackRow action />
-        <TitleBlock lines={2} className="mt-3" />
-        <Skeleton className="mt-4 h-[180px] w-full rounded-[20px]" />
-        <Skeleton className="mt-5 h-12 w-full rounded-full" />
-        <div className="mt-4 flex gap-2">
-          <Skeleton className="h-9 w-14 rounded-full" />
-          <Skeleton className="h-9 w-32 rounded-full" />
-          <Skeleton className="h-9 w-28 rounded-full" />
+    <>
+      <div className="flex flex-col gap-3">
+        <div className="flex items-center justify-between">
+          <IconButton label="Назад" onClick={onBack}>
+            <ChevronLeft />
+          </IconButton>
+          <Skeleton className="size-11 rounded-full" />
         </div>
-        <div className="mt-2">
-          <SkeletonList rows={6} leading="avatar" trailing="buttons" />
-        </div>
+        <SkeletonGroup>
+          <TitleBlock />
+        </SkeletonGroup>
+      </div>
+      <Skeleton className="mt-4 h-[180px] w-full rounded-[20px]" />
+      <Segmented
+        label="Раздел игры"
+        className="mt-5"
+        value={tab}
+        onChange={onTab}
+        options={[
+          { value: "players", label: "Игроки" },
+          { value: "teams", label: "Команды" },
+          { value: "rounds", label: "Партии" },
+        ]}
+      />
+      <SkeletonGroup className="mt-4 flex-1">
+        {tab === "players" ? (
+          <>
+            <div className="flex gap-2">
+              <Skeleton className="h-9 w-14 rounded-full" />
+              <Skeleton className="h-9 w-32 rounded-full" />
+              <Skeleton className="h-9 w-28 rounded-full" />
+            </div>
+            <div className="mt-2">
+              <SkeletonList rows={6} leading="avatar" trailing="buttons" />
+            </div>
+          </>
+        ) : (
+          <div className="flex flex-col gap-3">
+            <Skeleton className="h-[180px] w-full rounded-[20px]" />
+            <Skeleton className="h-[140px] w-full rounded-[20px]" />
+          </div>
+        )}
       </SkeletonGroup>
-    </PageContainer>
+    </>
   );
 }
 
@@ -150,27 +189,47 @@ function PlayerHead() {
   );
 }
 
+/** Under the real «Назад» / «Редактировать» row. */
 export function PlayerDetailSkeleton() {
   return (
-    <PageContainer narrow>
-      <SkeletonGroup>
-        <SkeletonBackRow action />
-        <PlayerHead />
-        <SectionTitleSkeleton />
-        <RadarCardSkeleton />
-      </SkeletonGroup>
-    </PageContainer>
+    <SkeletonGroup>
+      <PlayerHead />
+      <SectionTitleSkeleton />
+      <RadarCardSkeleton />
+    </SkeletonGroup>
   );
 }
 
-/** Inside PublicShell (brand row stays real). */
-export function PublicPlayerSkeleton() {
+/**
+ * Inside PublicShell. «Ко всем игрокам» and «Сравнить» are real (the id is in
+ * the address), only the player's data waits.
+ */
+export function PublicPlayerSkeleton({ id, back = true }: { id: string; back?: boolean }) {
+  return (
+    <>
+      <div className={cn("flex items-center", back ? "justify-between" : "justify-end")}>
+        {back && (
+          <Button asChild variant="secondary" size="icon">
+            <Link to="/stats" aria-label="Ко всем игрокам" title="Ко всем игрокам">
+              <ChevronLeft />
+            </Link>
+          </Button>
+        )}
+        <Button asChild variant="secondary">
+          <Link to={`/stats/compare?a=${id}`}>
+            <GitCompare />
+            Сравнить
+          </Link>
+        </Button>
+      </div>
+      <PublicPlayerBodySkeleton />
+    </>
+  );
+}
+
+function PublicPlayerBodySkeleton() {
   return (
     <SkeletonGroup>
-      <div className="flex items-center justify-between">
-        <Skeleton className="size-11 rounded-full" />
-        <Skeleton className="h-11 w-32 rounded-full" />
-      </div>
       <PlayerHead />
       <SectionTitleSkeleton />
       <Skeleton className="h-[92px] w-full rounded-[20px]" />
@@ -180,14 +239,10 @@ export function PublicPlayerSkeleton() {
   );
 }
 
-/** Inside PublicShell. */
+/** Under the real header and sort pills. */
 export function StatsSkeleton() {
   return (
     <SkeletonGroup>
-      <div className="mb-2 flex gap-2">
-        <Skeleton className="h-8 w-20 rounded-full" />
-        <Skeleton className="h-8 w-32 rounded-full" />
-      </div>
       <SkeletonList rows={9} leading="avatar" trailing="stack" />
     </SkeletonGroup>
   );
@@ -251,15 +306,12 @@ export function PublicGameSkeleton() {
   );
 }
 
-/** Rating page before the session arrives: brand row, game title, «Кто ты?» list. */
-export function RateWhoSkeleton() {
+/** Rating page before the session arrives: real brand row, game title and «Кто ты?» list waiting. */
+export function RateWhoSkeleton({ brand }: { brand: ReactNode }) {
   return (
     <SkeletonGroup>
       <div>
-        <div className="flex items-center gap-2">
-          <Skeleton className="size-8 rounded-full" />
-          <Skeleton className="h-4 w-24" />
-        </div>
+        {brand}
         <TitleBlock className="mt-3" />
       </div>
       {/* Loaded page has the header margin plus the section margin here. */}
@@ -273,108 +325,86 @@ export function RateWhoSkeleton() {
 
 export function RatingsSkeleton() {
   return (
-    <PageContainer narrow>
-      <SkeletonGroup>
-        <SkeletonScreenHeader subtitle actions={1} />
-        <SkeletonList rows={4} trailing="text" />
-      </SkeletonGroup>
-    </PageContainer>
+    <SkeletonGroup>
+      <SkeletonList rows={4} trailing="text" />
+    </SkeletonGroup>
   );
 }
 
+/** Under the real «Назад» and title: the game line and two submissions. */
 export function RatingLogSkeleton() {
   return (
-    <PageContainer narrow>
-      <SkeletonGroup className="flex flex-col gap-4">
-        <div>
-          <SkeletonBackRow />
-          <TitleBlock className="mt-3" />
-        </div>
-        {[0, 1].map((i) => (
-          <div key={i} className="rounded-[20px] bg-surface-secondary p-4">
-            <div className="flex items-center justify-between gap-3">
-              <Skeleton className="h-5 w-36" />
-              <Skeleton className="h-3.5 w-20" />
-            </div>
-            <Skeleton className="mt-2 h-3.5 w-28" />
-            {[0, 1].map((j) => (
-              <div key={j} className="mt-3 rounded-2xl bg-background p-3">
-                <div className="flex items-center justify-between">
-                  <Skeleton className="h-4 w-32" />
-                  <Skeleton className="h-6 w-10 rounded-full" />
-                </div>
-                <div className="mt-3 grid grid-cols-6 gap-x-1 gap-y-3">
-                  {Array.from({ length: 11 }, (_, k) => (
-                    <div key={k} className="flex flex-col items-center gap-1">
-                      <Skeleton className="h-2.5 w-7 rounded" />
-                      <Skeleton className="h-4 w-4 rounded" />
-                    </div>
-                  ))}
-                </div>
-              </div>
-            ))}
+    <SkeletonGroup className="flex flex-col gap-4">
+      {[0, 1].map((i) => (
+        <div key={i} className="rounded-[20px] bg-surface-secondary p-4">
+          <div className="flex items-center justify-between gap-3">
+            <Skeleton className="h-5 w-36" />
+            <Skeleton className="h-3.5 w-20" />
           </div>
-        ))}
-      </SkeletonGroup>
-    </PageContainer>
+          <Skeleton className="mt-2 h-3.5 w-28" />
+          {[0, 1].map((j) => (
+            <div key={j} className="mt-3 rounded-2xl bg-background p-3">
+              <div className="flex items-center justify-between">
+                <Skeleton className="h-4 w-32" />
+                <Skeleton className="h-6 w-10 rounded-full" />
+              </div>
+              <div className="mt-3 grid grid-cols-6 gap-x-1 gap-y-3">
+                {Array.from({ length: 11 }, (_, k) => (
+                  <div key={k} className="flex flex-col items-center gap-1">
+                    <Skeleton className="h-2.5 w-7 rounded" />
+                    <Skeleton className="h-4 w-4 rounded" />
+                  </div>
+                ))}
+              </div>
+            </div>
+          ))}
+        </div>
+      ))}
+    </SkeletonGroup>
   );
 }
 
 export function RatingAccessSkeleton() {
   return (
-    <PageContainer narrow>
-      <SkeletonGroup className="flex flex-col gap-4">
-        <div>
-          <SkeletonBackRow />
-          <TitleBlock className="mt-3" />
-        </div>
-        <SkeletonList rows={4} trailing="switch" />
-      </SkeletonGroup>
-    </PageContainer>
+    <SkeletonGroup>
+      <SkeletonList rows={4} trailing="switch" />
+    </SkeletonGroup>
   );
 }
 
 export function PaymentQrSkeleton() {
   return (
-    <PageContainer narrow>
-      <SkeletonGroup>
-        <SkeletonScreenHeader back subtitle />
-        <div className="flex flex-col items-center gap-4 rounded-[20px] bg-surface-secondary p-4">
-          <Skeleton className="aspect-square w-full max-w-[280px] rounded-2xl" />
-          <div className="flex gap-2">
-            <Skeleton className="h-11 w-32 rounded-full" />
-            <Skeleton className="h-11 w-28 rounded-full" />
-          </div>
+    <SkeletonGroup>
+      <div className="flex flex-col items-center gap-4 rounded-[20px] bg-surface-secondary p-4">
+        <Skeleton className="aspect-square w-full max-w-[280px] rounded-2xl" />
+        <div className="flex gap-2">
+          <Skeleton className="h-11 w-32 rounded-full" />
+          <Skeleton className="h-11 w-28 rounded-full" />
         </div>
-      </SkeletonGroup>
-    </PageContainer>
+      </div>
+    </SkeletonGroup>
   );
 }
 
 export function ReceiptsSkeleton() {
   return (
-    <PageContainer narrow>
-      <SkeletonGroup>
-        <SkeletonScreenHeader back subtitle />
-        <div className="flex flex-col gap-3">
-          {[0, 1].map((i) => (
-            <div key={i} className="flex flex-col gap-3 rounded-[20px] bg-surface-secondary p-4">
-              <div className="flex justify-between gap-3">
-                <Skeleton className="h-5 w-40" />
-                <Skeleton className="h-4 w-24" />
-              </div>
-              <Skeleton className="h-4 w-56" />
-              <Skeleton className="h-4 w-32" />
-              <Skeleton className="h-[260px] w-full rounded-2xl" />
-              <div className="flex gap-2">
-                <Skeleton className="h-11 w-40 rounded-full" />
-                <Skeleton className="h-11 w-32 rounded-full" />
-              </div>
-            </div>
-          ))}
+    <SkeletonGroup className="flex flex-col gap-3">
+      {[0, 1].map((i) => (
+        <div key={i} className="flex flex-col gap-3 rounded-[20px] bg-surface-secondary p-4">
+          <div className="flex justify-between gap-3">
+            <Skeleton className="h-5 w-40" />
+            <Skeleton className="h-4 w-24" />
+          </div>
+          <Skeleton className="h-4 w-56" />
+          <Skeleton className="h-4 w-32" />
+          <Skeleton className="h-[260px] w-full rounded-2xl" />
+          <div className="flex gap-2">
+            <Skeleton className="h-11 w-40 rounded-full" />
+            <Skeleton className="h-11 w-32 rounded-full" />
+          </div>
         </div>
-      </SkeletonGroup>
-    </PageContainer>
+      ))}
+    </SkeletonGroup>
   );
 }
 

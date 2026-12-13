@@ -5,7 +5,8 @@ import { IconButton } from "./IconButton";
 
 interface ScreenHeaderProps {
   title: string;
-  subtitle?: string;
+  /** Text, or an inline Skeleton while it loads. */
+  subtitle?: ReactNode;
   actions?: ReactNode;
   /** Where «Назад» leads: for screens outside the bottom tabs (QR, receipts…). */
   back?: string;

@@ -13,6 +13,7 @@ import {
   Pill,
   Rating,
   ScreenHeader,
+  useRevealAfterLoad,
 } from "@/components/ui";
 import { PublicShell } from "@/components/layout/PublicShell";
 import { positionsText } from "@/lib/players";
@@ -27,6 +28,7 @@ export default function StatsPage() {
 
   const statsQuery = usePublicStats();
   const stats: PublicStats | null = statsQuery.data ?? null;
+  const reveal = useRevealAfterLoad(!stats && !statsQuery.error);
   // A failed background refresh keeps what is already on screen.
   const error = !stats && statsQuery.error ? (statsQuery.error instanceof Error ? statsQuery.error.message : "Не удалось загрузить") : null;
 
@@ -52,21 +54,24 @@ export default function StatsPage() {
         }
       />
       {error && <Banner tone="danger" className="mb-3">{error}</Banner>}
+      {/* Sort pills are static: drawn at once, only the list waits. */}
+      {(!stats || players.length > 0) && !error && (
+        <div className="mb-2 flex gap-2">
+          <Pill variant="filter" size="sm" active={sort === "rating"} onClick={() => setSort("rating")}>
+            Рейтинг
+          </Pill>
+          <Pill variant="filter" size="sm" active={sort === "attendance"} onClick={() => setSort("attendance")}>
+            Посещаемость
+          </Pill>
+        </div>
+      )}
       {!stats && !error ? (
         <StatsSkeleton />
       ) : players.length === 0 ? (
         <EmptyState title="Пока пусто" description="Игроков ещё нет" icon={Volleyball} />
       ) : (
         <>
-          <div className="mb-2 flex gap-2">
-            <Pill variant="filter" size="sm" active={sort === "rating"} onClick={() => setSort("rating")}>
-              Рейтинг
-            </Pill>
-            <Pill variant="filter" size="sm" active={sort === "attendance"} onClick={() => setSort("attendance")}>
-              Посещаемость
-            </Pill>
-          </div>
-          <div>
+          <div className={reveal ? "anim-stagger" : undefined}>
             {players.map((p, i) => {
               // In the rating list only rated players get a place.
               const place = sort === "attendance" || p.rating != null ? i + 1 : null;

@@ -9,7 +9,9 @@ import {
   ConfirmDialog,
   EmptyState,
   Segmented,
+  useRevealAfterLoad,
 } from "@/components/ui";
+import { cn } from "@/lib/utils";
 import { PageContainer } from "@/components/layout/PageContainer";
 import { AddParticipantsModal } from "@/components/games/AddParticipantsModal";
 import { GameFormModal } from "@/components/games/GameFormModal";
@@ -91,6 +93,7 @@ export default function GameDetailPage() {
   const gameQuery = useGameDetail(gameId);
   const game = gameQuery.data ?? null;
   const loading = gameQuery.isPending;
+  const reveal = useRevealAfterLoad(loading);
   const activePlayers = useActivePlayers().data ?? [];
   const skillsByPlayer = useEffectiveSkills().data ?? NO_SKILLS;
   const [boardOpen, setBoardOpen] = useState(false);
@@ -473,7 +476,13 @@ export default function GameDetailPage() {
     });
   }
 
-  if (loading) return <GameDetailSkeleton />;
+  if (loading) {
+    return (
+      <PageContainer narrow className="flex min-h-[calc(100dvh-2rem)] flex-col">
+        <GameDetailSkeleton onBack={() => navigate("/games")} tab={tab} onTab={setTab} />
+      </PageContainer>
+    );
+  }
   if (!game || !breakdown) {
     return (
       <EmptyState
@@ -538,7 +547,7 @@ export default function GameDetailPage() {
         </Banner>
       )}
 
-      <div className="mt-4">
+      <div className={cn("mt-4", reveal && "anim-enter")}>
         <MoneyCard
           game={game}
           breakdown={breakdown}
@@ -560,7 +569,7 @@ export default function GameDetailPage() {
         ]}
       />
 
-      <div className="mt-4 flex-1">
+      <div className={cn("mt-4 flex-1", reveal && "anim-enter")}>
         {tab === "teams" ? (
           <TeamsBoard
             gameId={game.id}

@@ -247,6 +247,23 @@
 /* For hand-rolled popovers without Radix data-state. */
 .anim-pop-in { animation: pop-in 160ms var(--ease-out-soft); }
 
+/* Content that replaces a skeleton: fades in and rises a little. */
+@keyframes fade-up {
+  from { opacity: 0; translate: 0 6px; }
+}
+.anim-enter { animation: fade-up 220ms var(--ease-out-soft) both; }
+
+/* List rows after loading: a short ladder over the first 8 rows, the rest
+   come with the 8th (they are usually below the fold). */
+.anim-stagger > * { animation: fade-up 260ms var(--ease-out-soft) both; animation-delay: 210ms; }
+.anim-stagger > :nth-child(1) { animation-delay: 0ms; }
+.anim-stagger > :nth-child(2) { animation-delay: 30ms; }
+.anim-stagger > :nth-child(3) { animation-delay: 60ms; }
+.anim-stagger > :nth-child(4) { animation-delay: 90ms; }
+.anim-stagger > :nth-child(5) { animation-delay: 120ms; }
+.anim-stagger > :nth-child(6) { animation-delay: 150ms; }
+.anim-stagger > :nth-child(7) { animation-delay: 180ms; }
+
 /* Loading placeholder: translucent block with a light sweeping left → right.
    Animates background-position only (never transform). Reduced motion: the
    global rule below stops the sweep, the block stays. */

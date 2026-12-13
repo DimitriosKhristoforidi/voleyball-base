@@ -12,6 +12,7 @@ import {
   IconButton,
   ListRow,
   ScreenHeader,
+  useRevealAfterLoad,
 } from "@/components/ui";
 import { PageContainer } from "@/components/layout/PageContainer";
 import { VenueFormModal } from "@/components/venues/VenueFormModal";
@@ -24,6 +25,7 @@ export default function VenuesPage() {
   const venuesQuery = useVenues();
   const venues: Venue[] = venuesQuery.data ?? [];
   const loading = venuesQuery.isPending;
+  const reveal = useRevealAfterLoad(loading);
   const [actionError, setError] = useState<string | null>(null);
   const error =
     actionError ?? (venuesQuery.error instanceof Error ? venuesQuery.error.message : null);
@@ -61,8 +63,6 @@ export default function VenuesPage() {
     }
   }
 
-  if (loading) return <VenuesSkeleton />;
-
   return (
     <PageContainer narrow>
       <ScreenHeader
@@ -80,10 +80,12 @@ export default function VenuesPage() {
         </Banner>
       )}
 
-      {venues.length === 0 ? (
+      {loading ? (
+        <VenuesSkeleton />
+      ) : venues.length === 0 ? (
         <EmptyState title="Площадок ещё нет" description="Добавьте первую кнопкой «+»" icon={MapPin} />
       ) : (
-        <div>
+        <div className={reveal ? "anim-stagger" : undefined}>
           {venues.map((v) => (
             <div key={v.id} className="flex items-center gap-1 border-b border-border/70 last:border-b-0">
               <div className="min-w-0 flex-1 [&>*]:border-b-0">

@@ -15,6 +15,7 @@ export * from "./Pill";
 export * from "./PillGroup";
 export * from "./PositionsField";
 export * from "./ProgressBar";
+export * from "./Reveal";
 export * from "./QrCode";
 export * from "./Rating";
 export * from "./ScorePad";

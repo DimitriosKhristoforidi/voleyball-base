@@ -3,7 +3,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { RatingAccessSkeleton } from "@/components/skeletons/ScreenSkeletons";
 import { useNavigate } from "react-router-dom";
 import { ChevronLeft } from "lucide-react";
-import { AppSwitch, Banner, IconButton, ListRow, SkeletonGroup, SkeletonList } from "@/components/ui";
+import { AppSwitch, Banner, IconButton, ListRow } from "@/components/ui";
 import { PageContainer } from "@/components/layout/PageContainer";
 import { useRatingAccess } from "@/lib/useRatingAccess";
 import { ratingLogService } from "@/services/ratingLogService";
@@ -38,8 +38,7 @@ export default function RatingAccessPage() {
     }
   }
 
-  if (!access) return <RatingAccessSkeleton />;
-  if (!access.is_owner) return <NoRatingAccess />;
+  if (access && !access.is_owner) return <NoRatingAccess />;
 
   return (
     <PageContainer narrow className="flex flex-col gap-4">
@@ -51,12 +50,8 @@ export default function RatingAccessPage() {
         <p className="mt-1 text-[15px] text-muted">Кто из админов видит, кто кого как оценил.</p>
       </div>
       {(error ?? loadError) && <Banner tone="danger">{error ?? loadError}</Banner>}
-      {!rows ? (
-        !loadError && (
-          <SkeletonGroup>
-            <SkeletonList rows={4} trailing="switch" />
-          </SkeletonGroup>
-        )
+      {!access || !rows ? (
+        !loadError && <RatingAccessSkeleton />
       ) : (
         <div>
           {rows.map((r) => (

@@ -39,13 +39,21 @@ export default function PaymentQrPage() {
     }
   }
 
-  if (qr === undefined) return <PaymentQrSkeleton />;
+  const header = <ScreenHeader back="/" title="Мой QR-код" subtitle="Уходит в группу с напоминанием «С QR»" />;
+  if (qr === undefined) {
+    return (
+      <PageContainer narrow>
+        {header}
+        <PaymentQrSkeleton />
+      </PageContainer>
+    );
+  }
 
   const pick = () => input.current?.click();
 
   return (
     <PageContainer narrow>
-      <ScreenHeader back="/" title="Мой QR-код" subtitle="Уходит в группу с напоминанием «С QR»" />
+      {header}
       <input
         ref={input}
         type="file"

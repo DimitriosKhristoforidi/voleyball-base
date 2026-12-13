@@ -37,7 +37,15 @@ export default function ReceiptsPage() {
   const [notice, setNotice] = useState<string | null>(null);
   const loadError = query.error instanceof Error ? query.error.message : null;
 
-  if (query.isPending) return <ReceiptsSkeleton />;
+  const header = <ScreenHeader back="/" title="Чеки" subtitle="Бот не смог сам отметить оплату" />;
+  if (query.isPending) {
+    return (
+      <PageContainer narrow>
+        {header}
+        <ReceiptsSkeleton />
+      </PageContainer>
+    );
+  }
   const receipts = query.data ?? [];
 
   const done = (id: string, message: string) => {
@@ -53,7 +61,7 @@ export default function ReceiptsPage() {
 
   return (
     <PageContainer narrow>
-      <ScreenHeader back="/" title="Чеки" subtitle="Бот не смог сам отметить оплату" />
+      {header}
       {(error ?? loadError) && <Banner tone="danger" className="mb-3">{error ?? loadError}</Banner>}
       {notice && <Banner tone="success" className="mb-3">{notice}</Banner>}
       {receipts.length === 0 ? (

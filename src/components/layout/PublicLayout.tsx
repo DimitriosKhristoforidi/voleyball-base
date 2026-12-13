@@ -2,7 +2,7 @@ import { Suspense } from "react";
 import { Link, Outlet } from "react-router-dom";
 import { Volleyball } from "lucide-react";
 import { useAuth } from "@/lib/auth";
-import { SkeletonGroup, SkeletonList, SkeletonScreenHeader } from "@/components/ui";
+import { RouteFallback } from "@/components/skeletons/RouteFallback";
 import { PublicTabs } from "./PublicTabs";
 import { PUBLIC_COLUMN } from "./PublicShell";
 
@@ -35,10 +35,7 @@ export function PublicLayout() {
       <Suspense
         fallback={
           <div className="px-4 pt-4">
-            <SkeletonGroup className={PUBLIC_COLUMN}>
-              <SkeletonScreenHeader />
-              <SkeletonList rows={6} />
-            </SkeletonGroup>
+            <RouteFallback className={PUBLIC_COLUMN} rows={6} />
           </div>
         }
       >

@@ -2,7 +2,9 @@ import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
 /** One placeholder block. Size and shape come from className (h-4 w-32 rounded-full…). */
-export function Skeleton({ className }: { className?: string }) {
+export function Skeleton({ className, inline }: { className?: string; inline?: boolean }) {
+  // Inline: a span that can sit inside text (a header subtitle, a counter).
+  if (inline) return <span aria-hidden className={cn("skeleton inline-block rounded-lg align-middle", className)} />;
   return <div aria-hidden className={cn("skeleton rounded-lg", className)} />;
 }
 
