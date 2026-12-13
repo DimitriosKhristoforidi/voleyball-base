@@ -161,6 +161,43 @@ do $$ declare r json; begin
   update players set telegram_user_id = null where id = 'd1000000-0000-0000-0000-000000000003';
 end $$;
 
+\echo '  linked_to_other on yes: unique_violation from a concurrent writer'
+-- Simulates a writer that put the id on another player after our check:
+-- the update of players hits unique_violation.
+create function public.t_fake_conflict() returns trigger language plpgsql as $$
+begin
+  if new.telegram_user_id = 802 then
+    raise exception using errcode = 'unique_violation', message = 'duplicate key value violates unique constraint "players_telegram_user_id_key"';
+  end if;
+  return new;
+end $$;
+create trigger t_fake_conflict before update on players for each row execute function public.t_fake_conflict();
+do $$ declare r json; begin
+  r := telegram_check_identity(pg_temp.ch('zhenya'), 802, 'zhenya');
+  assert r->>'result' = 'ask', r::text;
+  r := telegram_answer_identity(pg_temp.ch('zhenya'), 802, true);
+  assert r->>'result' = 'linked_to_other', r::text;
+  assert (select status from player_identity_tokens where challenge = pg_temp.ch('zhenya')) = 'pending', 'token stays pending';
+  assert (select reject_reason from player_identity_tokens where challenge = pg_temp.ch('zhenya')) = 'linked_to_other';
+  assert (select telegram_user_id from players where id = 'd1000000-0000-0000-0000-000000000006') is null;
+end $$;
+drop trigger t_fake_conflict on players;
+drop function public.t_fake_conflict();
+
+\echo '  after «Это ты?» a stranger tap is answered but not recorded'
+do $$ declare r json; begin
+  r := telegram_check_identity(pg_temp.ch('zhenya'), 803, 'zhenya');
+  assert r->>'result' = 'ask', r::text;
+  assert telegram_check_identity(pg_temp.ch('zhenya'), 999, 'stranger')->>'result' = 'not_yours';
+  r := telegram_check_identity(pg_temp.ch('zhenya'), 501, 'zhenya');  -- Боря's id
+  assert r->>'result' = 'linked_to_other' and r->>'other_player_name' = 'Боря', r::text;
+  r := identity_status(pg_temp.ch('zhenya'), pg_temp.sec('zhenya'));
+  assert r->>'status' = 'pending' and r->>'reject_reason' is null and r->>'other_player_name' is null, r::text;
+  assert (select asked_user_id from player_identity_tokens where challenge = pg_temp.ch('zhenya')) = 803, 'owner still asked';
+  r := telegram_answer_identity(pg_temp.ch('zhenya'), 803, true);
+  assert r->>'result' = 'confirmed', r::text;
+end $$;
+
 \echo '  answer from other user'
 select pg_temp.start('boria2', 'd1000000-0000-0000-0000-000000000002');
 do $$ declare r json; begin

@@ -141,10 +141,14 @@ begin
   end if;
   select * into p from players where id = t.player_id;
 
+  -- Once the owner was asked «Это ты?», taps by others are answered but not
+  -- recorded: the site must not show «не твой» to the owner.
   select full_name into v_other from players where telegram_user_id = p_user_id and id <> p.id;
   if found then
-    update player_identity_tokens set reject_reason = 'linked_to_other', other_player_name = v_other
-    where id = t.id;
+    if t.asked_user_id is null then
+      update player_identity_tokens set reject_reason = 'linked_to_other', other_player_name = v_other
+      where id = t.id;
+    end if;
     return json_build_object('result', 'linked_to_other', 'other_player_name', v_other);
   end if;
 
@@ -158,8 +162,10 @@ begin
   end if;
 
   if not v_match then
-    update player_identity_tokens set reject_reason = 'not_yours', other_player_name = null
-    where id = t.id;
+    if t.asked_user_id is null then
+      update player_identity_tokens set reject_reason = 'not_yours', other_player_name = null
+      where id = t.id;
+    end if;
     return json_build_object('result', 'not_yours');
   end if;
 
@@ -198,7 +204,15 @@ begin
       where id = t.id;
       return json_build_object('result', 'linked_to_other', 'other_player_name', v_other);
     end if;
-    update players set telegram_user_id = p_user_id where id = p.id;
+    begin
+      update players set telegram_user_id = p_user_id where id = p.id;
+    exception when unique_violation then
+      -- Someone (telegram_rsvp, an admin) gave this id to another player meanwhile.
+      select full_name into v_other from players where telegram_user_id = p_user_id and id <> p.id;
+      update player_identity_tokens set reject_reason = 'linked_to_other', other_player_name = v_other
+      where id = t.id;
+      return json_build_object('result', 'linked_to_other', 'other_player_name', v_other);
+    end;
   elsif p.telegram_user_id <> p_user_id then
     -- The player got another Telegram id after «Это ты?» was asked.
     return json_build_object('result', 'expired');
