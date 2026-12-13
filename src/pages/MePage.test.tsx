@@ -49,20 +49,20 @@ describe("MePage", () => {
     expect(anya.compareDocumentPosition(bek) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Аня" }));
     expect(await screen.findByRole("heading", { name: "Аня" })).toBeTruthy();
-    expect(localStorage.getItem("vb-rate-me")).toBe("p1");
+    expect(JSON.parse(localStorage.getItem("vb-me")!).playerId).toBe("p1");
   });
 
   it("a remembered player sees their card; «Это не я» forgets them", async () => {
-    localStorage.setItem("vb-rate-me", "p1");
+    localStorage.setItem("vb-me", JSON.stringify({ playerId: "p1", secret: "mock-p1" }));
     open();
     expect(await screen.findByRole("heading", { name: "Аня" })).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Это не я" }));
     expect(await screen.findByText("Кто ты?")).toBeTruthy();
-    expect(localStorage.getItem("vb-rate-me")).toBeNull();
+    expect(localStorage.getItem("vb-me")).toBeNull();
   });
 
   it("«Сравнить» and «Это не я» sit beside the name, not in a row of their own", async () => {
-    localStorage.setItem("vb-rate-me", "p1");
+    localStorage.setItem("vb-me", JSON.stringify({ playerId: "p1", secret: "mock-p1" }));
     open();
     const name = await screen.findByRole("heading", { name: "Аня" });
     const row = name.closest("[data-row='head']")!;
@@ -71,10 +71,10 @@ describe("MePage", () => {
   });
 
   it("a remembered player who is gone gets «Кто ты?» and is forgotten", async () => {
-    localStorage.setItem("vb-rate-me", "gone");
+    localStorage.setItem("vb-me", JSON.stringify({ playerId: "gone", secret: "mock-gone" }));
     open();
     expect(await screen.findByText("Кто ты?")).toBeTruthy();
-    expect(localStorage.getItem("vb-rate-me")).toBeNull();
+    expect(localStorage.getItem("vb-me")).toBeNull();
   });
 
   it("search narrows the list", async () => {
@@ -86,7 +86,7 @@ describe("MePage", () => {
   });
 
   it("a load error still lets you retry or say «Это не я»", async () => {
-    localStorage.setItem("vb-rate-me", "p1");
+    localStorage.setItem("vb-me", JSON.stringify({ playerId: "p1", secret: "mock-p1" }));
     svc.getPlayer.mockRejectedValueOnce(new Error("Нет сети"));
     open();
     expect(await screen.findByText("Нет сети")).toBeTruthy();
@@ -95,12 +95,12 @@ describe("MePage", () => {
   });
 
   it("a load error: «Это не я» opens the list", async () => {
-    localStorage.setItem("vb-rate-me", "p1");
+    localStorage.setItem("vb-me", JSON.stringify({ playerId: "p1", secret: "mock-p1" }));
     svc.getPlayer.mockRejectedValueOnce(new Error("Нет сети"));
     open();
     await screen.findByText("Нет сети");
     fireEvent.click(screen.getByRole("button", { name: "Это не я" }));
     expect(await screen.findByText("Кто ты?")).toBeTruthy();
-    expect(localStorage.getItem("vb-rate-me")).toBeNull();
+    expect(localStorage.getItem("vb-me")).toBeNull();
   });
 });

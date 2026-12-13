@@ -43,8 +43,21 @@ describe("rating draft", () => {
 
   it("remembers who I am", () => {
     expect(loadMe()).toBeNull();
-    saveMe("p3");
-    expect(loadMe()).toBe("p3");
+    saveMe({ playerId: "p3", secret: "s" });
+    expect(loadMe()).toEqual({ playerId: "p3", secret: "s" });
+  });
+
+  it("drops the old unconfirmed vb-rate-me", () => {
+    localStorage.setItem("vb-rate-me", "x");
+    expect(loadMe()).toBeNull();
+    expect(localStorage.getItem("vb-rate-me")).toBeNull();
+  });
+
+  it("garbage in vb-me is null", () => {
+    localStorage.setItem("vb-me", "{oops");
+    expect(loadMe()).toBeNull();
+    localStorage.setItem("vb-me", JSON.stringify({ playerId: 1 }));
+    expect(loadMe()).toBeNull();
   });
 
   it("builds a submission from rated players only, in order", () => {
@@ -107,7 +120,7 @@ describe("rating draft", () => {
       expect(whoView(players, "zzz")).toEqual({ kind: "all" });
     });
     it("forgetMe clears the remembered player", () => {
-      saveMe("a");
+      saveMe({ playerId: "a", secret: "s" });
       forgetMe();
       expect(loadMe()).toBeNull();
     });

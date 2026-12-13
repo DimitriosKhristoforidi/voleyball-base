@@ -1,5 +1,5 @@
 /** Per-device memory for the rating page: who I am and unfinished drafts. */
-import type { RatingInput, SkillScores } from "@/types/domain";
+import type { DeviceMe, RatingInput, SkillScores } from "@/types/domain";
 
 export interface Draft {
   raterId: string;
@@ -13,7 +13,9 @@ export interface Draft {
 
 /** v2: the 1..10 scale; drafts from the old 1..5 page are ignored. */
 const DRAFT = (gameId: string) => `vb-rate-draft:v2:${gameId}`;
-const ME = "vb-rate-me";
+const ME = "vb-me";
+/** Before Telegram confirmation the device stored just a player id; that is not proof of who it is. */
+const OLD_ME = "vb-rate-me";
 
 function read(key: string): string | null {
   try {
@@ -43,8 +45,19 @@ export function loadDraft(gameId: string): Draft | null {
 }
 export const saveDraft = (gameId: string, d: Draft) => write(DRAFT(gameId), JSON.stringify(d));
 export const clearDraft = (gameId: string) => write(DRAFT(gameId), null);
-export const loadMe = () => read(ME);
-export const saveMe = (playerId: string) => write(ME, playerId);
+/** The confirmed player of this device and their secret; the old unconfirmed memory is dropped. */
+export function loadMe(): DeviceMe | null {
+  write(OLD_ME, null);
+  const raw = read(ME);
+  if (!raw) return null;
+  try {
+    const m = JSON.parse(raw) as DeviceMe;
+    return typeof m?.playerId === "string" && typeof m.secret === "string" ? m : null;
+  } catch {
+    return null;
+  }
+}
+export const saveMe = (me: DeviceMe) => write(ME, JSON.stringify(me));
 /** «Это не я»: the device stops assuming who is rating. */
 export const forgetMe = () => write(ME, null);
 

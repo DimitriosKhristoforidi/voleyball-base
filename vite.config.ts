@@ -19,6 +19,7 @@ const mockAliases = [
   "services/receiptsService",
   "services/roundsService",
   "services/boardService",
+  "services/identityService",
 ].map((p) => ({
   find: `@/${p}`,
   replacement: src(`mocks/${p.split("/")[1]}.ts`),

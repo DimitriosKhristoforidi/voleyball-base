@@ -9,10 +9,10 @@ import { forgetMe, loadMe, saveMe } from "@/lib/ratingDraft";
 import { usePublicPlayer, usePublicStats } from "@/queries/publicQueries";
 
 export default function MePage() {
-  const [meId, setMeId] = useState<string | null>(() => loadMe());
+  const [meId, setMeId] = useState<string | null>(() => loadMe()?.playerId ?? null);
 
   const pick = (id: string) => {
-    saveMe(id);
+    saveMe({ playerId: id, secret: "" });
     setMeId(id);
   };
   const forget = () => {

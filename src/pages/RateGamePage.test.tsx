@@ -34,16 +34,16 @@ afterEach(cleanup);
 
 describe("RateGamePage: remembered device", () => {
   it("a remembered player who already rated sees «Ты уже оценил», «Это не я» opens the full list", async () => {
-    localStorage.setItem("vb-rate-me", "a");
+    localStorage.setItem("vb-me", JSON.stringify({ playerId: "a", secret: "mock-a" }));
     await renderPage();
     expect(await screen.findByText("Ты уже оценил эту игру")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Это не я" }));
     expect(await screen.findByText("Марина Ли")).toBeTruthy();
-    expect(localStorage.getItem("vb-rate-me")).toBeNull();
+    expect(localStorage.getItem("vb-me")).toBeNull();
   });
 
   it("a remembered player who has not rated sees only their own name", async () => {
-    localStorage.setItem("vb-rate-me", "b");
+    localStorage.setItem("vb-me", JSON.stringify({ playerId: "b", secret: "mock-b" }));
     await renderPage();
     expect(await screen.findByText("Марина Ли")).toBeTruthy();
     expect(screen.queryByText("Алексей Ким")).toBeNull();

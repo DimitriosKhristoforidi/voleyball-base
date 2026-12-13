@@ -61,7 +61,7 @@ export default function RateGamePage() {
   const [draft, setDraft] = useState<Draft | null>(null);
   const [sending, setSending] = useState(false);
   // Who this device rated as last time; «Это не я» forgets it.
-  const [remembered, setRemembered] = useState<string | null>(() => loadMe());
+  const [remembered, setRemembered] = useState<string | null>(() => loadMe()?.playerId ?? null);
 
   const load = useCallback(async () => {
     try {
@@ -124,7 +124,7 @@ export default function RateGamePage() {
   }
 
   function pickMe(playerId: string) {
-    saveMe(playerId);
+    saveMe({ playerId, secret: "" });
     setRemembered(playerId);
     setError(null);
     update({ raterId: playerId, index: 0, scores: {} });
@@ -136,7 +136,7 @@ export default function RateGamePage() {
     setSending(true);
     setError(null);
     try {
-      await ratingsService.submit(id, draft.raterId, buildSubmission(others.map((p) => p.id), draft.scores));
+      await ratingsService.submit(id, loadMe()?.secret ?? "", buildSubmission(others.map((p) => p.id), draft.scores));
       clearDraft(id);
       setStep("done");
     } catch (e) {

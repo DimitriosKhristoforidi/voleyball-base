@@ -48,8 +48,10 @@ export const ratingsService: typeof Real.ratingsService = {
     return session;
   },
 
-  async submit(gameId, raterId, ratings) {
+  async submit(gameId, secret, ratings) {
     await sleep(300);
+    const raterId = secret.startsWith("mock-") ? secret.slice(5) : "";
+    if (!db.players.some((p) => p.id === raterId)) throw new RatingError("invalid_identity");
     const g = db.games.find((x) => x.id === gameId);
     if (!g || ratingWindow(g, todayInBishkek()) !== "open") throw new RatingError("rating_closed");
     if (!attended(gameId, raterId)) throw new RatingError("not_attended");
