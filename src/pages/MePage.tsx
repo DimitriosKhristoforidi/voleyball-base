@@ -1,29 +1,97 @@
 /** /me — the «Я» tab: the card of the player this device remembers, or «Кто ты?». */
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { Users } from "lucide-react";
 import { Avatar, Banner, Button, ButtonStack, EmptyState, ListRow, ScreenHeader, SearchField } from "@/components/ui";
 import { PublicShell } from "@/components/layout/PublicShell";
 import { PublicPlayerView } from "@/components/players/PublicPlayerView";
 import { PublicPlayerSkeleton, WhoListSkeleton } from "@/components/skeletons/ScreenSkeletons";
+import { ConfirmIdentity } from "@/components/identity/ConfirmIdentity";
 import { forgetMe, loadMe, saveMe } from "@/lib/ratingDraft";
+import { identityService } from "@/services/identityService";
+import type { DeviceMe } from "@/types/domain";
 import { usePublicPlayer, usePublicStats } from "@/queries/publicQueries";
 
+type Chosen = { id: string; name: string };
+
 export default function MePage() {
-  const [meId, setMeId] = useState<string | null>(() => loadMe()?.playerId ?? null);
+  const [stored] = useState(loadMe);
+  // The device's player, checked against the server before the card is shown.
+  const [me, setMe] = useState<DeviceMe | null>(null);
+  const [checking, setChecking] = useState(stored !== null);
+  // Who «Кто ты?» is confirming now / whose card is shown without remembering (no Telegram).
+  const [confirming, setConfirming] = useState<Chosen | null>(null);
+  const [guest, setGuest] = useState<Chosen | null>(null);
 
-  const pick = (id: string) => {
-    saveMe({ playerId: id, secret: "" });
-    setMeId(id);
-  };
+  useEffect(() => {
+    if (!stored) return;
+    let alive = true;
+    identityService
+      .check(stored.secret)
+      .then((playerId) => {
+        if (!alive) return;
+        if (playerId === stored.playerId) setMe(stored);
+        else forgetMe(); // expired, withdrawn, merged or deleted
+      })
+      .catch(() => {
+        // Network error: not confirmed for now, but the device keeps its secret.
+      })
+      .finally(() => alive && setChecking(false));
+    return () => {
+      alive = false;
+    };
+  }, [stored]);
+
+  /** «Это не я» on a confirmed player: forget here and on the server (in the background). */
   const forget = () => {
+    const current = loadMe();
+    if (current) identityService.forget(current.secret).catch(() => {});
     forgetMe();
-    setMeId(null);
+    setMe(null);
   };
 
-  return meId ? <MyCard id={meId} onGone={forget} /> : <WhoAreYou onPick={pick} />;
+  if (me) return <MyCard id={me.playerId} onGone={forget} />;
+  if (checking && stored) {
+    return (
+      <PublicShell>
+        <PublicPlayerSkeleton id={stored.playerId} back={false} />
+      </PublicShell>
+    );
+  }
+  if (guest) {
+    return (
+      <MyCard
+        id={guest.id}
+        onGone={() => setGuest(null)}
+        banner={<Banner tone="info" className="mb-3">Чтобы запомнить тебя на этом устройстве, нужен Telegram</Banner>}
+      />
+    );
+  }
+  if (confirming) {
+    return (
+      <PublicShell>
+        <ScreenHeader title="Кто ты?" subtitle="Выбери себя и подтверди в Telegram" />
+        <ConfirmIdentity
+          key={confirming.id}
+          playerName={confirming.name}
+          playerId={confirming.id}
+          onConfirmed={(next) => {
+            saveMe(next);
+            setMe(next);
+            setConfirming(null);
+          }}
+          onNotMe={() => setConfirming(null)}
+          onNoTelegram={() => {
+            setGuest(confirming);
+            setConfirming(null);
+          }}
+        />
+      </PublicShell>
+    );
+  }
+  return <WhoAreYou onPick={(id, name) => setConfirming({ id, name })} />;
 }
 
-function MyCard({ id, onGone }: { id: string; onGone: () => void }) {
+function MyCard({ id, onGone, banner }: { id: string; onGone: () => void; banner?: ReactNode }) {
   const query = usePublicPlayer(id);
   const player = query.data;
 
@@ -53,18 +121,20 @@ function MyCard({ id, onGone }: { id: string; onGone: () => void }) {
   if (!player) {
     return (
       <PublicShell>
+        {banner}
         <PublicPlayerSkeleton id={id} back={false} actions={notMe} />
       </PublicShell>
     );
   }
   return (
     <PublicShell>
+      {banner}
       <PublicPlayerView player={player} back={false} actions={notMe} />
     </PublicShell>
   );
 }
 
-function WhoAreYou({ onPick }: { onPick: (id: string) => void }) {
+function WhoAreYou({ onPick }: { onPick: (id: string, name: string) => void }) {
   const [search, setSearch] = useState("");
   const query = usePublicStats();
   const stats = query.data;
@@ -79,7 +149,7 @@ function WhoAreYou({ onPick }: { onPick: (id: string) => void }) {
 
   return (
     <PublicShell>
-      <ScreenHeader title="Кто ты?" subtitle="Выбери себя — устройство запомнит" />
+      <ScreenHeader title="Кто ты?" subtitle="Выбери себя и подтверди в Telegram" />
       {error && <Banner tone="danger" className="mb-3">{error}</Banner>}
       {!stats && !error ? (
         <WhoListSkeleton />
@@ -95,7 +165,7 @@ function WhoAreYou({ onPick }: { onPick: (id: string) => void }) {
                   key={p.id}
                   leading={<Avatar name={p.full_name} />}
                   title={p.full_name}
-                  onClick={() => onPick(p.id)}
+                  onClick={() => onPick(p.id, p.full_name)}
                 />
               ))}
             </div>
