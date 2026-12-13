@@ -268,8 +268,9 @@ React Router 6, Supabase. Пакетный менеджер — **pnpm**.
   `OCR_SPACE_API_KEY`, `FUNCTION_SECRET` (секрет вебхука; вебхук на проде пока
   зарегистрирован с токеном бота в адресе — это принимается с предупреждением
   в логе, токен виден в логах запросов; после перерегистрации скриптом
-  `scripts/telegram-set-webhook.mjs` ветку с токеном убрать); по желанию `CRON_SECRET` (заголовок
-  `x-cron-secret` от pg_cron) и `TELEGRAM_BOT_USERNAME`. Подробнее
+  `scripts/telegram-set-webhook.mjs` ветку с токеном убрать); по желанию `CRON_SECRET` (сейчас не задан: задавать
+  только вместе с заголовком `x-cron-secret` в задаче pg_cron, иначе
+  `scheduled-tasks` отвечает 401) и `TELEGRAM_BOT_USERNAME`. Подробнее
   в `docs/TELEGRAM_BOT.md`.
 - `scheduled-tasks` дёргает pg_cron каждую минуту (команда в
   `docs/TELEGRAM_BOT.md`); расписание живёт на проде, не в миграциях.
