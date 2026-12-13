@@ -144,7 +144,7 @@ describe("Rating", () => {
 
   it("read-only shows the value with one decimal", () => {
     render(<Rating label="Рейтинг" value={7.4} />);
-    expect(screen.getByLabelText("Рейтинг: 7.4").textContent).toContain("7.4");
+    expect(screen.getByLabelText("Рейтинг: 7,4").textContent).toContain("7,4");
   });
 });
 

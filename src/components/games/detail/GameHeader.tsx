@@ -52,7 +52,7 @@ export function GameHeader({ game, onBack, menu }: GameHeaderProps) {
                   href={venue.map_url}
                   target="_blank"
                   rel="noreferrer noopener"
-                  className="inline-flex items-center gap-0.5 text-foreground underline-offset-4 hover:underline"
+                  className="-my-2.5 inline-flex items-center gap-0.5 py-2.5 text-foreground underline-offset-4 hover:underline"
                 >
                   {venue.name}
                   <MapPin className="size-3.5" />

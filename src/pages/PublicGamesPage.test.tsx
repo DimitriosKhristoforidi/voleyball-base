@@ -43,10 +43,12 @@ describe("PublicGamesPage", () => {
     });
     expect(await screen.findByText("Ближайшие")).toBeTruthy();
     expect(screen.getByText("Прошедшие")).toBeTruthy();
-    expect(screen.getAllByText("идут 4 из 14").length).toBeGreaterThan(0);
+    expect(screen.getByText("идут 4 из 14")).toBeTruthy();
+    expect(screen.getByText("было 4")).toBeTruthy(); // past game
+    expect(screen.queryByText("идут 4 из 14 · отменена")).toBeNull();
     expect(screen.getByText("идут 7")).toBeTruthy();
     expect(screen.getByText("идёт партия 18:15")).toBeTruthy();
-    expect(screen.getByText(/Время уточняется/)).toBeTruthy();
+    expect(screen.getByText(/время уточняется/)).toBeTruthy();
     expect(screen.getByText("отменена")).toBeTruthy();
     expect(screen.getAllByRole("link")[0].getAttribute("href")).toBe("/games/g1/view");
   });

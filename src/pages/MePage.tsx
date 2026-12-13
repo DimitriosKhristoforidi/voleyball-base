@@ -1,10 +1,10 @@
 /** /me — the «Я» tab: the card of the player this device remembers, or «Кто ты?». */
 import { useEffect, useMemo, useState } from "react";
 import { Users } from "lucide-react";
-import { Banner, Button, EmptyState, ListRow, ScreenHeader, SearchField } from "@/components/ui";
+import { Avatar, Banner, Button, ButtonStack, EmptyState, ListRow, ScreenHeader, SearchField } from "@/components/ui";
 import { PublicShell } from "@/components/layout/PublicShell";
 import { PublicPlayerView } from "@/components/players/PublicPlayerView";
-import { PublicPlayerSkeleton, StatsSkeleton } from "@/components/skeletons/ScreenSkeletons";
+import { PublicPlayerSkeleton, WhoListSkeleton } from "@/components/skeletons/ScreenSkeletons";
 import { forgetMe, loadMe, saveMe } from "@/lib/ratingDraft";
 import { usePublicPlayer, usePublicStats } from "@/queries/publicQueries";
 
@@ -36,28 +36,34 @@ function MyCard({ id, onGone }: { id: string; onGone: () => void }) {
     return (
       <PublicShell>
         <Banner tone="danger">{query.error instanceof Error ? query.error.message : "Не удалось загрузить"}</Banner>
-        <div className="mt-4 flex gap-2">
+        <ButtonStack className="mt-4">
           <Button onClick={() => void query.refetch()}>Повторить</Button>
           <Button variant="secondary" onClick={onGone}>
             Это не я
           </Button>
-        </div>
+        </ButtonStack>
       </PublicShell>
     );
   }
+  const notMe = (
+    <div className="mb-1 flex justify-end">
+      <Button variant="ghost" size="sm" onClick={onGone}>
+        Это не я
+      </Button>
+    </div>
+  );
   if (!player) {
     return (
       <PublicShell>
-        <PublicPlayerSkeleton />
+        {notMe}
+        <PublicPlayerSkeleton id={id} back={false} />
       </PublicShell>
     );
   }
   return (
     <PublicShell>
+      {notMe}
       <PublicPlayerView player={player} back={false} />
-      <Button variant="secondary" className="mt-6 w-full" onClick={onGone}>
-        Это не я
-      </Button>
     </PublicShell>
   );
 }
@@ -80,7 +86,7 @@ function WhoAreYou({ onPick }: { onPick: (id: string) => void }) {
       <ScreenHeader title="Кто ты?" subtitle="Выбери себя — устройство запомнит" />
       {error && <Banner tone="danger" className="mb-3">{error}</Banner>}
       {!stats && !error ? (
-        <StatsSkeleton />
+        <WhoListSkeleton />
       ) : stats ? (
         <>
           <SearchField value={search} onChange={setSearch} placeholder="Найти себя" className="mb-3" />
@@ -89,7 +95,12 @@ function WhoAreYou({ onPick }: { onPick: (id: string) => void }) {
           ) : (
             <div className="flex flex-col">
               {players.map((p) => (
-                <ListRow key={p.id} title={p.full_name} onClick={() => onPick(p.id)} />
+                <ListRow
+                  key={p.id}
+                  leading={<Avatar name={p.full_name} />}
+                  title={p.full_name}
+                  onClick={() => onPick(p.id)}
+                />
               ))}
             </div>
           )}

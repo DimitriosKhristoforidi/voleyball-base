@@ -12,6 +12,18 @@ interface BaseFieldProps {
   isRequired?: boolean;
   isDisabled?: boolean;
   className?: string;
+  /** Shown under the field in red (our own validation, not the browser's). */
+  errorMessage?: string | null;
+}
+
+/** Red hint under a field. */
+export function FieldError({ id, message }: { id?: string; message?: string | null }) {
+  if (!message) return null;
+  return (
+    <p id={id} role="alert" className="text-sm text-danger">
+      {message}
+    </p>
+  );
 }
 
 interface AppInputProps extends BaseFieldProps {
@@ -44,6 +56,7 @@ export function AppInput({
   autoComplete,
   variant,
   className,
+  errorMessage,
 }: AppInputProps) {
   const id = useId();
   return (
@@ -67,7 +80,10 @@ export function AppInput({
         value={value}
         onChange={(e) => onChange(e.target.value)}
         className={className}
+        aria-invalid={errorMessage ? true : undefined}
+        aria-describedby={errorMessage ? `${id}-error` : undefined}
       />
+      <FieldError id={`${id}-error`} message={errorMessage} />
     </div>
   );
 }

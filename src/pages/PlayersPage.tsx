@@ -13,6 +13,8 @@ import {
   ListRow,
   Rating,
   ScreenHeader,
+  Skeleton,
+  useRevealAfterLoad,
   SearchField,
   SectionTitle,
 } from "@/components/ui";
@@ -41,6 +43,7 @@ export default function PlayersPage() {
     [effectiveRows],
   );
   const loading = playersQuery.isPending;
+  const reveal = useRevealAfterLoad(loading);
   const error = playersQuery.error instanceof Error ? playersQuery.error.message : null;
   const [search, setSearch] = useState("");
   const [formOpen, setFormOpen] = useState(false);
@@ -66,13 +69,13 @@ export default function PlayersPage() {
     await invalidatePlayers(client);
   }
 
-  if (loading) return <PlayersSkeleton />;
-
   return (
     <PageContainer narrow>
       <ScreenHeader
         title="Игроки"
-        subtitle={`${players.filter((p) => p.is_active).length} активных`}
+        subtitle={
+          loading ? <Skeleton inline className="h-4 w-24" /> : `${players.filter((p) => p.is_active).length} активных`
+        }
         actions={
           <>
             {/* Public stats (/stats): the same page the group sees, no login. */}
@@ -97,7 +100,9 @@ export default function PlayersPage() {
         </Banner>
       )}
 
-      {filtered.length === 0 ? (
+      {loading ? (
+        <PlayersSkeleton />
+      ) : filtered.length === 0 ? (
         <EmptyState
           title={search ? "Игроки не найдены" : "Игроков ещё нет"}
           description={search ? "Попробуйте другой запрос" : "Добавьте первого игрока кнопкой «+»"}
@@ -122,7 +127,9 @@ export default function PlayersPage() {
               <SectionTitle>Все</SectionTitle>
             </>
           )}
-          <div>{active.map((p) => <PlayerRow key={p.id} player={p} rating={ratings.get(p.id)} />)}</div>
+          <div className={reveal ? "anim-stagger" : undefined}>
+            {active.map((p) => <PlayerRow key={p.id} player={p} rating={ratings.get(p.id)} />)}
+          </div>
           {inactive.length > 0 && (
             <>
               <SectionTitle>Неактивные · {inactive.length}</SectionTitle>

@@ -20,7 +20,7 @@ import {
 } from "@/components/ui";
 import { ratingsService } from "@/services/ratingsService";
 import { RatingError } from "@/services/ratingErrors";
-import { formatDateHeadingRu, formatTimeRange } from "@/lib/date";
+import { formatDateHeadingRu, formatTimeOrTbd } from "@/lib/date";
 import {
   buildSubmission,
   cardValues,
@@ -160,7 +160,24 @@ export default function RateGamePage() {
     }
   }
 
-  if (loading) return <Shell><RateWhoSkeleton /></Shell>;
+  const brand = (
+    <div className="flex items-center justify-between gap-3">
+      <div className="flex items-center gap-2 text-[15px] font-semibold text-muted">
+        <span className="flex size-8 items-center justify-center rounded-full bg-accent text-accent-foreground">
+          <Volleyball className="size-4" />
+        </span>
+        Оценка игры
+      </div>
+      <Link
+        to={`/games/${id}/view`}
+        className="-mr-2 inline-flex min-h-11 items-center rounded-full px-3 text-sm font-medium text-muted hover:text-foreground"
+      >
+        К игре
+      </Link>
+    </div>
+  );
+
+  if (loading) return <Shell><RateWhoSkeleton brand={brand} /></Shell>;
   if (!session) {
     return (
       <Shell>
@@ -171,17 +188,12 @@ export default function RateGamePage() {
 
   const header = (
     <div className="mb-5">
-      <div className="flex items-center gap-2 text-[15px] font-semibold text-muted">
-        <span className="flex size-8 items-center justify-center rounded-full bg-accent text-accent-foreground">
-          <Volleyball className="size-4" />
-        </span>
-        Оценка игры
-      </div>
+      {brand}
       <h1 className="mt-3 text-[28px] font-bold leading-tight tracking-tight">
         {formatDateHeadingRu(session.game.game_date)}
       </h1>
       <p className="mt-1 text-[15px] text-muted">
-        {[formatTimeRange(session.game.start_time, session.game.end_time), session.game.venue_name]
+        {[formatTimeOrTbd(session.game.start_time, session.game.end_time), session.game.venue_name]
           .filter(Boolean)
           .join(" · ")}
       </p>

@@ -29,8 +29,12 @@ createRoot(root).render(
           <Suspense fallback={<PageSkeleton />}>
             <App />
           </Suspense>
-          <Analytics />
-          <SpeedInsights />
+          {import.meta.env.PROD && (
+            <>
+              <Analytics />
+              <SpeedInsights />
+            </>
+          )}
         </AuthProvider>
         </PersistQueryClientProvider>
       </ThemeProvider>

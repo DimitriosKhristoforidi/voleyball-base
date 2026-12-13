@@ -67,8 +67,8 @@ export function useDashboard() {
 /** Any change to players: lists, cards, skills and the home screen counters. */
 export async function invalidatePlayers(client: QueryClient): Promise<void> {
   await Promise.all([
-    client.invalidateQueries({ queryKey: ["players"] }),
-    client.invalidateQueries({ queryKey: ["player"] }),
+    client.invalidateQueries({ queryKey: qk.all.players }),
+    client.invalidateQueries({ queryKey: qk.all.playerCards }),
     client.invalidateQueries({ queryKey: qk.effectiveSkills }),
     client.invalidateQueries({ queryKey: qk.dashboard }),
   ]);
@@ -77,7 +77,7 @@ export async function invalidatePlayers(client: QueryClient): Promise<void> {
 /** Any change to games: both lists and the home screen. */
 export async function invalidateGames(client: QueryClient): Promise<void> {
   await Promise.all([
-    client.invalidateQueries({ queryKey: ["games"] }),
+    client.invalidateQueries({ queryKey: qk.all.games }),
     client.invalidateQueries({ queryKey: qk.dashboard }),
   ]);
 }
@@ -87,7 +87,7 @@ export async function afterMerge(client: QueryClient, duplicateId: string): Prom
   client.removeQueries({ queryKey: qk.player(duplicateId) });
   await Promise.all([
     invalidatePlayers(client),
-    client.invalidateQueries({ queryKey: ["game"] }),
+    client.invalidateQueries({ queryKey: qk.all.gameDetails }),
     invalidateGames(client),
   ]);
 }

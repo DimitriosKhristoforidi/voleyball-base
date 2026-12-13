@@ -44,8 +44,9 @@ describe("MePage", () => {
     open();
     expect(await screen.findByText("Кто ты?")).toBeTruthy();
     await screen.findByRole("button", { name: "Аня" });
-    const names = screen.getAllByRole("button").map((b) => b.textContent);
-    expect(names.indexOf("Аня")).toBeLessThan(names.indexOf("Бек"));
+    const anya = screen.getByRole("button", { name: "Аня" });
+    const bek = screen.getByRole("button", { name: "Бек" });
+    expect(anya.compareDocumentPosition(bek) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Аня" }));
     expect(await screen.findByRole("heading", { name: "Аня" })).toBeTruthy();
     expect(localStorage.getItem("vb-rate-me")).toBe("p1");

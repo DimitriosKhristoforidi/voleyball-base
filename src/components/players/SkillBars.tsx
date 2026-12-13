@@ -5,6 +5,7 @@ import {
   type PlayerSkillField,
   type SkillValues,
 } from "@/types/domain";
+import { formatDecimal } from "@/lib/number";
 
 /** Bars per skill with an optional group-average tick. */
 export function SkillBars({
@@ -38,7 +39,7 @@ export function SkillBars({
                 />
               )}
             </div>
-            <span className="w-8 shrink-0 text-right text-sm font-medium tabular-nums">{v ?? "—"}</span>
+            <span className="w-8 shrink-0 text-right text-sm font-medium tabular-nums">{v != null ? formatDecimal(v) : "—"}</span>
           </div>
         );
       })}

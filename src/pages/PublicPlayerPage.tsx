@@ -20,7 +20,7 @@ export default function PublicPlayerPage() {
       : null;
 
   if (error) return <PublicShell><Banner tone="danger">{error}</Banner></PublicShell>;
-  if (player === undefined) return <PublicShell><PublicPlayerSkeleton /></PublicShell>;
+  if (player === undefined) return <PublicShell><PublicPlayerSkeleton id={id} /></PublicShell>;
   if (player === null) {
     return (
       <PublicShell>

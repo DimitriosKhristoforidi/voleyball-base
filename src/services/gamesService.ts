@@ -1,5 +1,6 @@
 import { supabase } from "@/lib/supabase";
-import { todayISO } from "@/lib/date";
+import { todayInBishkek } from "@/lib/date";
+import { NOT_GOING_STATUSES_FILTER } from "@/lib/payments";
 import type {
   Game,
   GameDetail,
@@ -42,7 +43,7 @@ export const gamesService = {
       query = query.eq("status", filter.status);
     }
 
-    const today = todayISO();
+    const today = todayInBishkek();
     if (filter.range === "upcoming") {
       query = query.gte("game_date", today);
     } else if (filter.range === "past") {
@@ -69,7 +70,7 @@ export const gamesService = {
     if (filter.status && filter.status !== "all") {
       query = query.eq("status", filter.status);
     }
-    const today = todayISO();
+    const today = todayInBishkek();
     if (filter.range === "upcoming") query = query.gte("game_date", today);
     else if (filter.range === "past") query = query.lt("game_date", today);
     if (filter.dateFrom) query = query.gte("game_date", filter.dateFrom);
@@ -89,7 +90,7 @@ export const gamesService = {
     const { data, error } = await supabase
       .from("games")
       .select("*, venue:venues(*)")
-      .gte("game_date", todayISO())
+      .gte("game_date", todayInBishkek())
       .neq("status", "cancelled")
       .order("game_date", { ascending: true })
       .order("start_time", { ascending: true })
@@ -262,13 +263,14 @@ export const gameParticipantsService = {
     return (data ?? []) as ParticipantWithPlayer[];
   },
 
-  /** Unpaid participants of every non-cancelled game, past ones included. */
+  /** Debts (`isUnpaidDebt`) of every non-cancelled game, past ones included. */
   async listUnpaid(): Promise<UnpaidParticipant[]> {
     const { data, error } = await supabase
       .from("game_participants")
       .select("*, player:players(*), game:games!inner(id, game_date, status, venue:venues(name))")
       .eq("has_paid", false)
-      .in("status", ["confirmed", "attended"])
+      .eq("is_billable", true)
+      .not("status", "in", NOT_GOING_STATUSES_FILTER)
       .neq("game.status", "cancelled")
       .order("created_at", { ascending: false });
     if (error) throw error;
@@ -291,9 +293,12 @@ export const gameParticipantsService = {
     gameId: string,
     playerIds: string[],
     status: ParticipantStatus = "invited",
+    /** Row ids made on the device, so the rows can be shown before the insert. */
+    ids?: string[],
   ): Promise<void> {
     if (playerIds.length === 0) return;
-    const rows = playerIds.map<GameParticipantInsert>((player_id) => ({
+    const rows = playerIds.map<GameParticipantInsert>((player_id, i) => ({
+      ...(ids?.[i] ? { id: ids[i] } : {}),
       game_id: gameId,
       player_id,
       status,
@@ -323,8 +328,6 @@ export const gameParticipantsService = {
       .eq("id", id);
     if (error) throw error;
   },
-
-  /** Assign a participant to a team (or NULL to move them to the bench). */
 };
 
 export const teamsService = {

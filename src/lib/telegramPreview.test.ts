@@ -114,4 +114,32 @@ describe("teams preview", () => {
     expect(text).not.toContain("Гена");
     expect(text).toContain("⚪️ Без команды — 1\n1. Дима");
   });
+
+  it("empty choice means every team, as in the bot", () => {
+    const g = { ...game([gp("a", "Аня", "attended")]), teams: [team("t1", "Синие", "blue", 0, ["a"])] };
+    expect(buildTeamsPreview(g, [])).toBe(buildTeamsPreview(g));
+    expect(buildTeamsPreview(g, [])).toContain("🔵 Синие — 1");
+  });
+});
+
+describe("«С QR» caption limit", () => {
+  const many = Array.from({ length: 40 }, (_, i) =>
+    gp(`p${i}`, `Игрок Длинное Имя ${i}`, "confirmed", {
+      player: { id: `p${i}`, full_name: `Игрок Длинное Имя ${i}`, telegram_username: `long_nick_${i}` } as ParticipantWithPlayer["player"],
+    }));
+
+  it("switches to counts when the list outgrows 1024 characters, like the bot", () => {
+    const g = { ...game(many), max_players: 50 };
+    const withQr = buildReminderPreview(g, true);
+    expect(withQr.length).toBeLessThanOrEqual(1024);
+    expect(withQr).toContain("Идут: 40 из 50");
+    expect(withQr).toContain("Список — по ссылке 🔗");
+    expect(withQr).not.toContain("Участники (");
+    // Without QR it is a text message: the full list stays.
+    expect(buildReminderPreview(g, false)).toContain("Участники (40):");
+  });
+
+  it("keeps the full list while it fits", () => {
+    expect(buildReminderPreview(game([gp("a", "Аня", "confirmed")]), true)).toContain("Участники (1):");
+  });
 });

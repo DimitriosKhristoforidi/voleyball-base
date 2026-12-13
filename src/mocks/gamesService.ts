@@ -1,6 +1,6 @@
 import type * as Real from "../services/gamesService";
-import { todayInBishkek, todayISO } from "@/lib/date";
-import { defaultBillableForStatus, isGoing } from "@/lib/payments";
+import { todayInBishkek } from "@/lib/date";
+import { defaultBillableForStatus, isGoing, isUnpaidDebt } from "@/lib/payments";
 import type {
   Game,
   GameDetail,
@@ -39,7 +39,7 @@ function byDateDesc(a: Game, b: Game) {
 }
 
 function filterGames(filter: GamesListFilter = {}): Game[] {
-  const today = todayISO();
+  const today = todayInBishkek();
   let list = [...db.games].sort(byDateDesc);
   if (filter.status && filter.status !== "all")
     list = list.filter((g) => g.status === filter.status);
@@ -78,7 +78,7 @@ export const gamesService: typeof Real.gamesService = {
   },
   async listUpcoming(limit = 10) {
     await sleep();
-    const today = todayISO();
+    const today = todayInBishkek();
     return [...db.games]
       .filter((g) => g.game_date >= today && g.status !== "cancelled")
       .sort((a, b) => byDateDesc(b, a))
@@ -204,7 +204,14 @@ export const gamesService: typeof Real.gamesService = {
   async update(id, payload) {
     await sleep();
     const g = db.games.find((x) => x.id === id)!;
+    const oldMax = g.max_players;
     Object.assign(g, payload, { updated_at: NOW() });
+    // As the games_promote_waitlist trigger (date check simplified).
+    if ("max_players" in payload && g.max_players !== oldMax && g.status !== "cancelled"
+        && g.game_date >= todayInBishkek()
+        && (g.max_players == null || g.max_players > (oldMax ?? 0))) {
+      promoteWaitlist(g.id, g.max_players);
+    }
     return g;
   },
   async remove(id) {
@@ -224,8 +231,7 @@ export const gameParticipantsService: typeof Real.gameParticipantsService = {
     return db.participants
       .flatMap((p) => {
         const g = db.games.find((x) => x.id === p.game_id);
-        if (!g || g.status === "cancelled" || p.has_paid) return [];
-        if (p.status !== "confirmed" && p.status !== "attended") return [];
+        if (!g || g.status === "cancelled" || !isUnpaidDebt(p)) return [];
         const venue = db.venues.find((v) => v.id === g.venue_id);
         const game = { id: g.id, game_date: g.game_date, status: g.status, venue: venue ? { name: venue.name } : null };
         return [{ ...withPlayer(p), game }];
@@ -239,9 +245,13 @@ export const gameParticipantsService: typeof Real.gameParticipantsService = {
     db.participants.push(p);
     return p;
   },
-  async addMany(gameId, playerIds, status = "invited") {
+  async addMany(gameId, playerIds, status = "invited", ids) {
     await sleep();
-    for (const pid of playerIds) db.participants.push(makeParticipant(gameId, pid, status));
+    playerIds.forEach((pid, i) => {
+      const row = makeParticipant(gameId, pid, status);
+      if (ids?.[i]) row.id = ids[i];
+      db.participants.push(row);
+    });
   },
   async update(id, payload) {
     await sleep();
@@ -261,6 +271,19 @@ export const gameParticipantsService: typeof Real.gameParticipantsService = {
     }
   },
 };
+
+function promoteWaitlist(gameId: string, max: number | null) {
+  const rows = db.participants.filter((p) => p.game_id === gameId);
+  let free = max == null ? Infinity : max - rows.filter((p) => isGoing(p.status)).length;
+  const reserve = rows
+    .filter((p) => p.status === "waitlist")
+    .sort((a, b) => (a.waitlisted_at ?? a.created_at).localeCompare(b.waitlisted_at ?? b.created_at));
+  for (const p of reserve) {
+    if (free <= 0) break;
+    Object.assign(p, { status: "confirmed", is_billable: true, waitlisted_at: null, updated_at: NOW() });
+    free -= 1;
+  }
+}
 
 function makeParticipant(
   game_id: string,
@@ -338,6 +361,10 @@ export const teamsService: typeof Real.teamsService = {
   },
   async remove(id) {
     await sleep();
+    // Like the real FK: a team that played a round can't go.
+    if (mockRounds.some((r) => r.team_a_id === id || r.team_b_id === id)) {
+      throw new Error('update or delete on table "game_teams" violates foreign key constraint');
+    }
     db.teams = db.teams.filter((t) => t.id !== id);
     db.teamMembers = db.teamMembers.filter((m) => m.team_id !== id);
   },

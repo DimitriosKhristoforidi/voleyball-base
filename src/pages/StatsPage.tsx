@@ -13,9 +13,11 @@ import {
   Pill,
   Rating,
   ScreenHeader,
+  useRevealAfterLoad,
 } from "@/components/ui";
 import { PublicShell } from "@/components/layout/PublicShell";
 import { positionsText } from "@/lib/players";
+import { plural } from "@/lib/plural";
 import type { PublicPlayerStats, PublicStats } from "@/types/domain";
 
 type Sort = "rating" | "attendance";
@@ -26,6 +28,7 @@ export default function StatsPage() {
 
   const statsQuery = usePublicStats();
   const stats: PublicStats | null = statsQuery.data ?? null;
+  const reveal = useRevealAfterLoad(!stats && !statsQuery.error);
   // A failed background refresh keeps what is already on screen.
   const error = !stats && statsQuery.error ? (statsQuery.error instanceof Error ? statsQuery.error.message : "Не удалось загрузить") : null;
 
@@ -39,7 +42,7 @@ export default function StatsPage() {
   }, [stats, sort]);
 
   return (
-    <PublicShell wide>
+    <PublicShell>
       <ScreenHeader
         title="Статистика"
         subtitle="Оценки ребят и посещаемость за 3 месяца"
@@ -51,28 +54,34 @@ export default function StatsPage() {
         }
       />
       {error && <Banner tone="danger" className="mb-3">{error}</Banner>}
+      {/* Sort pills are static: drawn at once, only the list waits. */}
+      {(!stats || players.length > 0) && !error && (
+        <div className="mb-2 flex gap-2">
+          <Pill variant="filter" size="sm" active={sort === "rating"} onClick={() => setSort("rating")}>
+            Рейтинг
+          </Pill>
+          <Pill variant="filter" size="sm" active={sort === "attendance"} onClick={() => setSort("attendance")}>
+            Посещаемость
+          </Pill>
+        </div>
+      )}
       {!stats && !error ? (
         <StatsSkeleton />
       ) : players.length === 0 ? (
         <EmptyState title="Пока пусто" description="Игроков ещё нет" icon={Volleyball} />
       ) : (
         <>
-          <div className="mb-2 flex gap-2">
-            <Pill variant="filter" size="sm" active={sort === "rating"} onClick={() => setSort("rating")}>
-              Рейтинг
-            </Pill>
-            <Pill variant="filter" size="sm" active={sort === "attendance"} onClick={() => setSort("attendance")}>
-              Посещаемость
-            </Pill>
-          </div>
-          <div>
-            {players.map((p, i) => (
+          <div className={reveal ? "anim-stagger" : undefined}>
+            {players.map((p, i) => {
+              // In the rating list only rated players get a place.
+              const place = sort === "attendance" || p.rating != null ? i + 1 : null;
+              return (
               <ListRow
                 key={p.id}
                 to={`/stats/${p.id}`}
                 leading={
                   <span className="flex items-center gap-2">
-                    <span className="w-5 text-right text-sm tabular-nums text-muted">{i + 1}</span>
+                    <span className="w-5 text-right text-sm tabular-nums text-muted">{place ?? ""}</span>
                     <Avatar name={p.full_name} />
                   </span>
                 }
@@ -86,12 +95,13 @@ export default function StatsPage() {
                       <span className="text-sm text-muted">мало оценок</span>
                     )}
                     <span className="text-xs tabular-nums text-muted">
-                      {p.attended_90}/{p.games_90} · {p.games_total} всего
+                      {p.attended_90} из {p.games_90} {plural(p.games_90, "игры", "игр", "игр")} · всего {p.games_total}
                     </span>
                   </span>
                 }
               />
-            ))}
+              );
+            })}
           </div>
         </>
       )}

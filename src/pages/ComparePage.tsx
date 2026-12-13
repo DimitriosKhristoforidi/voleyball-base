@@ -14,6 +14,7 @@ import {
   PLAYER_VOLLEY_SKILL_FIELDS,
   type PublicStats,
 } from "@/types/domain";
+import { formatDecimal } from "@/lib/number";
 
 export default function ComparePage() {
   const [params, setParams] = useSearchParams();
@@ -62,6 +63,15 @@ export default function ComparePage() {
 
           {a && b ? (
             <>
+              {(a.rating == null || b.rating == null) && (
+                <Banner tone="info" className="mt-4">
+                  {[a, b]
+                    .filter((p) => p.rating == null)
+                    .map((p) => p.full_name)
+                    .join(" и ")}
+                  : пока мало оценок, навыки на графике и в таблице есть только у того, кого оценили.
+                </Banner>
+              )}
               {[
                 { title: "Общие", fields: PLAYER_SKILL_RADAR_ORDER },
                 { title: "Волейбольные", fields: PLAYER_VOLLEY_SKILL_FIELDS },
@@ -76,15 +86,17 @@ export default function ComparePage() {
               <SectionTitle>Навыки</SectionTitle>
               <div>
                 {[
-                  ["Рейтинг", a.rating, b.rating] as const,
-                  ["Посещаемость", a.attended_90, b.attended_90] as const,
-                  ...PLAYER_ALL_SKILL_FIELDS.map((f) => [PLAYER_SKILL_LABEL_ALL[f], a.skills[f], b.skills[f]] as const),
-                ].map(([label, va, vb]) => (
+                  ["Рейтинг", a.rating, b.rating, true] as const,
+                  ["Игр за 3 мес.", a.attended_90, b.attended_90, false] as const,
+                  ...PLAYER_ALL_SKILL_FIELDS.map(
+                    (f) => [PLAYER_SKILL_LABEL_ALL[f], a.skills[f], b.skills[f], true] as const,
+                  ),
+                ].map(([label, va, vb, decimal]) => (
                   <div key={label} className="grid grid-cols-[3rem_1fr_3rem] items-center border-b border-border/70 py-2.5 text-[15px] last:border-b-0">
-                    <span className={cn("tabular-nums", va != null && vb != null && va > vb && "font-bold")}>{va ?? "—"}</span>
+                    <span className={cn("tabular-nums", va != null && vb != null && va > vb && "font-bold")}>{show(va, decimal)}</span>
                     <span className="text-center text-muted">{label}</span>
                     <span className={cn("text-right tabular-nums text-money-soft-foreground", va != null && vb != null && vb > va && "font-bold")}>
-                      {vb ?? "—"}
+                      {show(vb, decimal)}
                     </span>
                   </div>
                 ))}
@@ -97,4 +109,10 @@ export default function ComparePage() {
       )}
     </PublicShell>
   );
+}
+
+/** One decimal for scores (7,0, 7,5), whole numbers for counts, «—» when unknown. */
+function show(v: number | null | undefined, decimal: boolean): string {
+  if (v == null) return "—";
+  return decimal ? formatDecimal(v) : String(v);
 }

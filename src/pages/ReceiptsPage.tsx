@@ -1,61 +1,69 @@
+import { formatDateTimeRu } from "@/lib/date";
 import { useEffect, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { Check, ReceiptText, X } from "lucide-react";
 import {
   AppModal,
   AppSelect,
+  ButtonStack,
   Banner,
   Button,
   Card,
   ConfirmDialog,
   EmptyState,
   ScreenHeader,
+  SkeletonGroup,
+  SkeletonList,
   TapToggle,
 } from "@/components/ui";
 import { PageContainer } from "@/components/layout/PageContainer";
 import { ReceiptsSkeleton } from "@/components/skeletons/ScreenSkeletons";
 import { ReceiptImage } from "@/components/receipts/ReceiptImage";
 import { receiptsService } from "@/services/receiptsService";
-import { gameParticipantsService, gamesService } from "@/services/gamesService";
-import { playersService } from "@/services/playersService";
-import { debtItems } from "@/lib/telegramPreview";
+import { gameParticipantsService } from "@/services/gamesService";
 import { round2 } from "@/lib/payments";
+import { usePlayers } from "@/queries/listQueries";
+import { useReceiptDebts, useReceiptsForReview } from "@/queries/adminQueries";
+import { qk } from "@/queries/keys";
 import { formatDateShortRu } from "@/lib/date";
 import { formatMoney } from "@/lib/roster";
 import type { PaymentReceipt, Player } from "@/types/domain";
 
 /** /receipts — receipts the bot could not settle on its own. */
 export default function ReceiptsPage() {
-  const [receipts, setReceipts] = useState<PaymentReceipt[] | null>(null);
-  const [players, setPlayers] = useState<Player[]>([]);
+  const client = useQueryClient();
+  const query = useReceiptsForReview();
+  const players = (usePlayers().data ?? []).filter((p) => p.is_active);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const loadError = query.error instanceof Error ? query.error.message : null;
 
-  useEffect(() => {
-    receiptsService
-      .listForReview()
-      .then(setReceipts)
-      .catch((e: unknown) => {
-        setReceipts([]);
-        setError(e instanceof Error ? e.message : "Не удалось загрузить чеки");
-      });
-    playersService
-      .list()
-      .then((list) => setPlayers(list.filter((p) => p.is_active)))
-      .catch(() => setPlayers([]));
-  }, []);
-
-  if (receipts === null) return <ReceiptsSkeleton />;
+  const header = <ScreenHeader back="/" title="Чеки" subtitle="Бот не смог сам отметить оплату" />;
+  if (query.isPending) {
+    return (
+      <PageContainer narrow>
+        {header}
+        <ReceiptsSkeleton />
+      </PageContainer>
+    );
+  }
+  const receipts = query.data ?? [];
 
   const done = (id: string, message: string) => {
-    setReceipts((list) => (list ?? []).filter((r) => r.id !== id));
+    client.setQueryData<PaymentReceipt[]>(qk.receipts, (list) => (list ?? []).filter((r) => r.id !== id));
+    // Paid shares change debts, games and the home screen counters.
+    void client.invalidateQueries({ queryKey: qk.dashboard, refetchType: "none" });
+    void client.invalidateQueries({ queryKey: qk.all.gameDetails, refetchType: "none" });
+    void client.invalidateQueries({ queryKey: qk.all.games, refetchType: "none" });
+    void client.invalidateQueries({ queryKey: qk.all.receiptDebts });
     setError(null);
     setNotice(message);
   };
 
   return (
     <PageContainer narrow>
-      <ScreenHeader title="Чеки" subtitle="Бот не смог сам отметить оплату" />
-      {error && <Banner tone="danger" className="mb-3">{error}</Banner>}
+      {header}
+      {(error ?? loadError) && <Banner tone="danger" className="mb-3">{error ?? loadError}</Banner>}
       {notice && <Banner tone="success" className="mb-3">{notice}</Banner>}
       {receipts.length === 0 ? (
         <EmptyState
@@ -83,43 +91,8 @@ export default function ReceiptsPage() {
   );
 }
 
-interface Debt {
-  participant_id: string;
-  game_date: string;
-  remaining: number;
-  paid: number;
-  currency: string;
-}
-
-/** Unpaid shares of a player, oldest game first. */
-async function loadDebts(playerId: string): Promise<Debt[]> {
-  const ids = await receiptsService.unpaidGameIds(playerId);
-  const details = await Promise.all(ids.map((id) => gamesService.getDetail(id)));
-  return details
-    .flatMap((g) => {
-      if (!g) return [];
-      const mine = new Map(g.participants.filter((p) => p.player_id === playerId).map((p) => [p.id, p]));
-      return debtItems(g)
-        .filter((d) => mine.has(d.participant_id))
-        .map((d) => ({
-          participant_id: d.participant_id,
-          game_date: d.game_date,
-          remaining: d.amount,
-          paid: Number(mine.get(d.participant_id)?.paid_amount ?? 0),
-          currency: d.currency,
-        }));
-    })
-    .sort((a, b) => a.game_date.localeCompare(b.game_date));
-}
-
 function sentAt(iso: string): string {
-  return new Date(iso).toLocaleString("ru-RU", {
-    day: "numeric",
-    month: "short",
-    hour: "2-digit",
-    minute: "2-digit",
-    timeZone: "Asia/Bishkek",
-  });
+  return formatDateTimeRu(iso);
 }
 
 interface ReceiptCardProps {
@@ -132,29 +105,24 @@ interface ReceiptCardProps {
 function ReceiptCard({ receipt: r, players, onDone, onError }: ReceiptCardProps) {
   const [chosen, setChosen] = useState<string | null>(null);
   const playerId = r.player?.id ?? chosen;
-  const [debts, setDebts] = useState<Debt[] | null>(null);
+  const debtsQuery = useReceiptDebts(playerId);
+  const debts = playerId ? (debtsQuery.data ?? null) : null;
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [busy, setBusy] = useState(false);
   const [zoom, setZoom] = useState(false);
   const [confirmDismiss, setConfirmDismiss] = useState(false);
 
+  // A new player: start over; exactly one debt is ticked for you.
   useEffect(() => {
-    setDebts(null);
-    setSelected(new Set());
-    if (!playerId) return;
-    let alive = true;
-    loadDebts(playerId)
-      .then((list) => alive && setDebts(list))
-      .catch((e: unknown) => {
-        if (!alive) return;
-        setDebts([]);
-        onError(e instanceof Error ? e.message : "Не удалось посчитать долги");
-      });
-    return () => {
-      alive = false;
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- reload only when the player changes
-  }, [playerId]);
+    setSelected(debts && debts.length === 1 ? new Set([debts[0].participant_id]) : new Set());
+  }, [playerId, debts]);
+
+  useEffect(() => {
+    if (debtsQuery.error) {
+      onError(debtsQuery.error instanceof Error ? debtsQuery.error.message : "Не удалось посчитать долги");
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- report each error once
+  }, [debtsQuery.error]);
 
   function toggle(id: string) {
     setSelected((s) => {
@@ -211,7 +179,7 @@ function ReceiptCard({ receipt: r, players, onDone, onError }: ReceiptCardProps)
               : "Сумму в чеке найти не удалось"}
         </p>
 
-        <ReceiptImage receiptId={r.id} className="max-h-[360px]" onClick={() => setZoom(true)} />
+        <ReceiptImage receiptId={r.id} className="max-h-[260px]" onClick={() => setZoom(true)} />
 
         {!r.player && (
           <AppSelect
@@ -226,7 +194,9 @@ function ReceiptCard({ receipt: r, players, onDone, onError }: ReceiptCardProps)
         {!playerId ? (
           <p className="text-sm text-muted">Выберите игрока, чтобы увидеть его долги</p>
         ) : debts === null ? (
-          <p className="text-sm text-muted">Считаю долги…</p>
+          <SkeletonGroup>
+            <SkeletonList rows={2} trailing="round" subtitle={false} />
+          </SkeletonGroup>
         ) : debts.length === 0 ? (
           <p className="text-sm text-muted">Долгов нет</p>
         ) : (
@@ -251,7 +221,7 @@ function ReceiptCard({ receipt: r, players, onDone, onError }: ReceiptCardProps)
           </ul>
         )}
 
-        <div className="flex flex-wrap gap-2">
+        <ButtonStack>
           {playerId && debts && debts.length > 0 && (
             <Button variant="money" loading={busy} disabled={selected.size === 0} onClick={() => void markPaid()}>
               <Check />
@@ -262,7 +232,7 @@ function ReceiptCard({ receipt: r, players, onDone, onError }: ReceiptCardProps)
             <X />
             Отклонить
           </Button>
-        </div>
+        </ButtonStack>
       </Card>
 
       <AppModal isOpen={zoom} onOpenChange={setZoom} title="Чек" size="md">

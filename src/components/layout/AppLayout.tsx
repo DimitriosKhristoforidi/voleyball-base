@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 import { Outlet, useMatch } from "react-router-dom";
-import { SkeletonGroup, SkeletonList, SkeletonScreenHeader } from "@/components/ui";
+import { RouteFallback } from "@/components/skeletons/RouteFallback";
 import { cn } from "@/lib/utils";
 import { BottomNav } from "./BottomNav";
 import { Header } from "./Header";
@@ -11,8 +11,10 @@ export function AppLayout() {
   const onGame = useMatch("/games/:id");
   const showBottomNav = !onGame;
 
+  // min-h-full, not min-h-screen: in the installed iPhone app 100vh is taller
+  // than the visible area, so even a short page scrolled.
   return (
-    <div className="flex min-h-screen bg-background">
+    <div className="flex min-h-full bg-background">
       <Sidebar />
       <div className="flex min-w-0 flex-1 flex-col">
         <Header />
@@ -22,15 +24,8 @@ export function AppLayout() {
             showBottomNav ? "pb-24" : "pb-4",
           )}
         >
-          {/* Page code loads lazily: keep the nav, show a neutral page skeleton. */}
-          <Suspense
-            fallback={
-              <SkeletonGroup className="mx-auto w-full max-w-[720px]">
-                <SkeletonScreenHeader />
-                <SkeletonList rows={7} leading="avatar" />
-              </SkeletonGroup>
-            }
-          >
+          {/* Page code loads lazily: keep the nav and the screen title, skeleton for the rest. */}
+          <Suspense fallback={<RouteFallback className="mx-auto w-full max-w-[720px]" />}>
             <Outlet />
           </Suspense>
         </main>

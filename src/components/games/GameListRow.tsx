@@ -3,6 +3,7 @@ import { calculateParticipantPayments } from "@/lib/payments";
 import { formatDateHeadingRu, formatTimeOrTbd } from "@/lib/date";
 import { formatMoney, rosterCounts } from "@/lib/roster";
 import { cn } from "@/lib/utils";
+import { playersCount } from "@/lib/plural";
 import type { GameDetail } from "@/types/domain";
 
 const MONTHS_SHORT = ["янв", "фев", "мар", "апр", "мая", "июн", "июл", "авг", "сен", "окт", "ноя", "дек"];
@@ -29,11 +30,11 @@ export function GameListRow({ game }: { game: GameDetail }) {
         <span className={cn("text-sm font-semibold tabular-nums", done ? "text-success" : "text-money-soft-foreground")}>
           {done ? "собрано" : `ждём ${formatMoney(breakdown.remaining ?? 0, currency)}`}
         </span>
-        <span className="text-xs text-muted">{counts.expected} игроков</span>
+        <span className="text-xs text-muted">{playersCount(counts.expected)}</span>
       </span>
     );
   } else {
-    trailing = <span className="text-sm text-muted">{counts.expected} игроков</span>;
+    trailing = <span className="text-sm text-muted">{playersCount(counts.expected)}</span>;
   }
 
   return (

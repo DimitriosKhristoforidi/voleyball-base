@@ -28,7 +28,7 @@ export function MoneyCard({ game, breakdown, counts, share, onSetCost }: MoneyCa
             <div className="mt-0.5 text-sm text-muted">
               {state === "no_time"
                 ? "Укажите время окончания, чтобы посчитать доли"
-                : `Пришли ${counts.here}/${counts.expected}${limit}`}
+                : `Пришли ${counts.here} из ${counts.expected}${limit}`}
             </div>
           </div>
           <Button className="shrink-0" onClick={onSetCost}>
@@ -58,11 +58,11 @@ export function MoneyCard({ game, breakdown, counts, share, onSetCost }: MoneyCa
       <ProgressBar className="mt-3" value={breakdown.collected} max={total} label="Собрано" />
       <div className="mt-2.5 flex flex-wrap gap-x-4 gap-y-1 text-sm">
         <span>
-          Пришли {counts.here}/{counts.expected}
+          Пришли {counts.here} из {counts.expected}
           {limit}
         </span>
         <span>
-          Оплатили {counts.paid}/{counts.billable}
+          Оплатили {counts.paid} из {counts.billable}
         </span>
         {share != null && <span>по {formatMoney(share, currency)}</span>}
       </div>

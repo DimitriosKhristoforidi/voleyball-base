@@ -9,6 +9,7 @@ import type {
 } from "@/types/domain";
 import {
   defaultBillableForStatus,
+  isGoing,
   isParticipantBillable,
   type CostBreakdown,
 } from "./payments";
@@ -101,7 +102,7 @@ export function buildRoster(
       if (p.status === "waitlist") payPart = `в резерве №${reservePos.get(p.id)}`;
       else if (p.has_paid) payPart = "оплатил";
       else if (p.status === "cancelled") payPart = "отказался";
-      else if (!isParticipantBillable(p)) payPart = "не учитывается";
+      else if (!isParticipantBillable(p)) payPart = "не платит";
       else if (owed > 0) payPart = `должен ${formatMoney(owed, currency)}`;
       else payPart = "не оплатил";
       return {
@@ -130,7 +131,7 @@ export function rosterCounts(game: GameDetail): {
   const billable = ps.filter((p) => isParticipantBillable(p));
   return {
     here: ps.filter((p) => p.status === "attended").length,
-    expected: ps.filter((p) => p.status !== "cancelled" && p.status !== "waitlist").length,
+    expected: ps.filter((p) => isGoing(p.status)).length,
     paid: billable.filter((p) => p.has_paid).length,
     billable: billable.length,
     unpaid: billable.filter((p) => !p.has_paid).length,

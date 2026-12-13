@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { reminderContent } from "./pinned-reminder.ts";
+import { editReminder, reminderContent } from "./pinned-reminder.ts";
 import type { GameRow } from "./game-data.ts";
 
 const people = (n: number) =>
@@ -32,5 +32,27 @@ describe("reminderContent", () => {
     expect(reminderContent(game, "https://x.app", { photo: false, withPayment: false, botUsername: "vb_bot" }).keyboard.inline_keyboard).toHaveLength(1);
     expect(reminderContent(game, "https://x.app", { photo: true, withPayment: true }).keyboard.inline_keyboard).toHaveLength(1);
     expect(reminderContent({ ...game, status: "cancelled" }, "https://x.app", { photo: true, withPayment: true, botUsername: "vb_bot" }).keyboard.inline_keyboard).toEqual([]);
+  });
+});
+
+describe("editReminder", () => {
+  const tgErr = (description: string) => Object.assign(new Error(description), { error_code: 400, description });
+  const content = { text: "x", keyboard: { inline_keyboard: [] } };
+
+  it("edits a text message with the caption method once it says there is no caption", async () => {
+    const calls: string[] = [];
+    const api = {
+      editMessageCaption: async () => { calls.push("caption"); throw tgErr("Bad Request: there is no caption in the message to edit"); },
+      editMessageText: async () => { calls.push("text"); return true; },
+    } as unknown as Parameters<typeof editReminder>[0];
+    expect(await editReminder(api, 1, 2, true, content)).toBe("switched");
+    expect(calls).toEqual(["caption", "text"]);
+  });
+
+  it("throws other refusals as they are", async () => {
+    const api = {
+      editMessageText: async () => { throw tgErr("Bad Request: message can't be edited"); },
+    } as unknown as Parameters<typeof editReminder>[0];
+    await expect(editReminder(api, 1, 2, false, content)).rejects.toThrow("can't be edited");
   });
 });

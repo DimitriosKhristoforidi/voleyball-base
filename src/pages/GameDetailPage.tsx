@@ -9,7 +9,9 @@ import {
   ConfirmDialog,
   EmptyState,
   Segmented,
+  useRevealAfterLoad,
 } from "@/components/ui";
+import { cn } from "@/lib/utils";
 import { PageContainer } from "@/components/layout/PageContainer";
 import { AddParticipantsModal } from "@/components/games/AddParticipantsModal";
 import { GameFormModal } from "@/components/games/GameFormModal";
@@ -70,6 +72,7 @@ import type {
   SkillValues,
   GameInsert,
   GameParticipantUpdate,
+  GameDetail,
   ParticipantStatus,
   ParticipantWithPlayer,
   PaymentMethod,
@@ -90,6 +93,7 @@ export default function GameDetailPage() {
   const gameQuery = useGameDetail(gameId);
   const game = gameQuery.data ?? null;
   const loading = gameQuery.isPending;
+  const reveal = useRevealAfterLoad(loading);
   const activePlayers = useActivePlayers().data ?? [];
   const skillsByPlayer = useEffectiveSkills().data ?? NO_SKILLS;
   const [boardOpen, setBoardOpen] = useState(false);
@@ -101,7 +105,7 @@ export default function GameDetailPage() {
     () => new Set(rounds.flatMap((r) => [r.team_a_id, r.team_b_id])),
     [rounds],
   );
-  const { patch, rowErrors } = usePatchParticipant(gameId);
+  const { patch, add, rowErrors } = usePatchParticipant(gameId);
   const toggleMember = useToggleMember(gameId);
   const ensureFresh = useFreshGame(gameId);
   const [error, setError] = useState<string | null>(null);
@@ -247,9 +251,7 @@ export default function GameDetailPage() {
     if (!game) return;
     const before = game;
     await gamesService.update(game.id, payload);
-    await refresh();
-    void client.invalidateQueries({ queryKey: ["games"] });
-    void client.invalidateQueries({ queryKey: qk.dashboard });
+    await refresh(); // also marks the lists and the home screen stale
     // The pinned message updates itself; a real change in date/time/place
     // may deserve a notification — the admin decides.
     if (before.tg_message_id == null) return;
@@ -301,8 +303,8 @@ export default function GameDetailPage() {
     if (!game) return;
     await gamesService.remove(game.id);
     client.removeQueries({ queryKey: qk.game(game.id) });
-    void client.invalidateQueries({ queryKey: ["games"] });
-    void client.invalidateQueries({ queryKey: qk.dashboard });
+    void client.invalidateQueries({ queryKey: qk.all.games, refetchType: "none" });
+    void client.invalidateQueries({ queryKey: qk.dashboard, refetchType: "none" });
     navigate("/games");
   }
 
@@ -317,15 +319,30 @@ export default function GameDetailPage() {
     }
   }
 
+  // The rows show at once; the insert goes in the background.
   async function handleAddPlayers(playerIds: string[]) {
-    if (!id) return;
-    await gameParticipantsService.addMany(id, playerIds, "invited");
-    await refresh();
+    const byId = new Map(activePlayers.map((p) => [p.id, p]));
+    const players = playerIds.flatMap((pid) => byId.get(pid) ?? []);
+    void add(players, "invited").catch((err: unknown) => {
+      setError(err instanceof Error ? err.message : "Не удалось добавить игроков");
+    });
   }
 
+  // The row goes at once; a failed delete puts it back and shows the error.
   async function handleRemove(p: ParticipantWithPlayer) {
-    await gameParticipantsService.remove(p.id);
-    await refresh();
+    const key = qk.game(gameId);
+    const before = client.getQueryData<GameDetail | null>(key);
+    client.setQueryData<GameDetail | null>(key, (g) =>
+      g ? { ...g, participants: g.participants.filter((x) => x.id !== p.id) } : g,
+    );
+    try {
+      await gameParticipantsService.remove(p.id);
+    } catch (err) {
+      client.setQueryData(key, before);
+      setError(err instanceof Error ? err.message : "Не удалось убрать игрока");
+      return;
+    }
+    void refresh();
   }
 
   async function handleSendTelegramReminder(withImage: boolean) {
@@ -459,7 +476,13 @@ export default function GameDetailPage() {
     });
   }
 
-  if (loading) return <GameDetailSkeleton />;
+  if (loading) {
+    return (
+      <PageContainer narrow className="flex min-h-[calc(100dvh-2rem)] flex-col">
+        <GameDetailSkeleton onBack={() => navigate("/games")} tab={tab} onTab={setTab} />
+      </PageContainer>
+    );
+  }
   if (!game || !breakdown) {
     return (
       <EmptyState
@@ -497,7 +520,6 @@ export default function GameDetailPage() {
             breakdown={breakdown}
             disabled={cancelled}
             onEdit={() => void openEdit()}
-            onReminder={(withImage) => void openReminderPreview(withImage)}
             onCopyLink={() => void copyPublicLink()}
             onDelete={() => setDeleteOpen(true)}
             ratingBlockedReason={ratingBlockedReason}
@@ -525,7 +547,7 @@ export default function GameDetailPage() {
         </Banner>
       )}
 
-      <div className="mt-4">
+      <div className={cn("mt-4", reveal && "anim-enter")}>
         <MoneyCard
           game={game}
           breakdown={breakdown}
@@ -547,7 +569,7 @@ export default function GameDetailPage() {
         ]}
       />
 
-      <div className="mt-4 flex-1">
+      <div className={cn("mt-4 flex flex-1 flex-col", reveal && "anim-enter")}>
         {tab === "teams" ? (
           <TeamsBoard
             gameId={game.id}
@@ -592,12 +614,15 @@ export default function GameDetailPage() {
         )}
       </div>
 
-      <GameActionBar
-        reminderDisabled={cancelled}
-        reminderPending={reminderSending !== null}
-        onReminder={(withImage) => void openReminderPreview(withImage)}
-        onAdd={() => setAddOpen(true)}
-      />
+      {/* Teams and rounds have their own «в чат» actions: one bar per tab. */}
+      {tab === "players" && (
+        <GameActionBar
+          reminderDisabled={cancelled}
+          reminderPending={reminderSending !== null}
+          onReminder={(withImage) => void openReminderPreview(withImage)}
+          onAdd={() => setAddOpen(true)}
+        />
+      )}
 
       <ParticipantSheet
         participant={sheetParticipant}

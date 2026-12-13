@@ -78,7 +78,7 @@ describe("BoardPage", () => {
 
   it("without a token is a free scoreboard that saves nothing", async () => {
     open("/board");
-    expect(await screen.findByRole("button", { name: "Слева: 0, плюс очко" })).toBeTruthy();
+    expect(await screen.findByRole("button", { name: "Команда 1: 0, плюс очко" })).toBeTruthy();
     expect(svc.get).not.toHaveBeenCalled();
   });
 

@@ -2,7 +2,9 @@ import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
 /** One placeholder block. Size and shape come from className (h-4 w-32 rounded-full…). */
-export function Skeleton({ className }: { className?: string }) {
+export function Skeleton({ className, inline }: { className?: string; inline?: boolean }) {
+  // Inline: a span that can sit inside text (a header subtitle, a counter).
+  if (inline) return <span aria-hidden className={cn("skeleton inline-block rounded-lg align-middle", className)} />;
   return <div aria-hidden className={cn("skeleton rounded-lg", className)} />;
 }
 
@@ -16,9 +18,20 @@ export function SkeletonGroup({ children, className }: { children: ReactNode; cl
 }
 
 /** Big title + optional subtitle + round actions, same box as ScreenHeader. */
-export function SkeletonScreenHeader({ subtitle, actions = 0 }: { subtitle?: boolean; actions?: number }) {
+export function SkeletonScreenHeader({
+  subtitle,
+  actions = 0,
+  back,
+}: {
+  subtitle?: boolean;
+  actions?: number;
+  /** ScreenHeader with «Назад»: a round button above the title. */
+  back?: boolean;
+}) {
   return (
-    <div className="mb-4 flex items-start justify-between gap-3 pt-1">
+    <div className="mb-4 pt-1">
+      {back && <Skeleton className="mb-3 size-11 rounded-full" />}
+      <div className="flex items-start justify-between gap-3">
       <div className="min-w-0 flex-1">
         <div className="flex h-[35px] items-center">
           <Skeleton className="h-7 w-40 rounded-xl" />
@@ -36,6 +49,7 @@ export function SkeletonScreenHeader({ subtitle, actions = 0 }: { subtitle?: boo
           ))}
         </div>
       )}
+    </div>
     </div>
   );
 }

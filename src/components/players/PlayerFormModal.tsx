@@ -63,17 +63,23 @@ export function PlayerFormModal({
   const [form, setForm] = useState<FormState>(EMPTY);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [nameError, setNameError] = useState<string | null>(null);
 
   useEffect(() => {
     if (isOpen) {
       setForm(toFormState(initialValue));
       setError(null);
+      setNameError(null);
     }
   }, [isOpen, initialValue]);
 
   async function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setError(null);
+    if (!form.full_name.trim()) {
+      setNameError("Введите имя");
+      return;
+    }
     setLoading(true);
     try {
       const payload: PlayerInsert = {
@@ -122,24 +128,29 @@ export function PlayerFormModal({
       <form
         id="player-form"
         onSubmit={handleSubmit}
+        noValidate
         className="flex flex-col gap-3"
       >
         <AppInput
           label="Имя"
           value={form.full_name}
-          onChange={(v) => setForm((s) => ({ ...s, full_name: v }))}
+          onChange={(v) => {
+            setNameError(null);
+            setForm((s) => ({ ...s, full_name: v }));
+          }}
           isRequired
+          errorMessage={nameError}
           autoFocus
         />
         <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
           <AppInput
-            label="Telegram username"
-            placeholder="@username"
+            label="Ник в Telegram"
+            placeholder="@ник"
             value={form.telegram_username}
             onChange={(v) => setForm((s) => ({ ...s, telegram_username: v }))}
           />
           <AppInput
-            label="Telegram ссылка"
+            label="Ссылка на Telegram"
             placeholder="https://t.me/username"
             value={form.telegram_url}
             onChange={(v) => setForm((s) => ({ ...s, telegram_url: v }))}

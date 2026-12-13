@@ -81,11 +81,28 @@ function reserveOf(game: GameDetail) {
     );
 }
 
-/** Text the group will see for a manual reminder. Mirrors the edge function. */
+/** Telegram's limit for a photo caption. Same as CAPTION_LIMIT in supabase/functions/_shared/telegram-send.ts. */
+export const CAPTION_LIMIT = 1024;
+
+/**
+ * Text the group will see for a manual reminder. Mirrors the edge function
+ * (reminderContent in supabase/functions/_shared/pinned-reminder.ts, which
+ * can't be imported here: it is Deno code). «С QR» goes as a photo caption, so
+ * when the full list outgrows 1024 characters the counts-only form is used.
+ */
 export function buildReminderPreview(
   game: GameDetail,
   withPayment: boolean,
 ): string {
+  const text = reminderText(game, withPayment, false);
+  if (withPayment && text.length > CAPTION_LIMIT) {
+    return reminderText(game, withPayment, true).slice(0, CAPTION_LIMIT);
+  }
+  return text;
+}
+
+/** Same as buildReminderMessage in supabase/functions/_shared/telegram-message.ts. */
+function reminderText(game: GameDetail, withPayment: boolean, compact: boolean): string {
   const lines: string[] = [];
   const title = game.title?.trim();
   if (title) {
@@ -105,9 +122,20 @@ export function buildReminderPreview(
     const pay = perPersonLine(game);
     if (pay) lines.push("", pay);
   }
+  // The bot adds the 🔗 line only when PUBLIC_APP_URL is set; the preview runs
+  // in the app itself, so the link is always known here.
   lines.push("", `🔗 ${getPublicGameUrl(game.id)}`);
   const going = game.participants.filter((p) => isGoing(p.status));
   const reserve = reserveOf(game);
+  if (compact) {
+    const limit = game.max_players != null ? ` из ${game.max_players}` : "";
+    lines.push("", `Идут: ${going.length}${limit}`);
+    if (reserve.length > 0) lines.push(`Резерв: ${reserve.length}`);
+    lines.push("Список — по ссылке 🔗");
+    if (game.status === "cancelled") lines.push("", "⚠️ Игра отменена");
+    if (game.notes) lines.push("", game.notes);
+    return lines.join("\n");
+  }
   lines.push("", `Участники (${going.length}):`);
   if (going.length === 0) {
     lines.push("— пока никого нет");
@@ -135,7 +163,8 @@ export function buildReminderPreview(
 }
 
 /**
- * Text the group will see for the chosen teams (all teams when left out).
+ * Text the group will see for the chosen teams (all teams when left out or
+ * empty — same as buildTeamsMessage in the edge function).
  * Only players marked «пришёл»; a player in two chosen teams is in both;
  * «Без команды» lists those in none of them.
  */
@@ -148,7 +177,7 @@ export function buildTeamsPreview(game: GameDetail, teamIds?: string[]): string 
   const byPlayer = new Map(playing.map((p) => [p.player_id, p]));
   const name = (p: ParticipantWithPlayer) => displayName(p.player.full_name, p.player.telegram_username);
 
-  const chosen = teamIds ? new Set(teamIds) : null;
+  const chosen = teamIds && teamIds.length > 0 ? new Set(teamIds) : null;
   const teams = game.teams
     .filter((t) => !chosen || chosen.has(t.id))
     .sort((a, b) => a.sort_order - b.sort_order);
@@ -170,6 +199,7 @@ export function buildTeamsPreview(game: GameDetail, teamIds?: string[]): string 
     bench.forEach((m, i) => lines.push(`${i + 1}. ${name(m)}`));
   }
 
+  // As in the reminder: the bot prints the link only when PUBLIC_APP_URL is set.
   lines.push("", `🔗 ${getPublicGameUrl(game.id)}`);
   return lines.join("\n");
 }

@@ -1,11 +1,13 @@
 import {
   AppInput,
+  AppSelect,
   AppModal,
   AppTextarea,
   Button,
 } from "@/components/ui";
 import { useEffect, useState, type FormEvent } from "react";
 import type { Venue, VenueInsert } from "@/types/domain";
+import { currencyLabel } from "@/lib/roster";
 
 interface VenueFormModalProps {
   isOpen: boolean;
@@ -157,13 +159,14 @@ export function VenueFormModal({
               onChange={(v) => setForm((s) => ({ ...s, hourly_price: v }))}
             />
           </div>
-          <AppInput
+          <AppSelect
             label="Валюта"
-            placeholder="KGS"
-            value={form.currency}
-            onChange={(v) =>
-              setForm((s) => ({ ...s, currency: v.toUpperCase() }))
-            }
+            value={form.currency || "KGS"}
+            onChange={(v) => setForm((s) => ({ ...s, currency: v ?? "KGS" }))}
+            options={[...new Set(["KGS", "KZT", "RUB", "USD", form.currency || "KGS"])].map((c) => ({
+              id: c,
+              label: currencyLabel(c),
+            }))}
           />
         </div>
         <AppTextarea

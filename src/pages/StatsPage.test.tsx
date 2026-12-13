@@ -53,8 +53,8 @@ describe("StatsPage", () => {
         <StatsPage />
       </MemoryRouter>,
     );
-    expect(await screen.findByText(/9\/12/)).toBeTruthy();
-    expect(screen.getByText(/37 всего/)).toBeTruthy();
+    expect(await screen.findByText(/9 из 12 игр/)).toBeTruthy();
+    expect(screen.getByText(/всего 37/)).toBeTruthy();
   });
 
   it("puts players without a rating last and says so", async () => {

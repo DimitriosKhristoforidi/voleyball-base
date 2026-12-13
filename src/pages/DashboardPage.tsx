@@ -16,6 +16,7 @@ import {
   ListRow,
   ScreenHeader,
   SectionTitle,
+  useRevealAfterLoad,
 } from "@/components/ui";
 import { PageContainer } from "@/components/layout/PageContainer";
 import { gamesService } from "@/services/gamesService";
@@ -50,6 +51,7 @@ export default function DashboardPage() {
     [raw],
   );
   const loading = dashboard.isPending;
+  const reveal = useRevealAfterLoad(loading);
   const [error, setError] = useState<string | null>(null);
   const loadError = dashboard.error instanceof Error ? dashboard.error.message : null;
   const [notice, setNotice] = useState<string | null>(null);
@@ -90,133 +92,156 @@ export default function DashboardPage() {
     }
   }
 
-  if (loading) return <DashboardSkeleton />;
-  if (!data) return <EmptyState title="Нет данных" description={error ?? loadError ?? undefined} />;
+  const header = (
+    <ScreenHeader
+      title="Главная"
+      actions={
+        <>
+          <StatsLinkButton />
+          <MobileAccountMenu />
+        </>
+      }
+    />
+  );
+
+  if (loading) {
+    return (
+      <PageContainer narrow>
+        {header}
+        <DashboardSkeleton />
+      </PageContainer>
+    );
+  }
+  if (!data) {
+    return (
+      <PageContainer narrow>
+        {header}
+        <EmptyState title="Нет данных" description={error ?? loadError ?? undefined} />
+      </PageContainer>
+    );
+  }
 
   const unpaid = data.unpaid;
   const later = data.upcoming.slice(1);
 
   return (
     <PageContainer narrow>
-      <ScreenHeader
-        title="Главная"
-        actions={
-          <>
-            <StatsLinkButton />
-            <MobileAccountMenu />
-          </>
-        }
-      />
+      {header}
+      <div className={reveal ? "anim-enter" : undefined}>
 
-      {error && (
-        <Banner tone="danger" className="mb-3">
-          {error}
-        </Banner>
-      )}
-      {data.newcomers > 0 && (
-        <Link
-          to="/players"
-          className="mb-3 flex items-center justify-between gap-3 rounded-2xl bg-surface-secondary px-4 py-3 text-sm"
-        >
-          <span>
-            <b>Новые из Telegram: {data.newcomers}</b>
-            <span className="block text-muted">Бот добавил тех, кто нажал «Иду». Проверьте, нет ли дублей</span>
-          </span>
-          <ChevronRight className="size-5 shrink-0 text-muted" />
-        </Link>
-      )}
-      {data.receipts > 0 && (
-        <Link
-          to="/receipts"
-          className="mb-3 flex items-center justify-between gap-3 rounded-2xl bg-surface-secondary px-4 py-3 text-sm"
-        >
-          <span>
-            <b>Чеки на проверку: {data.receipts}</b>
-            <span className="block text-muted">Бот не смог сам отметить оплату по этим чекам</span>
-          </span>
-          <ChevronRight className="size-5 shrink-0 text-muted" />
-        </Link>
-      )}
-      {notice && (
-        <Banner tone="success" className="mb-3">
-          {notice}
-        </Banner>
-      )}
-
-      {data.next && data.nextBreakdown ? (
-        <NextGameCard game={data.next} breakdown={data.nextBreakdown} />
-      ) : (
-        <EmptyState
-          title="Нет запланированных игр"
-          description="Создайте игру на вкладке «Игры»"
-          icon={Volleyball}
-        />
-      )}
-
-      <SectionTitle
-        action={
-          unpaid.length > 0 && (
-            <button
-              type="button"
-              disabled={debtsBusy}
-              onClick={() =>
-                void openDebts(
-                  new Set(unpaid.map((p) => p.id)),
-                  [...new Set(unpaid.map((p) => p.game_id))],
-                )
-              }
-              className="text-sm font-medium text-muted hover:text-foreground disabled:opacity-50"
-            >
-              Напомнить
-            </button>
-          )
-        }
-      >
-        Кто должен · {unpaid.length}
-      </SectionTitle>
-      {unpaid.length === 0 ? (
-        <p className="py-4 text-sm text-muted">Все оплатили</p>
-      ) : (
-        <div>
-          {unpaid.map((p) => (
-            <ListRow
-              key={p.id}
-              to={`/games/${p.game_id}`}
-              leading={<Avatar name={p.player.full_name} />}
-              title={p.player.full_name}
-              subtitle={`${formatDateHeadingRu(p.game.game_date)} · ${p.game.venue?.name ?? "игра"}`}
-              trailing={<ChevronRight className="size-5 text-muted" />}
-            />
-          ))}
-        </div>
-      )}
-
-      {later.length > 0 && (
-        <>
-          <SectionTitle
-            action={
-              <Link to="/games" className="text-sm font-medium text-muted hover:text-foreground">
-                Все игры
-              </Link>
-            }
+        {error && (
+          <Banner tone="danger" className="mb-3">
+            {error}
+          </Banner>
+        )}
+        {data.newcomers > 0 && (
+          <Link
+            to="/players"
+            className="mb-3 flex items-center justify-between gap-3 rounded-2xl bg-surface-secondary px-4 py-3 text-sm"
           >
-            Дальше
-          </SectionTitle>
+            <span>
+              <b>Новые из Telegram: {data.newcomers}</b>
+              <span className="block text-muted">Бот добавил тех, кто нажал «Иду». Проверьте, нет ли дублей</span>
+            </span>
+            <ChevronRight className="size-5 shrink-0 text-muted" />
+          </Link>
+        )}
+        {data.receipts > 0 && (
+          <Link
+            to="/receipts"
+            className="mb-3 flex items-center justify-between gap-3 rounded-2xl bg-surface-secondary px-4 py-3 text-sm"
+          >
+            <span>
+              <b>Чеки на проверку: {data.receipts}</b>
+              <span className="block text-muted">Бот не смог сам отметить оплату по этим чекам</span>
+            </span>
+            <ChevronRight className="size-5 shrink-0 text-muted" />
+          </Link>
+        )}
+        {notice && (
+          <Banner tone="success" className="mb-3">
+            {notice}
+          </Banner>
+        )}
+
+        {data.next && data.nextBreakdown ? (
+          <NextGameCard game={data.next} breakdown={data.nextBreakdown} />
+        ) : (
+          <EmptyState
+            title="Нет запланированных игр"
+            description="Создайте игру на вкладке «Игры»"
+            icon={Volleyball}
+          />
+        )}
+
+        <SectionTitle
+          action={
+            unpaid.length > 0 && (
+              <button
+                type="button"
+                disabled={debtsBusy}
+                onClick={() =>
+                  void openDebts(
+                    new Set(unpaid.map((p) => p.id)),
+                    [...new Set(unpaid.map((p) => p.game_id))],
+                  )
+                }
+                className="-mr-3 -my-3 inline-flex min-h-11 items-center rounded-full px-3 text-sm font-medium text-muted hover:text-foreground disabled:opacity-50"
+              >
+                Напомнить
+              </button>
+            )
+          }
+        >
+          Кто должен · {unpaid.length}
+        </SectionTitle>
+        {unpaid.length === 0 ? (
+          <p className="py-4 text-sm text-muted">Все оплатили</p>
+        ) : (
           <div>
-            {later.map((g) => (
+            {unpaid.map((p) => (
               <ListRow
-                key={g.id}
-                to={`/games/${g.id}`}
-                title={formatDateHeadingRu(g.game_date)}
-                subtitle={[formatTimeOrTbd(g.start_time, g.end_time), g.venue?.name, g.title]
-                  .filter(Boolean)
-                  .join(" · ")}
+                key={p.id}
+                to={`/games/${p.game_id}`}
+                leading={<Avatar name={p.player.full_name} />}
+                title={p.player.full_name}
+                subtitle={`${formatDateHeadingRu(p.game.game_date)} · ${p.game.venue?.name ?? "игра"}`}
                 trailing={<ChevronRight className="size-5 text-muted" />}
               />
             ))}
           </div>
-        </>
-      )}
+        )}
+
+        {later.length > 0 && (
+          <>
+            <SectionTitle
+              action={
+                <Link
+                  to="/games"
+                  className="-mr-3 -my-3 inline-flex min-h-11 items-center rounded-full px-3 text-sm font-medium text-muted hover:text-foreground"
+                >
+                  Все игры
+                </Link>
+              }
+            >
+              Дальше
+            </SectionTitle>
+            <div>
+              {later.map((g) => (
+                <ListRow
+                  key={g.id}
+                  to={`/games/${g.id}`}
+                  title={formatDateHeadingRu(g.game_date)}
+                  subtitle={[formatTimeOrTbd(g.start_time, g.end_time), g.venue?.name, g.title]
+                    .filter(Boolean)
+                    .join(" · ")}
+                  trailing={<ChevronRight className="size-5 text-muted" />}
+                />
+              ))}
+            </div>
+          </>
+        )}
+      </div>
       <TelegramPreviewModal
         isOpen={debts != null}
         title="Напомнить об оплате"
@@ -248,10 +273,10 @@ function NextGameCard({ game, breakdown }: { game: GameDetail; breakdown: CostBr
       <div className="mt-4 flex flex-wrap items-end justify-between gap-3">
         <div className="text-sm opacity-80">
           Идут {counts.expected}
-          {game.max_players != null && ` из ${game.max_players}`} · оплатили {counts.paid}/
+          {game.max_players != null && ` из ${game.max_players}`} · оплатили {counts.paid} из{" "}
           {counts.billable}
         </div>
-        {remaining != null && remaining > 0 ? (
+        {counts.billable === 0 ? null : remaining != null && remaining > 0 ? (
           <span className="rounded-full bg-money px-3 py-1.5 text-sm font-semibold text-money-foreground">
             ждём {formatMoney(remaining, currency)}
           </span>

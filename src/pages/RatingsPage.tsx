@@ -1,13 +1,12 @@
-import { useEffect, useState } from "react";
 import { RatingsSkeleton } from "@/components/skeletons/ScreenSkeletons";
 import { KeyRound, Lock, Star } from "lucide-react";
-import { Banner, EmptyState, IconButton, ListRow, ScreenHeader, SkeletonGroup, SkeletonList } from "@/components/ui";
+import { Banner, EmptyState, IconButton, ListRow, ScreenHeader } from "@/components/ui";
 import { PageContainer } from "@/components/layout/PageContainer";
 import { useNavigate } from "react-router-dom";
-import { formatDateRu, formatTime } from "@/lib/date";
+import { formatDateHeadingRu, formatTimeOrTbd } from "@/lib/date";
+import { plural } from "@/lib/plural";
+import { useRatingGames } from "@/queries/adminQueries";
 import { useRatingAccess } from "@/lib/useRatingAccess";
-import { ratingLogService } from "@/services/ratingLogService";
-import type { RatingLogGame } from "@/types/domain";
 
 export function NoRatingAccess() {
   return (
@@ -22,18 +21,18 @@ export function NoRatingAccess() {
 export default function RatingsPage() {
   const access = useRatingAccess();
   const navigate = useNavigate();
-  const [games, setGames] = useState<RatingLogGame[] | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const query = useRatingGames(access?.can_view === true);
+  const games = query.data ?? null;
+  const error = query.error ? (query.error instanceof Error ? query.error.message : "Ошибка загрузки") : null;
 
-  useEffect(() => {
-    if (!access?.can_view) return;
-    ratingLogService
-      .listGames()
-      .then(setGames)
-      .catch((e: unknown) => setError(e instanceof Error ? e.message : "Ошибка загрузки"));
-  }, [access?.can_view]);
-
-  if (!access) return <RatingsSkeleton />;
+  if (!access) {
+    return (
+      <PageContainer narrow>
+        <ScreenHeader title="Оценки" subtitle="Кто кого как оценил" />
+        <RatingsSkeleton />
+      </PageContainer>
+    );
+  }
   if (!access.can_view) return <NoRatingAccess />;
 
   return (
@@ -55,9 +54,7 @@ export default function RatingsPage() {
         </Banner>
       )}
       {!games && !error ? (
-        <SkeletonGroup>
-          <SkeletonList rows={4} trailing="text" />
-        </SkeletonGroup>
+        <RatingsSkeleton />
       ) : games?.length === 0 ? (
         <EmptyState icon={Star} title="Оценок пока нет" description="Здесь появятся игры, которые ребята оценили." />
       ) : (
@@ -66,9 +63,13 @@ export default function RatingsPage() {
             <ListRow
               key={g.game_id}
               to={`/ratings/${g.game_id}`}
-              title={formatDateRu(g.game_date)}
-              subtitle={[formatTime(g.start_time), g.venue_name].filter(Boolean).join(" · ")}
-              trailing={<span className="text-[13px] text-muted">{g.raters} оценили</span>}
+              title={formatDateHeadingRu(g.game_date)}
+              subtitle={[formatTimeOrTbd(g.start_time, null), g.venue_name].filter(Boolean).join(" · ")}
+              trailing={
+                <span className="text-[13px] text-muted">
+                  {g.raters} {plural(g.raters, "оценил", "оценили", "оценили")}
+                </span>
+              }
             />
           ))}
         </div>

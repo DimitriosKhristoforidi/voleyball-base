@@ -34,6 +34,24 @@ describe("PlayersPage", () => {
     expect(link.getAttribute("href")).toBe("/stats");
   });
 
+  it("while loading shows the real title and buttons, a skeleton only for the list", async () => {
+    let resolve!: (rows: unknown[]) => void;
+    list.mockImplementationOnce(() => new Promise((r) => (resolve = r)) as never);
+    const { container } = renderWithQuery(
+      <MemoryRouter>
+        <PlayersPage />
+      </MemoryRouter>,
+    );
+    expect(screen.getByRole("heading", { name: "Игроки" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Добавить игрока" })).toBeTruthy();
+    expect(screen.getByRole("status", { name: "Загрузка" })).toBeTruthy();
+    resolve([{ id: "p1", full_name: "Аня", is_active: true, pending_review: false }]);
+    await screen.findByText("Аня");
+    expect(screen.queryByRole("status", { name: "Загрузка" })).toBeNull();
+    // Rows that replaced the skeleton come in with the ladder animation.
+    expect(container.querySelector(".anim-stagger")).toBeTruthy();
+  });
+
   it("opens from cache without a request", async () => {
     list.mockClear();
     const first = renderWithQuery(
@@ -49,7 +67,8 @@ describe("PlayersPage", () => {
       </MemoryRouter>,
       first.client,
     );
-    // Shown at once, before any new answer could arrive.
+    // Shown at once, before any new answer could arrive, and without animation.
     expect(screen.getByText("Аня")).toBeTruthy();
+    expect(document.querySelector(".anim-stagger")).toBeNull();
   });
 });

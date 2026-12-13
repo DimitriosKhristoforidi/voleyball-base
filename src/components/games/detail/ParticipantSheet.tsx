@@ -123,20 +123,19 @@ export function ParticipantSheet({
                   value={minutesToHoursString(p.played_minutes)}
                   onCommit={onHoursBlur}
                 />
-                {gameDurationMinutes != null && (
-                  <Button
-                    variant="secondary"
-                    className="h-11 shrink-0 rounded-xl px-3 font-medium"
-                    onClick={onFullTime}
-                    disabled={
-                      pending ||
-                      p.played_minutes == null ||
-                      p.played_minutes === gameDurationMinutes
-                    }
-                  >
-                    Вся игра · {formatMinutesRu(gameDurationMinutes)}
-                  </Button>
-                )}
+                {/* Only when another time is set: an empty field already means the whole game. */}
+                {gameDurationMinutes != null &&
+                  p.played_minutes != null &&
+                  p.played_minutes !== gameDurationMinutes && (
+                    <Button
+                      variant="secondary"
+                      className="h-11 shrink-0 px-4 font-medium"
+                      onClick={onFullTime}
+                      disabled={pending}
+                    >
+                      Вся игра · {formatMinutesRu(gameDurationMinutes)}
+                    </Button>
+                  )}
               </div>
               <div className="mt-3">
                 <AppSwitch
