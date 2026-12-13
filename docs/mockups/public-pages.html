@@ -1,0 +1,197 @@
+<title>Публичные страницы — макеты</title>
+<meta name="claude:search" content="Макеты публичных страниц волейбольного приложения: страница игры, игрока и вкладка «Я» на телефоне и компьютере. Два варианта компьютерной раскладки для сравнения. Похоже на экраны мобильного приложения рядом с широкой веб-версией.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700&display=swap&subset=cyrillic" rel="stylesheet">
+<style>
+/* VOICE work: макеты для владельца, тот же вид, что у приложения
+   IDEA сами экраны приложения, телефон рядом с компьютером
+   PICTURE рамки телефона и окна браузера с экранами
+   COLOUR белый фон, чёрный акцент, серые карточки, как в приложении
+   TYPE Onest
+   LAYOUT вкладки сверху; телефон слева, компьютер справа; на телефоне друг под другом */
+:root{color-scheme:light dark;--bg:light-dark(#ececec,#0b0b0b);--page:light-dark(#fff,#111);--ink:light-dark(#111,#f2f2f2);--muted:light-dark(#777,#9a9a9a);--card:light-dark(#f4f4f4,#1c1c1c);--line:light-dark(#e6e6e6,#262626);--accent:light-dark(#111,#f2f2f2);--on:light-dark(#fff,#111);--star:#e2602a;--ok:light-dark(#2f9a4a,#55c271)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 Onest,system-ui,sans-serif;overflow-x:clip}
+.wrap{padding:20px max(4vw,16px,env(safe-area-inset-left,0px)) 40px max(4vw,16px,env(safe-area-inset-right,0px));max-width:1500px;margin:0 auto}
+h1.top{font-size:28px;line-height:1.1;margin:0 0 6px;letter-spacing:-.02em}
+.lead{color:var(--muted);margin:0 0 16px;max-width:70ch}
+.seg{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:18px}
+.seg button{font:inherit;font-weight:600;border:0;border-radius:999px;padding:9px 16px;background:var(--page);color:var(--ink);cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--accent);color:var(--on)}
+.stage{display:grid;grid-template-columns:minmax(0,360px) minmax(0,1fr);gap:24px;align-items:start}
+@media(max-width:900px){.stage{grid-template-columns:minmax(0,1fr)}}
+.cap{font-size:13px;color:var(--muted);margin:0 0 8px;font-weight:600}
+.phone{background:var(--page);border-radius:32px;border:8px solid light-dark(#222,#333);overflow:hidden;max-width:360px}
+.browser{background:var(--page);border-radius:14px;overflow:hidden;border:1px solid var(--line)}
+.bar{display:flex;gap:6px;padding:10px 12px;background:var(--card);border-bottom:1px solid var(--line)}
+.bar i{width:10px;height:10px;border-radius:50%;background:var(--line);display:block}
+.scr{padding:14px 16px 0}
+.desk{padding:0 28px 28px}
+/* app parts */
+.hdr{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 0}
+.brand{display:flex;align-items:center;gap:8px;font-weight:600;color:var(--muted)}
+.brand b{width:28px;height:28px;border-radius:50%;background:var(--accent);display:grid;place-items:center;color:var(--on);font-size:13px}
+.navtop{display:flex;gap:4px}
+.navtop span{padding:7px 14px;border-radius:999px;font-weight:600;color:var(--muted);font-size:14px}
+.navtop span.on{background:var(--accent);color:var(--on)}
+.login{color:var(--muted);font-size:14px;font-weight:500}
+.tabs{display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid var(--line);margin:18px -16px 0;padding:8px 0 10px;font-size:11px;color:var(--muted);text-align:center}
+.tabs .on{color:var(--ink);font-weight:600}
+.muted{color:var(--muted)}
+.ttl{font-size:14px;font-weight:600;color:var(--muted)}
+.row{display:flex;align-items:center;gap:12px}
+.between{justify-content:space-between}
+.date{font-size:26px;font-weight:700;letter-spacing:-.02em;line-height:1.1}
+.btn{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:9px 14px;font-weight:600;font-size:14px;white-space:nowrap;background:var(--accent);color:var(--on)}
+.btn.sec{background:var(--card);color:var(--ink)}
+.btn.ghost{background:transparent;color:var(--muted);padding:9px 8px}
+.btn.icon{padding:9px}
+.place{display:flex;align-items:center;gap:10px;background:var(--card);border-radius:16px;padding:11px 14px;margin-top:14px}
+.place .t{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.place .t b{font-weight:600}
+.sec-t{display:flex;justify-content:space-between;align-items:baseline;margin:20px 0 4px;font-weight:600}
+.sec-t span{font-weight:400;color:var(--muted);font-size:13px}
+ol.pl{list-style:none;margin:0;padding:0}
+ol.pl li{display:flex;gap:10px;padding:9px 0;border-bottom:1px solid var(--line)}
+ol.pl li:last-child{border:0}
+ol.pl .n{width:18px;text-align:right;color:var(--muted);font-size:13px;font-variant-numeric:tabular-nums}
+ol.pl .nm{flex:1;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ol.pl .tg{color:var(--muted);font-size:13px}
+.live{background:var(--card);border-radius:16px;padding:12px;text-align:center}
+.live .s{font-size:34px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.1}
+.badge{display:inline-block;font-size:12px;font-weight:600;padding:2px 8px;border-radius:999px;background:color-mix(in srgb,var(--ok) 18%,transparent);color:var(--ok)}
+.rd{display:flex;gap:8px;background:var(--card);border-radius:12px;padding:9px 12px;margin-top:6px;font-size:14px}
+.teams{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.team{background:var(--card);border-radius:16px;padding:10px}
+.team p{margin:0 0 6px;font-weight:600;display:flex;align-items:center;gap:6px}
+.dot{width:10px;height:10px;border-radius:50%;display:inline-block}
+.team div{background:var(--page);border-radius:10px;padding:5px 9px;margin-top:4px;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ava{width:56px;height:56px;border-radius:50%;background:var(--card);display:grid;place-items:center;font-weight:700;font-size:20px;flex:none}
+.nm1{font-size:24px;font-weight:700;letter-spacing:-.02em;line-height:1.1}
+.star{color:var(--star)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.chips span{background:var(--card);border-radius:999px;padding:4px 10px;font-size:13px}
+.tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:16px}
+.tile{background:var(--card);border-radius:16px;padding:12px}
+.tile .v{font-size:22px;font-weight:700;font-variant-numeric:tabular-nums}
+.tile .l{font-size:13px;color:var(--muted)}
+.skills{background:var(--card);border-radius:16px;padding:12px;margin-top:8px}
+.bar2{display:grid;grid-template-columns:7.5em minmax(0,1fr) 2.2em;gap:8px;align-items:center;font-size:13px;padding:3px 0}
+.bar2 .tr{height:6px;border-radius:9px;background:var(--line);position:relative}
+.bar2 .tr i{position:absolute;inset:0 auto 0 0;border-radius:9px;background:var(--accent)}
+.radar{display:block;margin:0 auto 6px;width:100%;max-width:200px;height:auto}
+.cols{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:28px;align-items:start}
+.one{max-width:620px;margin:0 auto}
+.note{margin-top:14px;background:var(--page);border-radius:14px;padding:12px 14px;font-size:14px}
+.note b{display:block;margin-bottom:4px}
+.note ul{margin:0;padding-left:18px}
+.pick{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}
+.pick button{font:inherit;font-size:13px;font-weight:600;border:1px solid var(--line);border-radius:999px;padding:6px 12px;background:var(--page);color:var(--ink);cursor:pointer}
+.pick button[aria-pressed=true]{border-color:var(--accent)}
+</style>
+
+<div class="wrap">
+  <h1 class="top">Публичные страницы: макеты</h1>
+  <p class="lead">Слева телефон, справа компьютер. Для страницы игры два варианта компьютерной раскладки, выбери один: он ляжет и на остальные страницы. Данные примерные.</p>
+  <div class="seg" role="group" aria-label="Страница">
+    <button data-p="game" aria-pressed="true">Игра</button>
+    <button data-p="player" aria-pressed="false">Игрок</button>
+    <button data-p="me" aria-pressed="false">Я</button>
+  </div>
+  <div class="stage">
+    <div><p class="cap">Телефон</p><div class="phone"><div class="scr" id="phone"></div></div></div>
+    <div>
+      <p class="cap">Компьютер</p>
+      <div class="pick" id="pick" role="group" aria-label="Вариант раскладки">
+        <button data-v="A" aria-pressed="true">А: две колонки</button>
+        <button data-v="B" aria-pressed="false">Б: одна широкая колонка</button>
+      </div>
+      <div class="browser"><div class="bar"><i></i><i></i><i></i></div><div class="desk" id="desk"></div></div>
+      <div class="note" id="note"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+{
+const players=["Азим","Дмитрий","Алексей Ким","Марина Ли","Данияр Асанов","Ольга Петрова","Тимур Исаев","Айгерим Садыкова","Нурлан Беков","Руслан Токтогулов"];
+const roster=players.map((n,i)=>`<li><span class="n">${i+1}</span><span class="nm">${n}</span><span class="tg">@${n.split(" ")[0].toLowerCase()}</span></li>`).join("");
+const pin=`<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>`;
+const star=`<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m12 2 3 7 7 .6-5.4 4.7 1.7 7.2L12 17.8 5.7 21.5l1.7-7.2L2 9.6 9 9Z"/></svg>`;
+const cmp=`<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="6" cy="6" r="3"/><circle cx="18" cy="18" r="3"/><path d="M6 9v6a3 3 0 0 0 3 3h6M18 15V9a3 3 0 0 0-3-3H9"/></svg>`;
+const back=`<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m15 18-6-6 6-6"/></svg>`;
+
+const gameHead=(wide)=>`
+  <div class="ttl">Субботний волейбол</div>
+  <div class="row between" style="margin-top:2px;align-items:flex-start">
+    <div><div class="date">Сб, 12 декабря</div><div class="muted" style="font-size:16px">11:00 – 14:00</div></div>
+    <span class="btn">${star}${wide?"Оценить игру":"Оценить"}</span>
+  </div>
+  <div class="place">${pin}<span class="t"><b>Кийизбаева 204а (технопарк)</b> <span class="muted">· ул. Кийизбаевой, 204а</span></span><span class="muted">Карта ›</span></div>`;
+const rosterBlock=`<div class="sec-t">Состав <span>15 из 18</span></div><ol class="pl">${roster}</ol>`;
+const roundsBlock=`<div class="sec-t">Партии</div>
+  <div class="live"><span class="badge">идёт</span><div class="s">14 : 11</div><div class="muted">Синие — Жёлтые</div></div>
+  <div class="rd"><span class="muted">2</span><b>Синие</b> 25 : 19 Жёлтые</div>
+  <div class="rd"><span class="muted">1</span>Синие 22 : 25 <b>Жёлтые</b></div>`;
+const teamsBlock=`<div class="sec-t">Команды</div><div class="teams">
+  <div class="team"><p><span class="dot" style="background:#2b7bf0"></span>Синие <span class="muted" style="font-weight:400;font-size:12px">5</span></p>${players.slice(0,5).map(n=>`<div>${n}</div>`).join("")}</div>
+  <div class="team"><p><span class="dot" style="background:#f59e0b"></span>Жёлтые <span class="muted" style="font-weight:400;font-size:12px">5</span></p>${players.slice(5).map(n=>`<div>${n}</div>`).join("")}</div></div>`;
+
+const skillsList=[["Подача",7.8],["Приём",8.4],["Пас",9.1],["Атака",6.9],["Блок",6.2],["Защита",8.0]];
+const radar=()=>{const n=skillsList.length,c=100,r=78;const pt=(i,v)=>{const a=-Math.PI/2+i*2*Math.PI/n;return[(c+Math.cos(a)*r*v/10).toFixed(1),(c+Math.sin(a)*r*v/10).toFixed(1)].join(",")};
+  const ring=k=>skillsList.map((_,i)=>pt(i,k)).join(" ");
+  return `<svg class="radar" viewBox="0 0 200 200"><polygon points="${ring(10)}" fill="none" stroke="var(--line)"/><polygon points="${ring(5)}" fill="none" stroke="var(--line)"/><polygon points="${skillsList.map(()=>0).map((_,i)=>pt(i,6.5)).join(" ")}" fill="none" stroke="var(--muted)" stroke-dasharray="3 3"/><polygon points="${skillsList.map((s,i)=>pt(i,s[1])).join(" ")}" fill="color-mix(in srgb,var(--accent) 18%,transparent)" stroke="var(--accent)" stroke-width="2"/></svg>`};
+const skills=`<div class="sec-t">Навыки <span>пунктир — среднее по группе</span></div><div class="skills">${radar()}${skillsList.map(([n,v])=>`<div class="bar2"><span>${n}</span><span class="tr"><i style="width:${v*10}%"></i></span><b>${v.toFixed(1).replace(".",",")}</b></div>`).join("")}</div>`;
+
+const person=(me,wide)=>`
+  <div class="row" style="align-items:center">
+    ${me?"":`<span class="btn sec icon" aria-label="Назад">${back}</span>`}
+    <div class="ava">${me?"Д":"А"}</div>
+    <div style="flex:1">
+      <div class="nm1">${me?"Дмитрий":"Азим"}</div>
+      <div class="muted"><span class="star">★</span> <b style="color:var(--ink)">${me?"5,9":"9,4"}</b> · ${me?"9":"9"} оценок</div>
+    </div>
+    ${me?`<div style="display:flex;flex-direction:${wide?"row":"column"};align-items:flex-end;gap:2px"><span class="btn sec">${cmp}Сравнить</span><span class="btn ghost">Это не я</span></div>`:`<span class="btn sec ${wide?"":"icon"}" aria-label="Сравнить">${cmp}${wide?"Сравнить":""}</span>`}
+  </div>
+  <div class="chips"><span>Связующий</span><span>Доигровщик</span><span>${me?"Либеро":"Универсал"}</span></div>
+  <div class="tiles">
+    <div class="tile"><div class="v">4 из 5</div><div class="l">игр за 3 месяца</div></div>
+    <div class="tile"><div class="v">60%</div><div class="l">побед в партиях, 3 из 5</div></div>
+  </div>
+  <p class="muted" style="font-size:13px;margin:10px 0 0">Чаще выигрывает с: Марина Ли, Тимур Исаев</p>`;
+
+const shellPhone=(tab,body)=>`<div class="hdr"><span class="brand"><b>●</b>Волейбол</span><span class="login">Вход</span></div>${body}<div class="tabs">${["Игры","Статистика","Я"].map(t=>`<span class="${t===tab?"on":""}">${t}</span>`).join("")}</div>`;
+const shellDesk=(tab,body)=>`<div class="hdr"><span class="brand"><b>●</b>Волейбол</span><span class="navtop">${["Игры","Статистика","Я"].map(t=>`<span class="${t===tab?"on":""}">${t}</span>`).join("")}</span><span class="login">Вход</span></div>${body}`;
+
+const pages={
+  game:{tab:"Игры",
+    phone:()=>gameHead(false)+roundsBlock+rosterBlock+teamsBlock,
+    A:()=>`<div class="cols"><div>${gameHead(true)}${rosterBlock}</div><div>${roundsBlock}${teamsBlock}</div></div>`,
+    B:()=>`<div class="one">${gameHead(true)}${roundsBlock}${rosterBlock}${teamsBlock}</div>`,
+    note:`<b>Что изменилось</b><ul><li>«Оценить игру» справа от даты, в один ряд.</li><li>Площадка — одна строка, тап открывает карту.</li><li>Идущая партия поднята над составом: её смотрят в первую очередь.</li><li>На компьютере сверху вкладки, нижней панели нет.</li></ul>`},
+  player:{tab:"Статистика",
+    phone:()=>person(false,false)+skills,
+    A:()=>`<div class="cols"><div>${person(false,true)}</div><div>${skills}</div></div>`,
+    B:()=>`<div class="one">${person(false,true)}${skills}</div>`,
+    note:`<b>Что изменилось</b><ul><li>«Назад» и «Сравнить» в строке с именем, отдельного ряда кнопок нет.</li><li>«★ 9,4 · 9 оценок» вместо «оценок от ребят: 9».</li><li>Посещаемость и партии — две плитки с цифрой; ряд кружков и подписи «старые слева» убраны.</li></ul>`},
+  me:{tab:"Я",
+    phone:()=>person(true,false)+skills,
+    A:()=>`<div class="cols"><div>${person(true,true)}</div><div>${skills}</div></div>`,
+    B:()=>`<div class="one">${person(true,true)}${skills}</div>`,
+    note:`<b>Что изменилось</b><ul><li>«Сравнить» и «Это не я» справа от имени, а не отдельными строками.</li><li>Остальное как на странице игрока.</li></ul>`},
+};
+let page="game",v="A";
+const $=id=>document.getElementById(id);
+function render(){const p=pages[page];
+  $("phone").innerHTML=shellPhone(p.tab,p.phone());
+  $("desk").innerHTML=shellDesk(p.tab,p[v]());
+  $("note").innerHTML=p.note;
+  document.querySelectorAll(".seg button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.p===page));
+  document.querySelectorAll(".pick button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.v===v));}
+document.querySelectorAll(".seg button").forEach(b=>b.onclick=()=>{page=b.dataset.p;render()});
+document.querySelectorAll(".pick button").forEach(b=>b.onclick=()=>{v=b.dataset.v;render()});
+render();
+}
+</script>

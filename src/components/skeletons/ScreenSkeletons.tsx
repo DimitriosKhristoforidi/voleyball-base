@@ -2,7 +2,6 @@
 import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { ChevronLeft, GitCompare } from "lucide-react";
-import { cn } from "@/lib/utils";
 import {
   Button,
   IconButton,
@@ -201,41 +200,51 @@ export function PlayerDetailSkeleton() {
 }
 
 /**
- * Inside PublicShell. «Ко всем игрокам» and «Сравнить» are real (the id is in
- * the address), only the player's data waits.
+ * Inside PublicShell. «Ко всем игрокам», «Сравнить» and the extra actions are
+ * real (the id is in the address), only the player's data waits.
  */
-export function PublicPlayerSkeleton({ id, back = true }: { id: string; back?: boolean }) {
+export function PublicPlayerSkeleton({ id, back = true, actions }: { id: string; back?: boolean; actions?: ReactNode }) {
   return (
-    <>
-      <div className={cn("flex items-center", back ? "justify-between" : "justify-end")}>
-        {back && (
-          <Button asChild variant="secondary" size="icon">
-            <Link to="/stats" aria-label="Ко всем игрокам" title="Ко всем игрокам">
-              <ChevronLeft />
-            </Link>
-          </Button>
-        )}
-        <Button asChild variant="secondary">
-          <Link to={`/stats/compare?a=${id}`}>
-            <GitCompare />
-            Сравнить
-          </Link>
-        </Button>
+    <div className="md:grid md:grid-cols-2 md:items-start md:gap-x-10">
+      <div>
+        <div className="flex items-center gap-3">
+          {back && (
+            <Button asChild variant="secondary" size="icon" className="shrink-0">
+              <Link to="/stats" aria-label="Ко всем игрокам" title="Ко всем игрокам">
+                <ChevronLeft />
+              </Link>
+            </Button>
+          )}
+          <SkeletonGroup className="flex min-w-0 flex-1 items-center gap-3">
+            <Skeleton className="size-16 shrink-0 rounded-full" />
+            <div className="flex min-w-0 flex-1 flex-col gap-2.5">
+              <Skeleton className="h-6 w-36 max-w-full rounded-lg" />
+              <Skeleton className="h-4 w-24 max-w-full" />
+            </div>
+          </SkeletonGroup>
+          <div className="flex shrink-0 flex-col items-end gap-1 sm:flex-row sm:items-center">
+            <Button asChild variant="secondary" className="max-sm:size-11 max-sm:px-0">
+              <Link to={`/stats/compare?a=${id}`} aria-label="Сравнить" title="Сравнить">
+                <GitCompare />
+                <span className="max-sm:hidden">Сравнить</span>
+              </Link>
+            </Button>
+            {actions}
+          </div>
+        </div>
+        <SkeletonGroup>
+          <Skeleton className="mt-4 h-6 w-24 rounded-full" />
+          <div className="mt-5 grid grid-cols-2 gap-2">
+            <Skeleton className="h-[76px] rounded-[20px]" />
+            <Skeleton className="h-[76px] rounded-[20px]" />
+          </div>
+        </SkeletonGroup>
       </div>
-      <PublicPlayerBodySkeleton />
-    </>
-  );
-}
-
-function PublicPlayerBodySkeleton() {
-  return (
-    <SkeletonGroup>
-      <PlayerHead />
-      <SectionTitleSkeleton />
-      <Skeleton className="h-[92px] w-full rounded-[20px]" />
-      <SectionTitleSkeleton action />
-      <RadarCardSkeleton />
-    </SkeletonGroup>
+      <SkeletonGroup>
+        <SectionTitleSkeleton action />
+        <RadarCardSkeleton />
+      </SkeletonGroup>
+    </div>
   );
 }
 
@@ -261,11 +270,13 @@ export function WhoListSkeleton() {
 /** «Игры» tab: under the real header, a section title and game cards. */
 export function PublicGamesSkeleton() {
   return (
-    <SkeletonGroup className="flex flex-col gap-2">
-      <Skeleton className="mb-1 h-5 w-28" />
-      {[0, 1, 2, 3].map((i) => (
-        <Skeleton key={i} className="h-[84px] w-full rounded-2xl" />
-      ))}
+    <SkeletonGroup>
+      <Skeleton className="mb-3 h-5 w-28" />
+      <div className="grid grid-cols-1 gap-2 md:grid-cols-2">
+        {[0, 1, 2, 3].map((i) => (
+          <Skeleton key={i} className="h-[84px] w-full rounded-2xl" />
+        ))}
+      </div>
     </SkeletonGroup>
   );
 }
@@ -274,7 +285,7 @@ export function PublicGamesSkeleton() {
 export function CompareSkeleton() {
   return (
     <SkeletonGroup className="flex flex-col gap-4">
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid grid-cols-2 gap-3 md:max-w-2xl">
         {[0, 1].map((i) => (
           <div key={i} className="flex flex-col gap-1.5">
             <Skeleton className="h-4 w-16" />
@@ -282,8 +293,10 @@ export function CompareSkeleton() {
           </div>
         ))}
       </div>
-      <RadarCardSkeleton bars={0} />
-      <RadarCardSkeleton bars={0} />
+      <div className="flex flex-col gap-4 md:grid md:grid-cols-2">
+        <RadarCardSkeleton bars={0} />
+        <RadarCardSkeleton bars={0} />
+      </div>
     </SkeletonGroup>
   );
 }
@@ -292,16 +305,23 @@ export function CompareSkeleton() {
 export function PublicGameSkeleton() {
   return (
     <SkeletonGroup>
-      <div className="mt-1 flex h-10 items-center">
-        <Skeleton className="h-8 w-52 rounded-xl" />
+      <div className="flex items-start justify-between gap-3">
+        <div>
+          <div className="mt-1 flex h-10 items-center">
+            <Skeleton className="h-8 w-52 rounded-xl" />
+          </div>
+          <div className="mt-0.5 flex h-7 items-center">
+            <Skeleton className="h-4 w-28" />
+          </div>
+        </div>
       </div>
-      <div className="mt-1 flex h-7 items-center">
-        <Skeleton className="h-4 w-28" />
+      <Skeleton className="mt-4 h-12 w-full rounded-2xl md:max-w-xl" />
+      <div className="md:mt-2 md:grid md:grid-cols-2 md:gap-x-10">
+        <div>
+          <SectionTitleSkeleton action />
+          <SkeletonList rows={8} leading="index" trailing="text" subtitle={false} />
+        </div>
       </div>
-      <Skeleton className="mt-4 h-11 w-40 rounded-full" />
-      <Skeleton className="mt-4 h-[136px] w-full rounded-[20px]" />
-      <SectionTitleSkeleton action />
-      <SkeletonList rows={8} leading="index" trailing="text" subtitle={false} />
     </SkeletonGroup>
   );
 }

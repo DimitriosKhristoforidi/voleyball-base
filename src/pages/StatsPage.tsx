@@ -42,7 +42,7 @@ export default function StatsPage() {
   }, [stats, sort]);
 
   return (
-    <PublicShell>
+    <PublicShell width="medium">
       <ScreenHeader
         title="Статистика"
         subtitle="Оценки ребят и посещаемость за 3 месяца"

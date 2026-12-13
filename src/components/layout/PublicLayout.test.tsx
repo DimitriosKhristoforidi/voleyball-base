@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { Suspense, lazy } from "react";
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, render, screen, within } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 
 const auth = vi.hoisted(() => ({ value: { session: null as unknown, loading: false } }));
@@ -44,12 +44,30 @@ function app(path: string) {
   );
 }
 
+/** Bottom tabs (phone) and the same tabs in the header (computer). */
+const navs = () => {
+  const [top, bottom] = screen.getAllByRole("navigation", { name: "Разделы" });
+  return { top, bottom };
+};
+
 describe("PublicLayout", () => {
   it("shows the three tabs; «Игры» is active on a game page", () => {
     inLayout("/games/g1/view");
-    expect(screen.getByRole("link", { name: "Игры" }).getAttribute("aria-current")).toBe("page");
-    expect(screen.getByRole("link", { name: "Статистика" }).getAttribute("aria-current")).toBeNull();
-    expect(screen.getByRole("link", { name: "Я" })).toBeTruthy();
+    const { bottom } = navs();
+    expect(within(bottom).getByRole("link", { name: "Игры" }).getAttribute("aria-current")).toBe("page");
+    expect(within(bottom).getByRole("link", { name: "Статистика" }).getAttribute("aria-current")).toBeNull();
+    expect(within(bottom).getByRole("link", { name: "Я" })).toBeTruthy();
+  });
+
+  it("on a computer the tabs sit in the header and the bottom bar hides", () => {
+    inLayout("/stats");
+    const { top, bottom } = navs();
+    expect(top.closest("header")).toBeTruthy();
+    expect(top.className).toContain("md:flex");
+    expect(top.className).toContain("hidden");
+    expect(bottom.className).toContain("md:hidden");
+    expect(within(top).getByRole("link", { name: "Статистика" }).getAttribute("aria-current")).toBe("page");
+    expect(within(top).getAllByRole("link").map((a) => a.textContent)).toEqual(["Игры", "Статистика", "Я"]);
   });
 
   it("links to sign-in without a session, to the admin with one", () => {
@@ -87,7 +105,7 @@ describe("PublicLayout while a page loads", () => {
       </MemoryRouter>,
     );
     expect(screen.queryByText("корневая загрузка")).toBeNull();
-    expect(screen.getByRole("link", { name: "Игры" })).toBeTruthy();
+    expect(within(navs().bottom).getByRole("link", { name: "Игры" })).toBeTruthy();
     expect(screen.getByText("Волейбол")).toBeTruthy();
   });
 });

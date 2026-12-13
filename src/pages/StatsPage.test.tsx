@@ -57,6 +57,17 @@ describe("StatsPage", () => {
     expect(screen.getByText(/всего 37/)).toBeTruthy();
   });
 
+  it("the list keeps a readable width on a computer", async () => {
+    const { default: StatsPage } = await import("./StatsPage");
+    renderWithQuery(
+      <MemoryRouter>
+        <StatsPage />
+      </MemoryRouter>,
+    );
+    const title = await screen.findByRole("heading", { name: "Статистика" });
+    expect(title.closest(".md\\:max-w-3xl")).toBeTruthy();
+  });
+
   it("puts players without a rating last and says so", async () => {
     const { default: StatsPage } = await import("./StatsPage");
     renderWithQuery(

@@ -10,13 +10,35 @@ function tabOf(pathname: string): PublicTab["to"] | null {
   return null;
 }
 
-/** Bottom tabs of the players' app, on every screen width. */
+/** The same three tabs in the header, on a computer only. */
+export function PublicTopTabs() {
+  const active = tabOf(useLocation().pathname);
+  return (
+    <nav aria-label="Разделы" className="hidden items-center gap-1 md:flex">
+      {PUBLIC_TABS.map(({ to, label }) => (
+        <Link
+          key={to}
+          to={to}
+          aria-current={active === to ? "page" : undefined}
+          className={cn(
+            "inline-flex min-h-9 items-center rounded-full px-4 text-sm font-semibold transition-colors",
+            active === to ? "bg-accent text-accent-foreground" : "text-muted hover:text-foreground",
+          )}
+        >
+          {label}
+        </Link>
+      ))}
+    </nav>
+  );
+}
+
+/** Bottom tabs of the players' app, on a phone. */
 export function PublicTabs() {
   const active = tabOf(useLocation().pathname);
   return (
     <nav
       aria-label="Разделы"
-      className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-background/95 pb-[env(safe-area-inset-bottom)] backdrop-blur"
+      className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-background/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden"
     >
       <div className="mx-auto grid max-w-md grid-cols-3">
         {PUBLIC_TABS.map(({ to, label, icon: Icon }) => {

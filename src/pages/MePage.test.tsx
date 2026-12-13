@@ -61,6 +61,15 @@ describe("MePage", () => {
     expect(localStorage.getItem("vb-rate-me")).toBeNull();
   });
 
+  it("«Сравнить» and «Это не я» sit beside the name, not in a row of their own", async () => {
+    localStorage.setItem("vb-rate-me", "p1");
+    open();
+    const name = await screen.findByRole("heading", { name: "Аня" });
+    const row = name.closest("[data-row='head']")!;
+    expect(row.contains(screen.getByRole("button", { name: "Это не я" }))).toBe(true);
+    expect(row.contains(screen.getByRole("link", { name: "Сравнить" }))).toBe(true);
+  });
+
   it("a remembered player who is gone gets «Кто ты?» and is forgotten", async () => {
     localStorage.setItem("vb-rate-me", "gone");
     open();

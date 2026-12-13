@@ -1,4 +1,5 @@
-/** Public player card: skills vs group, attendance, rounds (used on /stats/:id and /me). */
+/** Public player card: name row, attendance and rounds tiles, growth; skills on the right on a computer (/stats/:id and /me). */
+import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { ChevronLeft, GitCompare } from "lucide-react";
 import {
@@ -12,9 +13,7 @@ import { PositionChips } from "@/components/players/PositionChips";
 import { SkillRadar } from "@/components/players/SkillRadar";
 import { SkillBars } from "@/components/players/SkillBars";
 import { RatingHistoryChart } from "@/components/players/RatingHistoryChart";
-import { PlayerRoundsCard } from "@/components/players/PlayerRoundsCard";
-import { formatDateShortRu } from "@/lib/date";
-import { cn } from "@/lib/utils";
+import { plural } from "@/lib/plural";
 import {
   PLAYER_SKILL_FIELDS,
   PLAYER_SKILL_RADAR_ORDER,
@@ -22,87 +21,39 @@ import {
   type PublicPlayer,
 } from "@/types/domain";
 
-export function PublicPlayerView({ player, back = true }: { player: PublicPlayer; back?: boolean }) {
+export function PublicPlayerView({
+  player,
+  back = true,
+  actions,
+}: {
+  player: PublicPlayer;
+  back?: boolean;
+  /** More buttons beside «Сравнить» (the «Я» tab adds «Это не я»). */
+  actions?: ReactNode;
+}) {
   const showAvg = player.source === "peers" && Object.values(player.group_avg).some((v) => v != null);
 
   return (
-    <>
-      <div className={cn("flex items-center", back ? "justify-between" : "justify-end")}>
-        {back && (
-          <Button asChild variant="secondary" size="icon">
-            <Link to="/stats" aria-label="Ко всем игрокам" title="Ко всем игрокам">
-              <ChevronLeft />
-            </Link>
-          </Button>
+    <div data-layout="columns" className="md:grid md:grid-cols-2 md:items-start md:gap-x-10">
+      <div>
+        <PlayerHead player={player} back={back} actions={actions} />
+        {player.positions.length > 0 && <PositionChips positions={player.positions} className="mt-4" />}
+        <PlayerTiles player={player} />
+
+        {(player.history?.length ?? 0) >= 2 && (
+          <>
+            <SectionTitle>Рост</SectionTitle>
+            <Card>
+              <p className="mb-2 text-sm text-muted">Средняя оценка от ребят по месяцам</p>
+              <RatingHistoryChart points={player.history!} />
+            </Card>
+          </>
         )}
-        <Button asChild variant="secondary">
-          <Link to={`/stats/compare?a=${player.id}`}>
-            <GitCompare />
-            Сравнить
-          </Link>
-        </Button>
       </div>
 
-      <div className="mt-4 flex items-center gap-4">
-        <Avatar name={player.full_name} size="lg" />
-        <div className="min-w-0">
-          <h1 className="text-[26px] font-bold leading-tight tracking-tight">{player.full_name}</h1>
-          <div className="mt-1 flex flex-wrap items-center gap-x-3 text-[15px] text-muted">
-            {player.rating != null && <Rating label="Рейтинг" value={player.rating} />}
-            <span>{player.source === "peers" ? `оценок от ребят: ${player.peer_count}` : "мало оценок"}</span>
-          </div>
-        </div>
-      </div>
-      {player.positions.length > 0 && <PositionChips positions={player.positions} className="mt-4" />}
-
-      {(player.history?.length ?? 0) >= 2 && (
-        <>
-          <SectionTitle>Рост</SectionTitle>
-          <Card>
-            <p className="mb-2 text-sm text-muted">Средняя оценка от ребят по месяцам</p>
-            <RatingHistoryChart points={player.history!} />
-          </Card>
-        </>
-      )}
-
-      <SectionTitle>Посещаемость</SectionTitle>
-      <Card>
-        <div className="flex items-baseline justify-between gap-3">
-          <div className="text-2xl font-bold tabular-nums">
-            {player.attended_90} из {player.games_90}
-          </div>
-          <div className="text-sm text-muted">за 3 месяца · всего игр {player.games_total}</div>
-        </div>
-        {player.recent.length > 0 && (
-          <p className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted">
-            <span>Последние игры, старые слева:</span>
-            <span className="flex items-center gap-1">
-              <span className="inline-block size-2.5 rounded-full bg-accent" /> был
-            </span>
-            <span className="flex items-center gap-1">
-              <span className="inline-block size-2.5 rounded-full border border-border bg-background" /> не был
-            </span>
-          </p>
-        )}
-        {player.recent.length > 0 && (
-          <div className="mt-2 flex flex-wrap gap-1.5" aria-label="Последние игры">
-            {[...player.recent].reverse().map((r) => (
-              <span
-                key={r.game_date}
-                title={`${formatDateShortRu(r.game_date)}: ${r.attended ? "был" : "не был"}`}
-                className={cn(
-                  "size-5 rounded-full",
-                  r.attended ? "bg-accent" : "border-[1.5px] border-border bg-background",
-                )}
-              />
-            ))}
-          </div>
-        )}
-      </Card>
-
-      <PlayerRoundsCard rounds={player.rounds} />
-
+      <div>
       <SectionTitle
+        className="md:mt-0"
         action={
           showAvg && (
             <span className="flex items-center gap-1.5 text-xs text-muted">
@@ -135,6 +86,78 @@ export function PublicPlayerView({ player, back = true }: { player: PublicPlayer
           ))}
         </div>
       )}
+      </div>
+    </div>
+  );
+}
+
+/** Back, avatar, name with the rating line, and the actions — one row. */
+function PlayerHead({ player, back, actions }: { player: PublicPlayer; back: boolean; actions?: ReactNode }) {
+  return (
+    <div data-row="head" className="flex items-center gap-3">
+      {back && (
+        <Button asChild variant="secondary" size="icon" className="shrink-0">
+          <Link to="/stats" aria-label="Ко всем игрокам" title="Ко всем игрокам">
+            <ChevronLeft />
+          </Link>
+        </Button>
+      )}
+      <Avatar name={player.full_name} size="lg" />
+      <div className="min-w-0 flex-1">
+        <h1 className="break-words text-[24px] font-bold leading-tight tracking-tight md:text-[26px]">
+          {player.full_name}
+        </h1>
+        <div className="mt-1 flex flex-wrap items-center gap-x-1.5 text-[15px] text-muted">
+          {player.rating != null && <Rating label="Рейтинг" value={player.rating} />}
+          {player.rating != null && <span aria-hidden>·</span>}
+          <span>
+            {player.source === "peers"
+              ? `${player.peer_count} ${plural(player.peer_count, "оценка", "оценки", "оценок")}`
+              : "мало оценок"}
+          </span>
+        </div>
+      </div>
+      <div className="flex shrink-0 flex-col items-end gap-1 sm:flex-row sm:items-center">
+        <Button asChild variant="secondary" className="max-sm:size-11 max-sm:px-0">
+          <Link to={`/stats/compare?a=${player.id}`} aria-label="Сравнить" title="Сравнить">
+            <GitCompare />
+            <span className="max-sm:hidden">Сравнить</span>
+          </Link>
+        </Button>
+        {actions}
+      </div>
+    </div>
+  );
+}
+
+/** Attendance and rounds as two numbers; partners in one line. */
+function PlayerTiles({ player }: { player: PublicPlayer }) {
+  const rounds = player.rounds && player.rounds.played > 0 ? player.rounds : null;
+  return (
+    <>
+      <div className="mt-5 grid grid-cols-2 gap-2">
+        <Tile value={`${player.attended_90} из ${player.games_90}`} label="игр за 3 месяца" />
+        {rounds && (
+          <Tile
+            value={`${Math.round((rounds.won / rounds.played) * 100)}%`}
+            label={`побед в партиях, ${rounds.won} из ${rounds.played}`}
+          />
+        )}
+      </div>
+      {rounds && rounds.partners.length > 0 && (
+        <p className="mt-2.5 text-sm text-muted">
+          {`Чаще выигрывает с: ${rounds.partners.map((p) => p.full_name).join(", ")}`}
+        </p>
+      )}
     </>
+  );
+}
+
+function Tile({ value, label }: { value: string; label: string }) {
+  return (
+    <Card className="p-3.5">
+      <div className="text-[22px] font-bold leading-tight tabular-nums">{value}</div>
+      <div className="mt-0.5 text-[13px] leading-snug text-muted">{label}</div>
+    </Card>
   );
 }
