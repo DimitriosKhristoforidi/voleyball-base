@@ -240,6 +240,16 @@ The admin app shows receipt files through `receipt-file` (JWT): it downloads
 the file from Telegram by `file_id`; if Telegram no longer has it, it answers
 410 «Чек больше недоступен в Telegram».
 
+### Подтверждение на сайте («Кто ты?»)
+
+Сайт открывает `t.me/<бот>?start=me_<challenge>`. Бот отвечает **только в
+личке** (в группе молчит): сверяет Telegram с игроком (RPC
+`telegram_check_identity`) и спрашивает «Подтвердить вход на сайте как …?» с
+кнопками «Да, это я» (`me_yes:<challenge>`) и «Нет» (`me_no:<challenge>`;
+`telegram_answer_identity`). Ссылка живёт 10 минут и одноразовая. Чужой
+профиль, устаревшая ссылка и сбой RPC получают короткий ответ в личку.
+Тексты — `supabase/functions/_shared/identity-messages.ts`.
+
 ## What happens automatically
 
 Everything else is sent only by an admin. On its own the bot:
