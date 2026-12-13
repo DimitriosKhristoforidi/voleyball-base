@@ -270,11 +270,13 @@ export function WhoListSkeleton() {
 /** «Игры» tab: under the real header, a section title and game cards. */
 export function PublicGamesSkeleton() {
   return (
-    <SkeletonGroup className="flex flex-col gap-2">
-      <Skeleton className="mb-1 h-5 w-28" />
-      {[0, 1, 2, 3].map((i) => (
-        <Skeleton key={i} className="h-[84px] w-full rounded-2xl" />
-      ))}
+    <SkeletonGroup>
+      <Skeleton className="mb-3 h-5 w-28" />
+      <div className="grid grid-cols-1 gap-2 md:grid-cols-2">
+        {[0, 1, 2, 3].map((i) => (
+          <Skeleton key={i} className="h-[84px] w-full rounded-2xl" />
+        ))}
+      </div>
     </SkeletonGroup>
   );
 }
@@ -283,7 +285,7 @@ export function PublicGamesSkeleton() {
 export function CompareSkeleton() {
   return (
     <SkeletonGroup className="flex flex-col gap-4">
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid grid-cols-2 gap-3 md:max-w-2xl">
         {[0, 1].map((i) => (
           <div key={i} className="flex flex-col gap-1.5">
             <Skeleton className="h-4 w-16" />
@@ -291,8 +293,10 @@ export function CompareSkeleton() {
           </div>
         ))}
       </div>
-      <RadarCardSkeleton bars={0} />
-      <RadarCardSkeleton bars={0} />
+      <div className="flex flex-col gap-4 md:grid md:grid-cols-2">
+        <RadarCardSkeleton bars={0} />
+        <RadarCardSkeleton bars={0} />
+      </div>
     </SkeletonGroup>
   );
 }

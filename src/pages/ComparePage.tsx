@@ -46,7 +46,7 @@ export default function ComparePage() {
         <CompareSkeleton />
       ) : (
         <>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-2 gap-3 md:max-w-2xl">
             <div className="flex flex-col gap-1.5">
               <span className="flex items-center gap-1.5 text-sm font-medium">
                 <span className="size-2.5 rounded-full bg-accent" /> Игрок 1
@@ -72,6 +72,7 @@ export default function ComparePage() {
                   : пока мало оценок, навыки на графике и в таблице есть только у того, кого оценили.
                 </Banner>
               )}
+              <div className="md:grid md:grid-cols-2 md:gap-4">
               {[
                 { title: "Общие", fields: PLAYER_SKILL_RADAR_ORDER },
                 { title: "Волейбольные", fields: PLAYER_VOLLEY_SKILL_FIELDS },
@@ -83,8 +84,9 @@ export default function ComparePage() {
                   </div>
                 </Card>
               ))}
+              </div>
               <SectionTitle>Навыки</SectionTitle>
-              <div>
+              <div className="md:max-w-2xl">
                 {[
                   ["Рейтинг", a.rating, b.rating, true] as const,
                   ["Игр за 3 мес.", a.attended_90, b.attended_90, false] as const,

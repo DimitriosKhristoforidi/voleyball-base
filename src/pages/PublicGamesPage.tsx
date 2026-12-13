@@ -53,7 +53,7 @@ function Section({
       {games.length === 0 ? (
         children
       ) : (
-        <div className={cn("flex flex-col gap-2", stagger && "anim-stagger")}>
+        <div className={cn("grid grid-cols-1 gap-2 md:grid-cols-2", stagger && "anim-stagger")}>
           {games.map((g) => (
             <PublicGameCard key={g.id} game={g} past={past} />
           ))}

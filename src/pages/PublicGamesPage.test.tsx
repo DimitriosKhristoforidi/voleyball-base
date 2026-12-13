@@ -53,6 +53,12 @@ describe("PublicGamesPage", () => {
     expect(screen.getAllByRole("link")[0].getAttribute("href")).toBe("/games/g1/view");
   });
 
+  it("cards go two in a row on a computer", async () => {
+    open({ upcoming: [card({}), card({ id: "g2" })], past: [] });
+    const link = (await screen.findAllByRole("link"))[0];
+    expect(link.parentElement!.className).toContain("md:grid-cols-2");
+  });
+
   it("says when there are no upcoming games and hides an empty past", async () => {
     open({ upcoming: [], past: [] });
     expect(await screen.findByText("Ближайших игр пока нет")).toBeTruthy();
