@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { afterMerge, invalidatePlayers, useEffectiveRows, usePlayer } from "@/queries/listQueries";
+import { afterMerge, invalidatePlayers, patchPlayerInGames, useEffectiveRows, usePlayer } from "@/queries/listQueries";
 import { qk } from "@/queries/keys";
 import { PlayerDetailSkeleton } from "@/components/skeletons/ScreenSkeletons";
 import { useNavigate, useParams } from "react-router-dom";
@@ -69,7 +69,7 @@ export default function PlayerDetailPage() {
 
   async function handleSubmit(payload: PlayerInsert) {
     if (!player) return;
-    await playersService.update(player.id, payload);
+    patchPlayerInGames(client, await playersService.update(player.id, payload));
     await refresh();
   }
 
@@ -88,7 +88,7 @@ export default function PlayerDetailPage() {
 
   async function toggleActive() {
     if (!player) return;
-    await playersService.setActive(player.id, !player.is_active);
+    patchPlayerInGames(client, await playersService.setActive(player.id, !player.is_active));
     await refresh();
   }
 

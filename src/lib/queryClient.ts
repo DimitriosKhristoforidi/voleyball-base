@@ -24,9 +24,20 @@ function safeStorage(): Storage | undefined {
   }
 }
 
+/**
+ * Where the cache is kept between reloads. Not in mock mode: the fake data
+ * starts over on every reload, an old cache would show what no longer exists.
+ */
+export function cacheStorageFor(mode: string, storage: Storage | undefined): Storage | undefined {
+  return mode === "mock" ? undefined : storage;
+}
+
 /** The cache survives a page reload, but never a new build or a sign-out. */
 export const persistOptions = {
-  persister: createSyncStoragePersister({ storage: safeStorage(), key: QUERY_CACHE_KEY }),
+  persister: createSyncStoragePersister({
+    storage: cacheStorageFor(import.meta.env.MODE, safeStorage()),
+    key: QUERY_CACHE_KEY,
+  }),
   maxAge: DAY,
   buster: __BUILD_ID__,
 };

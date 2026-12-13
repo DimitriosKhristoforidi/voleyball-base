@@ -258,3 +258,20 @@ describe("setRoundScore", () => {
     expect(rounds.map((x) => [x.id, x.score_a, x.score_b])).toEqual([["r0", 25, 20], ["r1", 10, 8]]);
   });
 });
+
+describe("writes of one game share one counter", () => {
+  it("a finished tap does not refetch the game while a team change is still saving", async () => {
+    const tapWrite = deferred();
+    const teamWrite = deferred();
+    svc.update.mockReturnValue(tapWrite.promise);
+    svc.addMember.mockReturnValue(teamWrite.promise);
+    const { result } = renderHook(() => ({ game: useGameDetail("g1"), rows: usePatchParticipant("g1"), toggle: useToggleMember("g1") }), { wrapper });
+    act(() => result.current.rows.patch("a", { status: "attended" }));
+    act(() => void result.current.toggle("t1", "pb", true));
+    svc.getDetail.mockClear();
+    await act(async () => tapWrite.resolve());
+    expect(svc.getDetail).not.toHaveBeenCalled();
+    await act(async () => teamWrite.resolve());
+    await waitFor(() => expect(svc.getDetail).toHaveBeenCalledTimes(1));
+  });
+});

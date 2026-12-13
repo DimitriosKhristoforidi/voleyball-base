@@ -133,17 +133,31 @@ function currentFields(client: QueryClient, gameId: string, pid: string, keys: s
  * Writes queue per game: the screen changes at once, and the game is fetched
  * again (one request) only after the last write of a burst has settled.
  */
+const pendingWrites = new WeakMap<QueryClient, Map<string, number>>();
+
+function pendingOf(client: QueryClient): Map<string, number> {
+  let m = pendingWrites.get(client);
+  if (!m) pendingWrites.set(client, (m = new Map()));
+  return m;
+}
+
 function useGameWrites(gameId: string) {
   const client = useQueryClient();
-  const inflight = useRef(0);
+  // One counter per game for every hook (roster taps, team changes): a refetch
+  // while another write is unsaved would briefly undo it on screen.
   return useCallback(
     async <T,>(write: () => Promise<T>): Promise<T> => {
-      inflight.current += 1;
+      const pending = pendingOf(client);
+      pending.set(gameId, (pending.get(gameId) ?? 0) + 1);
       try {
         return await write();
       } finally {
-        inflight.current -= 1;
-        if (inflight.current === 0) void invalidateGame(client, gameId);
+        const left = (pending.get(gameId) ?? 1) - 1;
+        if (left > 0) pending.set(gameId, left);
+        else {
+          pending.delete(gameId);
+          void invalidateGame(client, gameId);
+        }
       }
     },
     [client, gameId],

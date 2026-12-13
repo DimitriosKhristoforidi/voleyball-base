@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from "vitest";
-import { clearQueryCache, persistOptions, queryClient, QUERY_CACHE_KEY } from "./queryClient";
+import { cacheStorageFor, clearQueryCache, persistOptions, queryClient, QUERY_CACHE_KEY } from "./queryClient";
 
 describe("queryClient", () => {
   it("signOut clears the cache", () => {
@@ -15,5 +15,17 @@ describe("queryClient", () => {
     expect(QUERY_CACHE_KEY).toBe("vb-query-cache");
     expect(persistOptions.buster).toBe(__BUILD_ID__);
     expect(persistOptions.maxAge).toBe(86_400_000);
+  });
+});
+
+describe("cacheStorageFor", () => {
+  it("keeps no cache across reloads in mock mode: the fake data starts over each time", () => {
+    const storage = {} as Storage;
+    expect(cacheStorageFor("mock", storage)).toBeUndefined();
+  });
+  it("keeps the cache in the real app", () => {
+    const storage = {} as Storage;
+    expect(cacheStorageFor("production", storage)).toBe(storage);
+    expect(cacheStorageFor("development", storage)).toBe(storage);
   });
 });
