@@ -111,5 +111,8 @@ export function boardGoneText(err: unknown): string | null {
   if (typeof e.message === "string" && e.message.includes("round not playing")) {
     return "Партию уже завершили или отменили";
   }
+  if (typeof e.message === "string" && e.message.includes("round not found")) {
+    return "Партию уже удалили или отменили";
+  }
   return null;
 }

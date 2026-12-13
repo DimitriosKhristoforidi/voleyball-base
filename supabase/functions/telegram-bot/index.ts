@@ -22,6 +22,7 @@ import {
   botUsername,
   NOT_A_RECEIPT_TEXT,
   parseReceiptCallback,
+  receiptReplyOptions,
   REVIEW_TEXT,
   START_PAY_TEXT,
 } from "../_shared/receipt-messages.ts";
@@ -128,7 +129,7 @@ bot.on("message:pinned_message", async (ctx) => {
 bot.hears(/^\/chatid(@\w+)?\s*$/i, replyChatId);
 
 // Receipts: only in a private chat with the bot, never in the group.
-function receiptDeps(api: Api, chatId: number): ReceiptDeps & { loadReceipt(id: string): Promise<ReceiptRow | null> } {
+function receiptDeps(api: Api, chatId: number, replyTo?: number): ReceiptDeps & { loadReceipt(id: string): Promise<ReceiptRow | null> } {
   const admin = createAdminClient();
   const rpc = async (fn: string, args: Record<string, unknown>) => {
     const { data, error } = await admin.rpc(fn, args);
@@ -175,7 +176,7 @@ function receiptDeps(api: Api, chatId: number): ReceiptDeps & { loadReceipt(id: 
       }
     },
     reply: async (text, keyboard) => {
-      const m = await api.sendMessage(chatId, text, keyboard ? { reply_markup: keyboard } : {});
+      const m = await api.sendMessage(chatId, text, receiptReplyOptions(keyboard, replyTo));
       return { message_id: m.message_id };
     },
     editQuestion: async (messageId, text) => {
@@ -216,7 +217,7 @@ bot.on(["message:photo", "message:document"], async (ctx) => {
     return;
   }
   await ctx.api.sendChatAction(ctx.chat.id, "typing").catch(() => {});
-  const deps = receiptDeps(ctx.api, ctx.chat.id);
+  const deps = receiptDeps(ctx.api, ctx.chat.id, ctx.message.message_id);
   const work = handleReceipt(deps, {
     chat_id: ctx.chat.id,
     message_id: ctx.message.message_id,

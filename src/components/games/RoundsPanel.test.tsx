@@ -117,8 +117,22 @@ describe("RoundsPanel", () => {
 
   it("says a round is already playing when the start races", async () => {
     start.mockRejectedValueOnce(new Error('duplicate key value violates unique constraint "game_rounds_one_playing"'));
-    renderPanel([blue, red]);
+    const onChanged = renderPanel([blue, red]);
     fireEvent.click(screen.getByRole("button", { name: "Начать партию" }));
     expect(await screen.findByText("Партия уже идёт")).toBeTruthy();
+    // The other admin's round shows up without a manual refresh.
+    expect(onChanged).toHaveBeenCalled();
+  });
+
+  it("explains in Russian when the round was deleted elsewhere while editing its score", async () => {
+    finish.mockRejectedValueOnce(new Error("round not found"));
+    const onChanged = renderPanel([blue, red], [round("r1", 0, { score_a: 18, score_b: 25, status: "finished" })]);
+    fireEvent.click(screen.getByRole("button", { name: /^Партия 1/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Изменить счёт" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Сохранить" }));
+    expect(await screen.findByText("Партию уже удалили или отменили")).toBeTruthy();
+    expect(screen.queryByText("round not found")).toBeNull();
+    expect(screen.queryByText("Счёт партии")).toBeNull();
+    expect(onChanged).toHaveBeenCalled();
   });
 });

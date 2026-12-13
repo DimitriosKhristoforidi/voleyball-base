@@ -6,7 +6,7 @@ import { canPlay } from "@/lib/teams";
 import { cn } from "@/lib/utils";
 import type { GameRound, GameTeam, GameTeamWithMembers, ParticipantWithPlayer } from "@/types/domain";
 import { Scoreboard } from "@/components/board/Scoreboard";
-import type { BoardApi } from "@/lib/scoreboard";
+import { boardGoneText, type BoardApi } from "@/lib/scoreboard";
 import { BoardLinkSheet } from "./BoardLinkSheet";
 import { RoundScoreSheet } from "./RoundScoreSheet";
 import { colorOf } from "./teamColor";
@@ -37,7 +37,13 @@ type PlayingRound = Omit<GameRound, "players">;
 function errorText(err: unknown): string {
   const msg = err instanceof Error ? err.message : String(err ?? "");
   if (msg.includes("game_rounds_one_playing")) return "Партия уже идёт";
-  return msg || "Не удалось сохранить";
+  return boardGoneText(err) ?? (msg || "Не удалось сохранить");
+}
+
+/** Another admin changed the rounds meanwhile: the screen is stale, reload it. */
+function isStaleRounds(err: unknown): boolean {
+  const msg = err instanceof Error ? err.message : String(err ?? "");
+  return msg.includes("game_rounds_one_playing") || boardGoneText(err) != null;
 }
 
 /**
@@ -129,6 +135,7 @@ export function RoundsPanel({
       return true;
     } catch (err) {
       setError(errorText(err));
+      if (isStaleRounds(err)) void onChanged();
       return false;
     } finally {
       setBusy(false);
@@ -299,7 +306,16 @@ export function RoundsPanel({
           initial={scoring.status === "finished" ? [scoring.score_a ?? 0, scoring.score_b ?? 0] : undefined}
           onClose={() => setScoring(null)}
           onSave={async (a, b) => {
-            await roundsService.finish(scoring.id, a, b);
+            try {
+              await roundsService.finish(scoring.id, a, b);
+            } catch (err) {
+              if (!isStaleRounds(err)) throw err;
+              // Deleted or cancelled on another device: close the sheet, say so, reload.
+              setScoring(null);
+              setError(errorText(err));
+              void onChanged();
+              return;
+            }
             setScoring(null);
             await onChanged();
           }}

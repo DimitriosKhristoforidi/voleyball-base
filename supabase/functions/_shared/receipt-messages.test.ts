@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { afterEach } from "vitest";
 import type { Api } from "npm:grammy@^1.34.0";
 import {
+  receiptReplyOptions,
   askKeyboard,
   askText,
   botUsername,
@@ -77,5 +78,23 @@ describe("botUsername", () => {
     expect(await botUsername(failing)).toBeNull();
     g.Deno = { env: { get: (n: string) => (n === "TELEGRAM_BOT_USERNAME" ? " @env_bot " : undefined) } };
     expect(await botUsername(failing)).toBe("env_bot");
+  });
+});
+
+describe("receiptReplyOptions", () => {
+  it("answers as a reply to the receipt, even if the receipt was deleted", () => {
+    expect(receiptReplyOptions(undefined, 42)).toEqual({
+      reply_parameters: { message_id: 42, allow_sending_without_reply: true },
+    });
+  });
+  it("keeps the keyboard", () => {
+    const kb = { inline_keyboard: [[{ text: "a", callback_data: "b" }]] };
+    expect(receiptReplyOptions(kb, 7)).toEqual({
+      reply_markup: kb,
+      reply_parameters: { message_id: 7, allow_sending_without_reply: true },
+    });
+  });
+  it("without a receipt message sends a plain message", () => {
+    expect(receiptReplyOptions(undefined, undefined)).toEqual({});
   });
 });
