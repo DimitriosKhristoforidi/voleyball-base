@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { clearLocalScore, createScoreSaver, readLocalScore, type SaveStatus } from "./scoreSaver";
+import { clearLocalScore, createScoreSaver, pruneLocalScores, readLocalScore, type SaveStatus } from "./scoreSaver";
 
 function memoryStorage() {
   const m = new Map<string, string>();
@@ -45,6 +45,23 @@ describe("createScoreSaver", () => {
     expect(readLocalScore("r1", storage)).toMatchObject({ a: 4, b: 2 });
     clearLocalScore("r1", storage);
     expect(readLocalScore("r1", storage)).toBeNull();
+  });
+
+  it("marks the device copy saved once the server has it", async () => {
+    const s = saver(vi.fn(async () => {}));
+    s.push(4, 2);
+    expect(readLocalScore("r1", storage)).toMatchObject({ a: 4, b: 2, synced: false });
+    await vi.advanceTimersByTimeAsync(400);
+    expect(readLocalScore("r1", storage)).toMatchObject({ a: 4, b: 2, synced: true });
+  });
+
+  it("leaves the device copy unsaved while the network is down", async () => {
+    const s = saver(vi.fn(async () => {
+      throw new Error("net");
+    }));
+    s.push(4, 2);
+    await vi.advanceTimersByTimeAsync(400);
+    expect(readLocalScore("r1", storage)).toMatchObject({ synced: false });
   });
 
   it("goes offline on failure and retries with the newest score", async () => {
@@ -96,5 +113,28 @@ describe("createScoreSaver", () => {
     s.push(4, 2);
     await vi.advanceTimersByTimeAsync(10_000);
     expect(save).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("pruneLocalScores", () => {
+  it("drops copies older than two days and keeps fresh ones and the free board", () => {
+    const now = new Date("2026-12-13T12:00:00Z");
+    const m = new Map<string, string>();
+    const st = {
+      get length() {
+        return m.size;
+      },
+      key: (i: number) => [...m.keys()][i] ?? null,
+      getItem: (k: string) => m.get(k) ?? null,
+      setItem: (k: string, v: string) => void m.set(k, v),
+      removeItem: (k: string) => void m.delete(k),
+    };
+    m.set("vb-board-score:old", JSON.stringify({ a: 1, b: 1, at: "2026-12-10T12:00:00Z" }));
+    m.set("vb-board-score:fresh", JSON.stringify({ a: 1, b: 1, at: "2026-12-12T12:00:00Z" }));
+    m.set("vb-board-score:broken", "{");
+    m.set("vb-board-score:free", JSON.stringify({ a: 1, b: 1, at: "2026-01-01T00:00:00Z" }));
+    m.set("other", "x");
+    pruneLocalScores(st, now);
+    expect([...m.keys()].sort()).toEqual(["other", "vb-board-score:free", "vb-board-score:fresh"]);
   });
 });

@@ -1,4 +1,4 @@
-import { useRef, type KeyboardEvent, type PointerEvent } from "react";
+import { useId, useRef, type KeyboardEvent, type PointerEvent } from "react";
 import { classifyGesture } from "@/lib/scoreboard";
 import { cn } from "@/lib/utils";
 
@@ -16,6 +16,7 @@ interface ScorePadProps {
 /** One half of a scoreboard: a big number you tap or swipe. */
 export function ScorePad({ label, value, colorClass, onPoint, disabled, className }: ScorePadProps) {
   const start = useRef<{ x: number; y: number; id: number } | null>(null);
+  const hintId = useId();
 
   function point(delta: 1 | -1) {
     if (disabled) return;
@@ -51,10 +52,13 @@ export function ScorePad({ label, value, colorClass, onPoint, disabled, classNam
   }
 
   return (
+    <>
     <div
       role="button"
       tabIndex={disabled ? -1 : 0}
       aria-label={`${label}: ${value}, плюс очко`}
+      aria-describedby={hintId}
+      aria-keyshortcuts="ArrowUp ArrowDown"
       aria-disabled={disabled || undefined}
       onPointerDown={onPointerDown}
       onPointerUp={onPointerUp}
@@ -72,5 +76,13 @@ export function ScorePad({ label, value, colorClass, onPoint, disabled, classNam
         {value}
       </span>
     </div>
+    <span id={hintId} className="sr-only">
+      Стрелка вниз или свайп вниз — минус очко
+    </span>
+    {/* Outside the button: a role="button" hides its children from screen readers. */}
+    <span role="status" aria-live="polite" className="sr-only">
+      {`${label}: ${value}`}
+    </span>
+    </>
   );
 }

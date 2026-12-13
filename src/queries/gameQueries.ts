@@ -301,3 +301,10 @@ export function useToggleMember(gameId: string) {
     [client, gameId, track],
   );
 }
+
+/** The board's last score into the cached rounds, before the refetch lands. */
+export function setRoundScore(client: QueryClient, gameId: string, roundId: string, a: number, b: number) {
+  client.setQueryData<GameRound[]>(qk.rounds(gameId), (rounds) =>
+    rounds?.map((r) => (r.id === roundId ? { ...r, score_a: a, score_b: b } : r)),
+  );
+}

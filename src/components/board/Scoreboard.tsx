@@ -16,6 +16,7 @@ import {
 import {
   clearLocalScore,
   createScoreSaver,
+  pruneLocalScores,
   readLocalScore,
   writeLocalScore,
   type SaveStatus,
@@ -31,7 +32,8 @@ interface ScoreboardProps {
   teamA: Team;
   teamB: Team;
   api?: BoardApi;
-  onClose: () => void;
+  /** Live board: the last score, so the game screen can show it before the next fetch. */
+  onClose: (score?: { a: number; b: number }) => void;
   onFinished?: () => void;
 }
 
@@ -94,6 +96,7 @@ export function Scoreboard({ round, teamA, teamB, api, onClose, onFinished }: Sc
   }, [live, round?.id]);
 
   useWakeLock();
+  useEffect(() => pruneLocalScores(), []);
 
   function apply(action: BoardAction) {
     const prev = stateRef.current;
@@ -138,7 +141,7 @@ export function Scoreboard({ round, teamA, teamB, api, onClose, onFinished }: Sc
   async function close() {
     const flushing = saverRef.current?.flush();
     if (flushing) await Promise.race([flushing, new Promise((r) => setTimeout(r, 1000))]);
-    onClose();
+    onClose(live ? { a: stateRef.current.a, b: stateRef.current.b } : undefined);
   }
 
   const pads = [

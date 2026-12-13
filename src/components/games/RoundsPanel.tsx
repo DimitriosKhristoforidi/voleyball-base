@@ -17,6 +17,8 @@ interface RoundsPanelProps {
   participants: ParticipantWithPlayer[];
   rounds: GameRound[];
   onChanged: () => Promise<void> | void;
+  /** The scoreboard closed with this score: show it at once. */
+  onScore?: (roundId: string, a: number, b: number) => void;
   /** «Табло на вечер»; left out for a cancelled game. */
   boardLink?: { token: string | null; issue: () => Promise<string> };
   /** The scoreboard opened or closed (the page pauses the live polling). */
@@ -48,6 +50,7 @@ export function RoundsPanel({
   participants,
   rounds,
   onChanged,
+  onScore,
   boardLink,
   onBoardOpenChange,
 }: RoundsPanelProps) {
@@ -309,7 +312,8 @@ export function RoundsPanel({
           teamA={teamById.get(board.team_a_id) ?? { id: board.team_a_id, name: "Команда", color: "blue" }}
           teamB={teamById.get(board.team_b_id) ?? { id: board.team_b_id, name: "Команда", color: "red" }}
           api={adminApi}
-          onClose={() => {
+          onClose={(score) => {
+            if (score) onScore?.(board.id, score.a, score.b);
             openBoard(null);
             void onChanged();
           }}
