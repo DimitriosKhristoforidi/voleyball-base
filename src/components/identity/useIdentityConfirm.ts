@@ -42,6 +42,11 @@ export function useIdentityConfirm(
     };
 
     const run = async () => {
+      if (botConfirmLink("x") === null) {
+        // bot is not configured: no link can be shown, so do not create challenges
+        setState({ kind: "waiting", link: null });
+        return;
+      }
       let started: IdentityStart;
       try {
         started = await identityService.start(playerId);

@@ -96,6 +96,9 @@ describe("ConfirmIdentity", () => {
     await flush();
     expect(screen.getByText("Подтверждение временно недоступно")).toBeTruthy();
     expect(screen.queryByRole("link")).toBeNull();
+    expect(start).not.toHaveBeenCalled();
+    await tick();
+    expect(status).not.toHaveBeenCalled();
   });
 
   it("no_telegram calls onNoTelegram", async () => {
@@ -139,5 +142,25 @@ describe("ConfirmIdentity", () => {
     unmount();
     await tick();
     expect(status).not.toHaveBeenCalled();
+  });
+
+  it("linked_to_other without a name uses a generic text", async () => {
+    setup();
+    await flush();
+    status.mockResolvedValue({ status: "pending", reject_reason: "linked_to_other" });
+    await tick();
+    expect(screen.getByText("Твой Telegram привязан к другому игроку")).toBeTruthy();
+  });
+
+  it("onNoTelegram fires once even if the parent re-renders with a new callback", async () => {
+    start.mockResolvedValue({ result: "no_telegram" });
+    const calls = vi.fn();
+    const props = { playerName: "А", playerId: "p1", onConfirmed: vi.fn(), onNotMe: vi.fn() };
+    const { rerender } = render(<ConfirmIdentity {...props} onNoTelegram={() => calls()} />);
+    await flush();
+    rerender(<ConfirmIdentity {...props} onNoTelegram={() => calls()} />);
+    rerender(<ConfirmIdentity {...props} onNoTelegram={() => calls()} />);
+    await flush();
+    expect(calls).toHaveBeenCalledTimes(1);
   });
 });

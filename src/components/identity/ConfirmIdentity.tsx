@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { Send } from "lucide-react";
 import { Avatar, Banner, Button, ButtonStack, Skeleton } from "@/components/ui";
 import type { DeviceMe } from "@/types/domain";
@@ -20,9 +20,11 @@ export function ConfirmIdentity({
 }) {
   const { state, retry } = useIdentityConfirm(playerId, onConfirmed);
 
+  const onNoTelegramRef = useRef(onNoTelegram);
+  onNoTelegramRef.current = onNoTelegram;
   useEffect(() => {
-    if (state.kind === "no_telegram") onNoTelegram?.();
-  }, [state.kind, onNoTelegram]);
+    if (state.kind === "no_telegram") onNoTelegramRef.current?.();
+  }, [state.kind]);
 
   const notMe = (
     <Button variant="secondary" onClick={onNotMe}>
@@ -48,7 +50,9 @@ export function ConfirmIdentity({
           {rejected && (
             <Banner tone="danger">
               {rejected.reason === "linked_to_other"
-                ? `Твой Telegram привязан к игроку ${rejected.otherName ?? ""}`.trim()
+                ? rejected.otherName
+                  ? `Твой Telegram привязан к игроку ${rejected.otherName}`
+                  : "Твой Telegram привязан к другому игроку"
                 : `Этот Telegram не связан с ${playerName}`}
             </Banner>
           )}
