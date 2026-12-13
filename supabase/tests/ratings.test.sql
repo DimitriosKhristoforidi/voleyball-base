@@ -18,6 +18,15 @@ create or replace function pg_temp.r(ratee uuid, v int, s int default null) retu
     'skill_block', v, 'skill_set', v, 'skill_attack', v, 'skill_reception', v)
 $$;
 
+-- Confirmed device token for a player (inserted directly, as if confirmed via Telegram).
+create or replace function pg_temp.token_for(player uuid) returns text language plpgsql as $$
+declare s text := md5(random()::text) || md5(random()::text);
+begin
+  insert into player_identity_tokens (player_id, challenge, secret_hash, status, confirmed_at, expires_at)
+  values (player, md5(random()::text), encode(sha256(convert_to(s, 'UTF8')), 'hex'), 'confirmed', now(), now() + interval '90 days');
+  return s;
+end $$;
+
 create temp table t_today as select (now() at time zone 'Asia/Bishkek')::date as d;
 
 insert into players (id, full_name, phone, notes, telegram_username) values
@@ -85,31 +94,31 @@ do $$ declare s json := get_rating_session('10000000-0000-0000-0000-000000000001
 end $$;
 
 \echo '  submit validation'
-select pg_temp.expect_error($q$select submit_ratings('10000000-0000-0000-0000-000000000002', '00000000-0000-0000-0000-000000000001', '[]')$q$, 'rating_closed');
-select pg_temp.expect_error($q$select submit_ratings('10000000-0000-0000-0000-000000000004', '00000000-0000-0000-0000-000000000001', '[]')$q$, 'rating_closed');
-select pg_temp.expect_error($q$select submit_ratings('10000000-0000-0000-0000-000000000003', '00000000-0000-0000-0000-000000000001', '[]')$q$, 'rating_closed');
-select pg_temp.expect_error($q$select submit_ratings('10000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-000000000004', '[]')$q$, 'not_attended');
-select pg_temp.expect_error($q$select submit_ratings('10000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-000000000001', jsonb_build_array(pg_temp.r('00000000-0000-0000-0000-000000000004', 3)))$q$, 'not_attended');
-select pg_temp.expect_error($q$select submit_ratings('10000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-000000000001', jsonb_build_array(pg_temp.r('00000000-0000-0000-0000-000000000001', 3)))$q$, 'self_rating');
-select pg_temp.expect_error($q$select submit_ratings('10000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-000000000001', jsonb_build_array(pg_temp.r('00000000-0000-0000-0000-000000000002', 11)))$q$, 'invalid_rating');
-select pg_temp.expect_error($q$select submit_ratings('10000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-000000000001', jsonb_build_array(pg_temp.r('00000000-0000-0000-0000-000000000002', 0)))$q$, 'invalid_rating');
-select pg_temp.expect_error($q$select submit_ratings('10000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-000000000001', jsonb_build_array(pg_temp.r('00000000-0000-0000-0000-000000000002', 3) - 'skill_block'))$q$, 'invalid_rating');
-select pg_temp.expect_error($q$select submit_ratings('10000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-000000000001', jsonb_build_array(pg_temp.r('00000000-0000-0000-0000-000000000002', 3), pg_temp.r('00000000-0000-0000-0000-000000000002', 4)))$q$, 'invalid_rating');
-select pg_temp.expect_error($q$select submit_ratings('10000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-000000000001', '[{"ratee_id":"nope"}]')$q$, 'invalid_rating');
+select pg_temp.expect_error($q$select submit_ratings('10000000-0000-0000-0000-000000000002', pg_temp.token_for('00000000-0000-0000-0000-000000000001'), '[]')$q$, 'rating_closed');
+select pg_temp.expect_error($q$select submit_ratings('10000000-0000-0000-0000-000000000004', pg_temp.token_for('00000000-0000-0000-0000-000000000001'), '[]')$q$, 'rating_closed');
+select pg_temp.expect_error($q$select submit_ratings('10000000-0000-0000-0000-000000000003', pg_temp.token_for('00000000-0000-0000-0000-000000000001'), '[]')$q$, 'rating_closed');
+select pg_temp.expect_error($q$select submit_ratings('10000000-0000-0000-0000-000000000001', pg_temp.token_for('00000000-0000-0000-0000-000000000004'), '[]')$q$, 'not_attended');
+select pg_temp.expect_error($q$select submit_ratings('10000000-0000-0000-0000-000000000001', pg_temp.token_for('00000000-0000-0000-0000-000000000001'), jsonb_build_array(pg_temp.r('00000000-0000-0000-0000-000000000004', 3)))$q$, 'not_attended');
+select pg_temp.expect_error($q$select submit_ratings('10000000-0000-0000-0000-000000000001', pg_temp.token_for('00000000-0000-0000-0000-000000000001'), jsonb_build_array(pg_temp.r('00000000-0000-0000-0000-000000000001', 3)))$q$, 'self_rating');
+select pg_temp.expect_error($q$select submit_ratings('10000000-0000-0000-0000-000000000001', pg_temp.token_for('00000000-0000-0000-0000-000000000001'), jsonb_build_array(pg_temp.r('00000000-0000-0000-0000-000000000002', 11)))$q$, 'invalid_rating');
+select pg_temp.expect_error($q$select submit_ratings('10000000-0000-0000-0000-000000000001', pg_temp.token_for('00000000-0000-0000-0000-000000000001'), jsonb_build_array(pg_temp.r('00000000-0000-0000-0000-000000000002', 0)))$q$, 'invalid_rating');
+select pg_temp.expect_error($q$select submit_ratings('10000000-0000-0000-0000-000000000001', pg_temp.token_for('00000000-0000-0000-0000-000000000001'), jsonb_build_array(pg_temp.r('00000000-0000-0000-0000-000000000002', 3) - 'skill_block'))$q$, 'invalid_rating');
+select pg_temp.expect_error($q$select submit_ratings('10000000-0000-0000-0000-000000000001', pg_temp.token_for('00000000-0000-0000-0000-000000000001'), jsonb_build_array(pg_temp.r('00000000-0000-0000-0000-000000000002', 3), pg_temp.r('00000000-0000-0000-0000-000000000002', 4)))$q$, 'invalid_rating');
+select pg_temp.expect_error($q$select submit_ratings('10000000-0000-0000-0000-000000000001', pg_temp.token_for('00000000-0000-0000-0000-000000000001'), '[{"ratee_id":"nope"}]')$q$, 'invalid_rating');
 
 \echo '  submit once, second time already_rated'
 do $$ begin
   -- nothing was stored by the failed attempts
   assert (select count(*) from rating_submissions) = 0, 'failed submits left no rows';
-  perform submit_ratings('10000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-000000000001',
+  perform submit_ratings('10000000-0000-0000-0000-000000000001', pg_temp.token_for('00000000-0000-0000-0000-000000000001'),
     jsonb_build_array(pg_temp.r('00000000-0000-0000-0000-000000000002', 8), pg_temp.r('00000000-0000-0000-0000-000000000003', 8, 6)));
   assert (get_rating_session('10000000-0000-0000-0000-000000000001')->'players'->0->>'already_rated')::boolean, 'rater marked';
 end $$;
-select pg_temp.expect_error($q$select submit_ratings('10000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-000000000001', '[]')$q$, 'already_rated');
+select pg_temp.expect_error($q$select submit_ratings('10000000-0000-0000-0000-000000000001', pg_temp.token_for('00000000-0000-0000-0000-000000000001'), '[]')$q$, 'already_rated');
 
 \echo '  threshold: 2 ratings → none, 3 → peers, older than 90 days ignored'
 do $$ declare e record; begin
-  perform submit_ratings('10000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-000000000002',
+  perform submit_ratings('10000000-0000-0000-0000-000000000001', pg_temp.token_for('00000000-0000-0000-0000-000000000002'),
     jsonb_build_array(pg_temp.r('00000000-0000-0000-0000-000000000003', 8, 8)));
   -- 100 days ago (outside 90) — inserted directly, bypassing the window
   with s as (insert into rating_submissions (game_id, rater_id) values
@@ -157,6 +166,9 @@ do $$ declare p json := get_public_player('00000000-0000-0000-0000-000000000001'
 end $$;
 
 \echo '  anon: tables closed, RPCs open'
+-- token is minted before switching role: anon cannot write the tokens table
+create temp table t_anon_tok as select pg_temp.token_for('00000000-0000-0000-0000-000000000003') as tok;
+grant select on t_anon_tok to anon;
 set role anon;
 select pg_temp.expect_error('select * from player_ratings', 'permission denied for table player_ratings');
 select pg_temp.expect_error('select * from rating_submissions', 'permission denied for table rating_submissions');
@@ -170,7 +182,7 @@ select pg_temp.expect_error('select * from public_player_stats()', 'permission d
 select pg_temp.expect_error('select public_group_avg()', 'permission denied for function public_group_avg');
 -- anon can submit (empty list = "rated nobody", still counts as rated)
 do $$ begin
-  perform submit_ratings('10000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-000000000003', '[]');
+  perform submit_ratings('10000000-0000-0000-0000-000000000001', (select tok from t_anon_tok), '[]');
 end $$;
 reset role;
 
@@ -183,10 +195,10 @@ insert into game_participants (game_id, player_id, status) values
   ('10000000-0000-0000-0000-000000000006', '00000000-0000-0000-0000-000000000001', 'attended'),
   ('10000000-0000-0000-0000-000000000006', '00000000-0000-0000-0000-000000000002', 'attended'),
   ('10000000-0000-0000-0000-000000000006', '00000000-0000-0000-0000-000000000003', 'attended');
-select pg_temp.expect_error($q$select submit_ratings('10000000-0000-0000-0000-000000000006', '00000000-0000-0000-0000-000000000001',
+select pg_temp.expect_error($q$select submit_ratings('10000000-0000-0000-0000-000000000006', pg_temp.token_for('00000000-0000-0000-0000-000000000001'),
   jsonb_build_array(pg_temp.r('00000000-0000-0000-0000-000000000002', 3) || '{"skill_power": 2.5}'))$q$, 'invalid_rating');
 do $$ begin
-  perform submit_ratings('10000000-0000-0000-0000-000000000006', '00000000-0000-0000-0000-000000000001',
+  perform submit_ratings('10000000-0000-0000-0000-000000000006', pg_temp.token_for('00000000-0000-0000-0000-000000000001'),
     jsonb_build_array(pg_temp.r('00000000-0000-0000-0000-000000000002', 3) || '{"skill_power": 1.0, "skill_block": 10.00}'));
   assert (select skill_power from player_ratings where game_id = '10000000-0000-0000-0000-000000000006') = 1, '1.0 stored as 1';
   assert (select skill_block from player_ratings where game_id = '10000000-0000-0000-0000-000000000006') = 10, '10.00 stored as 10';

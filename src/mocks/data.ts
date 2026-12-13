@@ -74,7 +74,7 @@ const players: Player[] = [
   player("p9", "Катя Смирнова", ["setter", "libero"]),
   player("p10", "Эмиль Жумабаев", ["outside_hitter"]),
   player("p11", "Александра Константинопольская-Белоусова", ["universal"]),
-  player("p12", "Руслан Токтогулов", ["opposite"]),
+  { ...player("p12", "Руслан Токтогулов", ["opposite"]), telegram_username: null },
   // Added by the bot after «Иду»: waits for the admin to confirm or merge.
   { ...player("p13", "Sasha K", []), telegram_username: "sashak", telegram_user_id: 5550001, pending_review: true },
   player("p14", "Игорь Неактивный", ["universal"], false),

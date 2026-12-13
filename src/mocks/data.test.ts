@@ -43,19 +43,23 @@ describe("mock ratings and public stats", () => {
     expect(s!.window).toBe("open");
     const rater = s!.players.find((p) => !p.already_rated)!;
     const other = s!.players.find((p) => p.id !== rater.id)!;
-    await ratingsService.submit("game-today", rater.id, [{ ratee_id: other.id, ...other.skills }]);
+    await ratingsService.submit("game-today", `mock-${rater.id}`, [{ ratee_id: other.id, ...other.skills }]);
     const after = await ratingsService.getSession("game-today");
     expect(after!.players.find((p) => p.id === rater.id)!.already_rated).toBe(true);
-    await expect(ratingsService.submit("game-today", rater.id, [])).rejects.toMatchObject({
+    await expect(ratingsService.submit("game-today", `mock-${rater.id}`, [])).rejects.toMatchObject({
       code: "already_rated",
     });
-    await expect(ratingsService.submit("game-today", rater.id, [])).rejects.toBeInstanceOf(RatingError);
+    await expect(ratingsService.submit("game-today", `mock-${rater.id}`, [])).rejects.toBeInstanceOf(RatingError);
+  });
+
+  it("a bad secret is invalid_identity", async () => {
+    await expect(ratingsService.submit("game-today", "nope", [])).rejects.toMatchObject({ code: "invalid_identity" });
   });
 
   it("a closed game rejects ratings", async () => {
     const s = await ratingsService.getSession("game-rated-closed");
     expect(s!.window).toBe("closed");
-    await expect(ratingsService.submit("game-rated-closed", "p1", [])).rejects.toMatchObject({
+    await expect(ratingsService.submit("game-rated-closed", "mock-p1", [])).rejects.toMatchObject({
       code: "rating_closed",
     });
   });

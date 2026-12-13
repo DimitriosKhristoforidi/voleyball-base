@@ -506,8 +506,24 @@ export type Database = {
         Returns: Json;
       };
       submit_ratings: {
-        Args: { p_game_id: string; p_rater_id: string; p_ratings: Json };
+        Args: { p_game_id: string; p_secret: string; p_ratings: Json };
         Returns: Json;
+      };
+      identity_start: {
+        Args: { p_player_id: string };
+        Returns: Json;
+      };
+      identity_status: {
+        Args: { p_challenge: string; p_secret: string };
+        Returns: Json;
+      };
+      identity_check: {
+        Args: { p_secret: string };
+        Returns: Json;
+      };
+      identity_forget: {
+        Args: { p_secret: string };
+        Returns: undefined;
       };
       get_public_stats: {
         Args: Record<string, never>;

@@ -532,3 +532,17 @@ export type BoardView = {
   }[];
   rounds: Omit<GameRound, "players">[];
 };
+
+/** Who this device is: a player confirmed through the Telegram bot, and the device secret. */
+export type DeviceMe = { playerId: string; secret: string };
+
+export type IdentityStart =
+  | { result: "ok"; challenge: string; secret: string }
+  | { result: "not_found" | "no_telegram" | "too_many" };
+
+export type IdentityStatus = {
+  status: "pending" | "confirmed" | "declined" | "expired";
+  player_id?: string;
+  reject_reason?: "not_yours" | "linked_to_other";
+  other_player_name?: string;
+};

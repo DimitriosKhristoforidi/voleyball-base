@@ -3,10 +3,20 @@ import { Bot, webhookCallback } from "npm:grammy@^1.34.0";
 import { createAdminClient, fetchGameForTelegram } from "../_shared/game-data.ts";
 import {
   buildPromotedMessage,
+  type InlineKeyboard,
   parseRsvpData,
   rsvpAnswer,
   type RsvpResult,
 } from "../_shared/bot-messages.ts";
+import {
+  identityAnswerReply,
+  identityCheckReply,
+  parseIdentityAnswer,
+  parseIdentityStart,
+  shouldEditAnswer,
+  type AnswerResult,
+  type CheckResult,
+} from "../_shared/identity-messages.ts";
 import { editReminder, reminderContent } from "../_shared/pinned-reminder.ts";
 import {
   botUsername,
@@ -72,6 +82,25 @@ async function replyChatId(ctx: {
 }
 
 bot.command("start", async (ctx) => {
+  // «Подтвердить на сайте»: /start me_<challenge>, only in a private chat (never answer in the group).
+  const challenge = ctx.chat.type === "private" && ctx.from ? parseIdentityStart(ctx.match) : null;
+  if (challenge && ctx.from) {
+    let reply: { text: string; keyboard?: InlineKeyboard };
+    try {
+      const { data, error } = await createAdminClient().rpc("telegram_check_identity", {
+        p_challenge: challenge,
+        p_user_id: ctx.from.id,
+        p_username: ctx.from.username ?? null,
+      });
+      if (error) throw error;
+      reply = identityCheckReply(data as CheckResult, challenge);
+    } catch (err) {
+      console.error("telegram_check_identity:", err);
+      reply = { text: "Не получилось проверить, попробуй ещё раз." };
+    }
+    await ctx.reply(reply.text, reply.keyboard ? { reply_markup: reply.keyboard } : undefined);
+    return;
+  }
   // Private chat (also «Отправить чек» → /start pay): explain how to send a receipt.
   if (ctx.chat.type === "private" && (ctx.match === "pay" || ctx.match === "")) {
     await ctx.reply(START_PAY_TEXT);
@@ -228,6 +257,39 @@ bot.callbackQuery(/^rc:/, async (ctx) => {
     console.error("receipt choice:", err);
     await ctx.answerCallbackQuery({ text: "Не получилось, попробуй ещё раз", show_alert: true });
   }
+});
+
+// «Да, это я / Нет» under the site-login question (private chat only).
+bot.callbackQuery(/^me_(yes|no):/, async (ctx) => {
+  const parsed = parseIdentityAnswer(ctx.callbackQuery.data);
+  if (!parsed || ctx.chat?.type !== "private") {
+    await ctx.answerCallbackQuery();
+    return;
+  }
+  let result: AnswerResult;
+  try {
+    const { data, error } = await createAdminClient().rpc("telegram_answer_identity", {
+      p_challenge: parsed.challenge,
+      p_user_id: ctx.from.id,
+      p_yes: parsed.yes,
+    });
+    if (error) throw error;
+    result = data as AnswerResult;
+  } catch (err) {
+    console.error("telegram_answer_identity:", err);
+    await ctx.answerCallbackQuery({ text: "Не получилось, попробуй ещё раз", show_alert: true });
+    return;
+  }
+  const text = identityAnswerReply(result);
+  if (!shouldEditAnswer(result)) {
+    // A repeated tap after «Готово…» (or a stale question): keep the message, just a toast.
+    await ctx.answerCallbackQuery({ text });
+    return;
+  }
+  await ctx.editMessageText(text, { reply_markup: { inline_keyboard: [] } }).catch((err) =>
+    console.warn("telegram-bot: edit identity message", err)
+  );
+  await ctx.answerCallbackQuery();
 });
 
 // «Иду / Не иду» under a reminder: record the answer, refresh the list in that message.
