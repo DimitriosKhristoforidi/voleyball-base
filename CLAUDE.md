@@ -254,7 +254,10 @@ React Router 6, Supabase. Пакетный менеджер — **pnpm**.
 
 ## Деплой
 
-- Фронтенд деплоится сам: Vercel собирает каждый push в `main`.
+- Фронтенд деплоится сам: Vercel собирает каждый push в `main`. После пуша
+  проверь коннектором Vercel (`list_deployments`, проект `voleyball-base`), что
+  продакшен собран из нового коммита; если нет — `create_deployment` с target
+  `production` и ref `main`.
 - SECURITY DEFINER функции всегда с `set search_path = public, pg_temp`
   (SQL-тест это проверяет).
 - Миграции: `supabase/migrations/`, применяются `supabase db push` или

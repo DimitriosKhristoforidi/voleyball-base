@@ -25,16 +25,14 @@ Copy the Chat ID (often negative, e.g. `-1001234567890`) into `TELEGRAM_GROUP_CH
 
 In [Supabase Dashboard](https://supabase.com/dashboard) → Project → **Edge Functions** → **Secrets**, add:
 
-| Secret | Example |
-|--------|---------|
 | Secret | Needed | What |
 |--------|--------|------|
 | `TELEGRAM_BOT_TOKEN` | yes | From BotFather (alias: `BOT_TOKEN` also works) |
 | `TELEGRAM_GROUP_CHAT_ID` | yes | From `/chatid` in the group |
 | `PUBLIC_APP_URL` | yes | `https://voleyball-base.vercel.app` — links in messages. Without it reminders go without the 🔗 line, «Позвать оценить» is refused and `scheduled-tasks` skips rating invites/nudges (the rest still runs) |
-| `FUNCTION_SECRET` | **recommended** | Random string (`openssl rand -hex 16`; Telegram allows only `A-Z a-z 0-9 _ -`) for webhook auth — **not** the bot token. Alias: `WEBHOOK_SECRET` |
+| `FUNCTION_SECRET` | **yes** | Random string (`openssl rand -hex 16`; Telegram allows only `A-Z a-z 0-9 _ -`) for webhook auth — **not** the bot token. Alias: `WEBHOOK_SECRET` |
 | `OCR_SPACE_API_KEY` | recommended | Free key from [ocr.space](https://ocr.space/ocrapi) — reads amounts in payment receipts. Without it receipts go to the admin unread |
-| `CRON_SECRET` | optional | When set, `scheduled-tasks` answers only calls with the header `x-cron-secret: <value>` (see «Scheduled tasks») |
+| `CRON_SECRET` | set on prod | When set, `scheduled-tasks` answers only calls with the header `x-cron-secret: <value>`. The same value lives in Vault as `cron_secret`, the pg_cron job reads it from there (see «Scheduled tasks») |
 | `TELEGRAM_BOT_USERNAME` | optional | The bot's @name without `@`. Fallback for the «💸 Отправить чек» button when Telegram `getMe` fails; without it such a redraw is retried a minute later instead of dropping the button |
 
 `SUPABASE_URL`, `SUPABASE_ANON_KEY`, and `SUPABASE_SERVICE_ROLE_KEY` are set automatically for Edge Functions.
@@ -61,7 +59,7 @@ plugin (`deploy_edge_function`), see `CLAUDE.md` → «Деплой».
 
 ## 5. Register the webhook (required — without this, Start shows “An error occurred”)
 
-### Option A — recommended (`FUNCTION_SECRET`)
+### With `FUNCTION_SECRET` (the only way)
 
 1. Generate a secret: `openssl rand -hex 16`
 2. Add to Supabase secrets: `FUNCTION_SECRET=<that value>` (same value everywhere)
@@ -75,20 +73,35 @@ FUNCTION_SECRET=your_random_secret \
 node scripts/telegram-set-webhook.mjs
 ```
 
-The script stops with a clear error if `TELEGRAM_BOT_TOKEN` or
-`SUPABASE_PROJECT_REF` is missing.
+The script stops with a clear error if `TELEGRAM_BOT_TOKEN`,
+`FUNCTION_SECRET` or `SUPABASE_PROJECT_REF` is missing.
 
 Or open in browser (one line):
 
 ```
-https://api.telegram.org/bot<BOT_TOKEN>/setWebhook?url=https://<PROJECT_REF>.supabase.co/functions/v1/telegram-bot&secret_token=<FUNCTION_SECRET>
+https://api.telegram.org/bot<BOT_TOKEN>/setWebhook?url=https://<PROJECT_REF>.supabase.co/functions/v1/telegram-bot&secret_token=<FUNCTION_SECRET>&allowed_updates=["message","callback_query"]
 ```
 
-### No option B
+The answer must be `{"ok":true,"result":true,"description":"Webhook was set"}`.
+A `404 Not Found` means the token in the link is wrong (angle brackets left,
+`bot` prefix missing, old token): check it with `.../bot<BOT_TOKEN>/getMe`.
 
 The bot token in the webhook URL is **not accepted** (it ended up in request
 logs; removed 2026-12-13). `FUNCTION_SECRET` is required: without it every
 update gets 401.
+
+### Changing the bot token or the secret
+
+Nothing else depends on the token: the bot keeps its name, group, admin
+rights, pinned messages and stored receipts (`file_id` belongs to the bot, not
+to the token). The bot is silent between steps 1 and 3 — not during a game.
+
+1. @BotFather → `/mybots` → the bot → API Token → **Revoke current token**.
+2. Supabase → Edge Functions → Secrets: new `TELEGRAM_BOT_TOKEN`; set
+   `FUNCTION_SECRET` too if its value is not known (Supabase does not show it).
+3. Open the `setWebhook` link above with the new token and the secret.
+4. Write to the bot; the `telegram-bot` request log should show 200 and no
+   `?secret=` in the URL.
 
 ### Verify
 
@@ -265,14 +278,20 @@ Telegram 5xx and network errors are retried on the next run.
 
 Run it **every minute** with pg_cron (SQL editor, once, on the project).
 
-**Optional `CRON_SECRET`** (recommended): without it anyone who knows the URL
-can trigger a run (harmless, it only does what is due, but noisy). To lock it:
+**`CRON_SECRET`** (set on prod since 2026-12-13): without it anyone who knows
+the URL can trigger a run (harmless, it only does what is due, but noisy). The
+value lives in two places that must match: Vault (`cron_secret`, read by the
+pg_cron job at each run) and the function's `CRON_SECRET`. To set or change it:
 
 1. Generate a value: `openssl rand -hex 16`.
-2. Update the pg_cron job first (command below, with the header), then add the
-   secret `CRON_SECRET=<that value>` in Supabase → Edge Functions → Secrets.
-   Until the secret is set the header is simply ignored, so this order never
-   breaks the schedule.
+2. Supabase → Project Settings → Vault: add or edit `cron_secret`.
+3. Make sure the pg_cron job reads it (command below; on prod it already does).
+4. Only then set `CRON_SECRET` in Supabase → Edge Functions → Secrets.
+   While `CRON_SECRET` is unset the header is ignored, so this order never
+   breaks the schedule. Changing an existing value: expect up to a minute of
+   401 between steps 2 and 4.
+5. Check: `select status_code from net._http_response order by id desc limit 3;`
+   → 200.
 
 ```sql
 select cron.schedule(
@@ -296,16 +315,15 @@ select cron.schedule(
 ```
 
 The secret lives only in Vault and in the function's Secrets, not in
-`cron.job` and not in the repository. Changing it: update both, Vault first is
-harmless only while `CRON_SECRET` is unset — otherwise expect a minute of 401.
+`cron.job` and not in the repository.
 
 ## Functions
 
 | Function | Auth | Purpose |
 |----------|------|---------|
-| `telegram-bot` | Webhook secret (`FUNCTION_SECRET`; bot token in URL only without it) | `/start`, `/chatid`, «Иду / Не иду» buttons, payment receipts in DM |
+| `telegram-bot` | Webhook secret `FUNCTION_SECRET` (header from Telegram); the bot token is never accepted | `/start`, `/chatid`, «Иду / Не иду» buttons, payment receipts in DM |
 | `send-game-reminder` | User JWT | Manual send from admin UI: reminder, teams, rating, debts, change |
-| `scheduled-tasks` | none, or `x-cron-secret` when `CRON_SECRET` is set | Pinned reminder refresh/unpin, rating invite + nudge, receipt question expiry, called by pg_cron every minute |
+| `scheduled-tasks` | `x-cron-secret` = `CRON_SECRET` (from Vault `cron_secret` via pg_cron) | Pinned reminder refresh/unpin, rating invite + nudge, receipt question expiry, called by pg_cron every minute |
 | `receipt-file` | User JWT | Receipt file from Telegram for the admin app |
 
 Shared code lives in `supabase/functions/_shared/`.
