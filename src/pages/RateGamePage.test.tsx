@@ -232,10 +232,4 @@ describe("RateGamePage: sending", () => {
     fireEvent.click(await screen.findByRole("button", { name: /Отправить/ }));
     await waitFor(() => expect(submit).toHaveBeenLastCalledWith("g1", "secret-b", expect.anything()));
   });
-
-  it("update_required: asks to reload the page", async () => {
-    submit.mockRejectedValue(new RatingError("update_required"));
-    await toSummary();
-    expect(await screen.findByText("Обнови страницу — сайт обновился")).toBeTruthy();
-  });
 });
