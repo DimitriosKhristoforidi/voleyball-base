@@ -13,6 +13,7 @@ import {
   identityCheckReply,
   parseIdentityAnswer,
   parseIdentityStart,
+  shouldEditAnswer,
   type AnswerResult,
   type CheckResult,
 } from "../_shared/identity-messages.ts";
@@ -265,7 +266,7 @@ bot.callbackQuery(/^me_(yes|no):/, async (ctx) => {
     await ctx.answerCallbackQuery();
     return;
   }
-  let text: string;
+  let result: AnswerResult;
   try {
     const { data, error } = await createAdminClient().rpc("telegram_answer_identity", {
       p_challenge: parsed.challenge,
@@ -273,10 +274,16 @@ bot.callbackQuery(/^me_(yes|no):/, async (ctx) => {
       p_yes: parsed.yes,
     });
     if (error) throw error;
-    text = identityAnswerReply(data as AnswerResult);
+    result = data as AnswerResult;
   } catch (err) {
     console.error("telegram_answer_identity:", err);
     await ctx.answerCallbackQuery({ text: "Не получилось, попробуй ещё раз", show_alert: true });
+    return;
+  }
+  const text = identityAnswerReply(result);
+  if (!shouldEditAnswer(result)) {
+    // A repeated tap after «Готово…» (or a stale question): keep the message, just a toast.
+    await ctx.answerCallbackQuery({ text });
     return;
   }
   await ctx.editMessageText(text, { reply_markup: { inline_keyboard: [] } }).catch((err) =>

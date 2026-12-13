@@ -141,6 +141,25 @@ describe("RateGamePage: Telegram confirmation", () => {
     expect(JSON.parse(localStorage.getItem("vb-me")!)).toEqual({ playerId: "b", secret: "secret-b" });
   });
 
+  it("confirming as another player withdraws the old secret on the server", async () => {
+    savedMe("c", "secret-old-c");
+    check.mockRejectedValue(new Error("network"));
+    await renderPage();
+    fireEvent.click(await screen.findByText("Марина Ли"));
+    fireEvent.click(await screen.findByRole("button", { name: "stub-confirm" }));
+    expect(await screen.findByText(/Игрок 1 из/)).toBeTruthy();
+    expect(forget).toHaveBeenCalledWith("secret-old-c");
+    expect(JSON.parse(localStorage.getItem("vb-me")!)).toEqual({ playerId: "b", secret: "secret-b" });
+  });
+
+  it("confirming on a new device withdraws nothing", async () => {
+    await renderPage();
+    fireEvent.click(await screen.findByText("Марина Ли"));
+    fireEvent.click(await screen.findByRole("button", { name: "stub-confirm" }));
+    expect(await screen.findByText(/Игрок 1 из/)).toBeTruthy();
+    expect(forget).not.toHaveBeenCalled();
+  });
+
   it("«Это не я» on the confirm step goes back to the full list", async () => {
     await renderPage();
     fireEvent.click(await screen.findByText("Марина Ли"));

@@ -18,7 +18,11 @@ export function ConfirmIdentity({
   onNotMe: () => void;
   onNoTelegram?: () => void;
 }) {
-  const { state, retry } = useIdentityConfirm(playerId, onConfirmed);
+  const { state, retry, abandon } = useIdentityConfirm(playerId, onConfirmed);
+  const notMeClick = () => {
+    abandon();
+    onNotMe();
+  };
 
   const onNoTelegramRef = useRef(onNoTelegram);
   onNoTelegramRef.current = onNoTelegram;
@@ -27,7 +31,7 @@ export function ConfirmIdentity({
   }, [state.kind]);
 
   const notMe = (
-    <Button variant="secondary" onClick={onNotMe}>
+    <Button variant="secondary" onClick={notMeClick}>
       Это не я
     </Button>
   );

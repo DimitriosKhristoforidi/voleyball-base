@@ -98,6 +98,25 @@ describe("MePage", () => {
     expect(localStorage.getItem("vb-me")).not.toBeNull();
   });
 
+  it("confirming as another player withdraws the old secret on the server", async () => {
+    localStorage.setItem("vb-me", JSON.stringify({ playerId: "p2", secret: "mock-p2" }));
+    ident.check.mockRejectedValue(new Error("offline"));
+    open();
+    fireEvent.click(await screen.findByRole("button", { name: "Аня" }));
+    fireEvent.click(await screen.findByRole("button", { name: "mock-confirm" }));
+    expect(await screen.findByRole("heading", { name: "Аня" })).toBeTruthy();
+    expect(ident.forget).toHaveBeenCalledWith("mock-p2");
+    expect(JSON.parse(localStorage.getItem("vb-me")!)).toEqual({ playerId: "p1", secret: "sec-p1" });
+  });
+
+  it("confirming on a new device withdraws nothing", async () => {
+    open();
+    fireEvent.click(await screen.findByRole("button", { name: "Аня" }));
+    fireEvent.click(await screen.findByRole("button", { name: "mock-confirm" }));
+    expect(await screen.findByRole("heading", { name: "Аня" })).toBeTruthy();
+    expect(ident.forget).not.toHaveBeenCalled();
+  });
+
   it("no Telegram: the card without remembering, a banner, «Это не я» goes back", async () => {
     open();
     fireEvent.click(await screen.findByRole("button", { name: "Аня" }));

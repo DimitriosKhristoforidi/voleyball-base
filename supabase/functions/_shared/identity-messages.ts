@@ -1,8 +1,9 @@
 /* Texts and buttons for «confirm login on the site» in the bot DM (pure: unit-tested with vitest). */
 import type { InlineKeyboard } from "./bot-messages.ts";
 
-const CHALLENGE = /^[A-Za-z0-9_-]{1,60}$/;
-const ANSWER = /^me_(yes|no):([A-Za-z0-9_-]{1,60})$/;
+/** Challenges are 22-char base64url; 40 leaves room and keeps `me_yes:<challenge>` within Telegram's 64 bytes. */
+const CHALLENGE = /^[A-Za-z0-9_-]{1,40}$/;
+const ANSWER = /^me_(yes|no):([A-Za-z0-9_-]{1,40})$/;
 
 export type CheckResult =
   | { result: "ask"; player_name: string }
@@ -64,4 +65,12 @@ export function identityAnswerReply(r: AnswerResult): string {
     case "expired":
       return EXPIRED_TEXT;
   }
+}
+
+/**
+ * Whether the bot should rewrite the question message with the answer. On «expired» it must not:
+ * a second tap on «Да» after the confirmation would overwrite «Готово…»; the expired text goes to a toast.
+ */
+export function shouldEditAnswer(r: AnswerResult): boolean {
+  return r.result !== "expired";
 }

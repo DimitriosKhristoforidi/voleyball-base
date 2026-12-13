@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { botConfirmLink } from "@/lib/identity";
+import { botConfirmLink, clearPending, loadPending, savePending } from "@/lib/identity";
 import { identityService } from "@/services/identityService";
 import type { DeviceMe, IdentityStart } from "@/types/domain";
 
@@ -22,7 +22,7 @@ const POLL_MS = 2000;
 export function useIdentityConfirm(
   playerId: string,
   onConfirmed: (me: DeviceMe) => void,
-): { state: ConfirmState; retry: () => void } {
+): { state: ConfirmState; retry: () => void; abandon: () => void } {
   const [state, setState] = useState<ConfirmState>({ kind: "starting" });
   const [attempt, setAttempt] = useState(0);
   const onConfirmedRef = useRef(onConfirmed);
@@ -47,21 +47,29 @@ export function useIdentityConfirm(
         setState({ kind: "waiting", link: null });
         return;
       }
-      let started: IdentityStart;
-      try {
-        started = await identityService.start(playerId);
-      } catch {
-        if (!cancelled) setState({ kind: "error", message: "Не удалось связаться с сервером" });
-        return;
+      let challenge: string;
+      let secret: string;
+      // After a reload (e.g. the iPhone home-screen app) keep waiting for the same challenge.
+      const pending = loadPending(playerId);
+      if (pending) {
+        ({ challenge, secret } = pending);
+      } else {
+        let started: IdentityStart;
+        try {
+          started = await identityService.start(playerId);
+        } catch {
+          if (!cancelled) setState({ kind: "error", message: "Не удалось связаться с сервером" });
+          return;
+        }
+        if (cancelled) return;
+        if (started.result !== "ok") {
+          if (started.result === "not_found") setState({ kind: "error", message: "Игрок не найден" });
+          else setState({ kind: started.result });
+          return;
+        }
+        ({ challenge, secret } = started);
+        savePending({ playerId, challenge, secret, startedAt: Date.now() });
       }
-      if (cancelled) return;
-      if (started.result !== "ok") {
-        if (started.result === "not_found") setState({ kind: "error", message: "Игрок не найден" });
-        else setState({ kind: started.result });
-        return;
-      }
-
-      const { challenge, secret } = started;
       setState({ kind: "waiting", link: botConfirmLink(challenge) });
 
       let inFlight = false;
@@ -73,9 +81,11 @@ export function useIdentityConfirm(
           if (cancelled) return;
           if (s.status === "confirmed") {
             stop();
+            clearPending();
             onConfirmedRef.current({ playerId, secret });
           } else if (s.status === "declined" || s.status === "expired") {
             stop();
+            clearPending();
             setState({ kind: s.status });
           } else {
             const link = botConfirmLink(challenge);
@@ -107,5 +117,7 @@ export function useIdentityConfirm(
   }, [playerId, attempt]);
 
   const retry = useCallback(() => setAttempt((n) => n + 1), []);
-  return { state, retry };
+  /** «Это не я»: the confirmation in progress is abandoned. */
+  const abandon = useCallback(() => clearPending(), []);
+  return { state, retry, abandon };
 }

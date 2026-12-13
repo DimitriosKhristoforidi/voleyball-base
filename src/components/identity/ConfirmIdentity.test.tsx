@@ -24,6 +24,7 @@ const flush = () => act(async () => { await vi.advanceTimersByTimeAsync(0); });
 const tick = () => act(async () => { await vi.advanceTimersByTimeAsync(2000); });
 
 beforeEach(() => {
+  localStorage.clear();
   vi.useFakeTimers();
   vi.stubEnv("VITE_TELEGRAM_BOT_USERNAME", "vb_bot");
   start.mockResolvedValue({ result: "ok", challenge: "ch1", secret: "s" });
@@ -162,5 +163,80 @@ describe("ConfirmIdentity", () => {
     rerender(<ConfirmIdentity {...props} onNoTelegram={() => calls()} />);
     await flush();
     expect(calls).toHaveBeenCalledTimes(1);
+  });
+
+  describe("resume after reload", () => {
+    const PENDING = "vb-identity-pending";
+    const pending = (extra: Partial<{ playerId: string; startedAt: number }> = {}) =>
+      localStorage.setItem(
+        PENDING,
+        JSON.stringify({ playerId: "p1", challenge: "old", secret: "old-s", startedAt: Date.now() - 60_000, ...extra }),
+      );
+
+    it("saves the started challenge", async () => {
+      setup();
+      await flush();
+      expect(JSON.parse(localStorage.getItem(PENDING)!)).toMatchObject({ playerId: "p1", challenge: "ch1", secret: "s" });
+    });
+
+    it("a fresh entry for the same player resumes polling without start", async () => {
+      pending();
+      const { onConfirmed } = setup();
+      await flush();
+      expect(start).not.toHaveBeenCalled();
+      expect(screen.getByRole("link", { name: /Подтвердить в Telegram/ }).getAttribute("href")).toBe(
+        "https://t.me/vb_bot?start=me_old",
+      );
+      status.mockResolvedValue({ status: "confirmed", player_id: "p1" });
+      await tick();
+      expect(status).toHaveBeenCalledWith("old", "old-s");
+      expect(onConfirmed).toHaveBeenCalledWith({ playerId: "p1", secret: "old-s" });
+    });
+
+    it("an entry older than 10 minutes is ignored and start is called", async () => {
+      pending({ startedAt: Date.now() - 11 * 60_000 });
+      setup();
+      await flush();
+      expect(start).toHaveBeenCalledWith("p1");
+      expect(JSON.parse(localStorage.getItem(PENDING)!).challenge).toBe("ch1");
+    });
+
+    it("an entry for another player is replaced", async () => {
+      pending({ playerId: "p2" });
+      setup();
+      await flush();
+      expect(start).toHaveBeenCalledWith("p1");
+      expect(JSON.parse(localStorage.getItem(PENDING)!).playerId).toBe("p1");
+    });
+
+    it("is cleared after confirmed", async () => {
+      setup();
+      await flush();
+      status.mockResolvedValue({ status: "confirmed", player_id: "p1" });
+      await tick();
+      expect(localStorage.getItem(PENDING)).toBeNull();
+    });
+
+    it("is cleared after declined and expired", async () => {
+      setup();
+      await flush();
+      status.mockResolvedValue({ status: "declined" });
+      await tick();
+      expect(localStorage.getItem(PENDING)).toBeNull();
+      fireEvent.click(screen.getByRole("button", { name: "Попробовать снова" }));
+      await flush();
+      expect(localStorage.getItem(PENDING)).not.toBeNull();
+      status.mockResolvedValue({ status: "expired" });
+      await tick();
+      expect(localStorage.getItem(PENDING)).toBeNull();
+    });
+
+    it("is cleared on «Это не я»", async () => {
+      const { onNotMe } = setup();
+      await flush();
+      fireEvent.click(screen.getByRole("button", { name: "Это не я" }));
+      expect(onNotMe).toHaveBeenCalled();
+      expect(localStorage.getItem(PENDING)).toBeNull();
+    });
   });
 });

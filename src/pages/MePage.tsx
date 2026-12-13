@@ -75,6 +75,9 @@ export default function MePage() {
           playerName={confirming.name}
           playerId={confirming.id}
           onConfirmed={(next) => {
+            // Confirmed as someone else: the old secret is withdrawn on the server (in the background).
+            const old = loadMe();
+            if (old && old.secret !== next.secret) identityService.forget(old.secret).catch(() => {});
             saveMe(next);
             setMe(next);
             setConfirming(null);

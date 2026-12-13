@@ -182,6 +182,9 @@ export default function RateGamePage() {
   }
 
   function onConfirmed(next: DeviceMe) {
+    // Confirmed as someone else: the old secret is withdrawn on the server (in the background).
+    const old = loadMe();
+    if (old && old.secret !== next.secret) identityService.forget(old.secret).catch(() => {});
     saveMe(next);
     setMe(next);
     setRemembered(next.playerId);
@@ -344,20 +347,20 @@ export default function RateGamePage() {
 
   if (step === "who" || step === "confirm" || !draft) {
     const view = whoView(session.players, remembered);
-    const me = view.kind === "all" ? null : session.players.find((p) => p.id === view.playerId)!;
+    const offered = view.kind === "all" ? null : session.players.find((p) => p.id === view.playerId)!;
     const notMeLink = (
       <Button variant="ghost" size="sm" className="mt-2 self-start" onClick={notMe}>
         Это не я
       </Button>
     );
-    if (view.kind === "done" && me) {
+    if (view.kind === "done" && offered) {
       return (
         <Shell>
           {header}
           {error && <Banner tone="danger" className="mb-3">{error}</Banner>}
           <EmptyState
             title="Ты уже оценил эту игру"
-            description={me.full_name}
+            description={offered.full_name}
             icon={CircleCheck}
             action={
               <Button asChild variant="secondary">
@@ -369,7 +372,7 @@ export default function RateGamePage() {
         </Shell>
       );
     }
-    const list = me ? [me] : session.players;
+    const list = offered ? [offered] : session.players;
     return (
       <Shell>
         {header}
@@ -392,11 +395,11 @@ export default function RateGamePage() {
                       <Check className="size-3.5" aria-hidden />
                       уже оценил
                     </span>
-                  ) : me ? "это ты в прошлый раз" : undefined
+                  ) : offered ? "это ты в прошлый раз" : undefined
                 }
               />
             ))}
-            {me && notMeLink}
+            {offered && notMeLink}
           </div>
         )}
       </Shell>

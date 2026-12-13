@@ -5,6 +5,7 @@ import {
   identityKeyboard,
   parseIdentityAnswer,
   parseIdentityStart,
+  shouldEditAnswer,
 } from "./identity-messages.ts";
 
 const CHALLENGE = "Ab3_-xYz09Ab3_-xYz09Qw"; // 22 chars
@@ -17,8 +18,8 @@ describe("parseIdentityStart", () => {
     expect(parseIdentityStart("pay")).toBeNull();
     expect(parseIdentityStart("me_")).toBeNull();
     expect(parseIdentityStart("me_a b")).toBeNull();
-    expect(parseIdentityStart("me_" + "a".repeat(61))).toBeNull();
-    expect(parseIdentityStart("me_" + "a".repeat(60))).toBe("a".repeat(60));
+    expect(parseIdentityStart("me_" + "a".repeat(41))).toBeNull();
+    expect(parseIdentityStart("me_" + "a".repeat(40))).toBe("a".repeat(40));
   });
 });
 
@@ -36,6 +37,7 @@ describe("identityKeyboard / parseIdentityAnswer", () => {
     expect(parseIdentityAnswer("rc:x")).toBeNull();
     expect(parseIdentityAnswer("me_yes:")).toBeNull();
     expect(parseIdentityAnswer("me_yes:a b")).toBeNull();
+    expect(parseIdentityAnswer("me_yes:" + "a".repeat(41))).toBeNull();
   });
 });
 
@@ -59,5 +61,14 @@ describe("replies", () => {
       "Этот профиль не твой. Ты у нас записан как Боря.",
     );
     expect(identityAnswerReply({ result: "expired" })).toBe("Ссылка устарела, нажми «Подтвердить» на сайте ещё раз.");
+  });
+});
+
+describe("shouldEditAnswer", () => {
+  it("edits the message for a real answer, not for expired (a repeated tap keeps «Готово…»)", () => {
+    expect(shouldEditAnswer({ result: "confirmed", player_name: "Аня" })).toBe(true);
+    expect(shouldEditAnswer({ result: "declined" })).toBe(true);
+    expect(shouldEditAnswer({ result: "linked_to_other", other_player_name: "Боря" })).toBe(true);
+    expect(shouldEditAnswer({ result: "expired" })).toBe(false);
   });
 });
