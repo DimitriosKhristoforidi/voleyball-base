@@ -102,7 +102,7 @@ export default function GameDetailPage() {
     () => new Set(rounds.flatMap((r) => [r.team_a_id, r.team_b_id])),
     [rounds],
   );
-  const { patch, rowErrors } = usePatchParticipant(gameId);
+  const { patch, add, rowErrors } = usePatchParticipant(gameId);
   const toggleMember = useToggleMember(gameId);
   const ensureFresh = useFreshGame(gameId);
   const [error, setError] = useState<string | null>(null);
@@ -316,10 +316,13 @@ export default function GameDetailPage() {
     }
   }
 
+  // The rows show at once; the insert goes in the background.
   async function handleAddPlayers(playerIds: string[]) {
-    if (!id) return;
-    await gameParticipantsService.addMany(id, playerIds, "invited");
-    await refresh();
+    const byId = new Map(activePlayers.map((p) => [p.id, p]));
+    const players = playerIds.flatMap((pid) => byId.get(pid) ?? []);
+    void add(players, "invited").catch((err: unknown) => {
+      setError(err instanceof Error ? err.message : "Не удалось добавить игроков");
+    });
   }
 
   // The row goes at once; a failed delete puts it back and shows the error.

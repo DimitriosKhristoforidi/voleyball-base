@@ -204,7 +204,14 @@ export const gamesService: typeof Real.gamesService = {
   async update(id, payload) {
     await sleep();
     const g = db.games.find((x) => x.id === id)!;
+    const oldMax = g.max_players;
     Object.assign(g, payload, { updated_at: NOW() });
+    // As the games_promote_waitlist trigger (date check simplified).
+    if ("max_players" in payload && g.max_players !== oldMax && g.status !== "cancelled"
+        && g.game_date >= todayInBishkek()
+        && (g.max_players == null || g.max_players > (oldMax ?? 0))) {
+      promoteWaitlist(g.id, g.max_players);
+    }
     return g;
   },
   async remove(id) {
@@ -238,9 +245,13 @@ export const gameParticipantsService: typeof Real.gameParticipantsService = {
     db.participants.push(p);
     return p;
   },
-  async addMany(gameId, playerIds, status = "invited") {
+  async addMany(gameId, playerIds, status = "invited", ids) {
     await sleep();
-    for (const pid of playerIds) db.participants.push(makeParticipant(gameId, pid, status));
+    playerIds.forEach((pid, i) => {
+      const row = makeParticipant(gameId, pid, status);
+      if (ids?.[i]) row.id = ids[i];
+      db.participants.push(row);
+    });
   },
   async update(id, payload) {
     await sleep();
@@ -260,6 +271,19 @@ export const gameParticipantsService: typeof Real.gameParticipantsService = {
     }
   },
 };
+
+function promoteWaitlist(gameId: string, max: number | null) {
+  const rows = db.participants.filter((p) => p.game_id === gameId);
+  let free = max == null ? Infinity : max - rows.filter((p) => isGoing(p.status)).length;
+  const reserve = rows
+    .filter((p) => p.status === "waitlist")
+    .sort((a, b) => (a.waitlisted_at ?? a.created_at).localeCompare(b.waitlisted_at ?? b.created_at));
+  for (const p of reserve) {
+    if (free <= 0) break;
+    Object.assign(p, { status: "confirmed", is_billable: true, waitlisted_at: null, updated_at: NOW() });
+    free -= 1;
+  }
+}
 
 function makeParticipant(
   game_id: string,

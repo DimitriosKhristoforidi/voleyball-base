@@ -35,6 +35,10 @@ insert into game_participants (game_id, player_id, status, is_billable, waitlist
   cross join (values ('9b000000-0000-0000-0000-000000000001'::uuid), ('9b000000-0000-0000-0000-000000000002'::uuid),
     ('9b000000-0000-0000-0000-000000000003'::uuid)) gg(g);
 
+-- These rsvp checks raise the limit by hand to free places; the limit trigger
+-- (20261223000000_waitlist_on_limit.sql) would move the reserve itself.
+alter table games disable trigger games_promote_waitlist;
+
 \echo '  rsvp: a newcomer does not jump the reserve; free places go to the reserve in order'
 do $$ declare r json; g uuid := '9b000000-0000-0000-0000-000000000001'; begin
   update games set max_players = 3 where id = g;  -- one place free, two in the reserve
@@ -66,6 +70,8 @@ do $$ declare r json; g uuid := '9b000000-0000-0000-0000-000000000002'; begin
   r := telegram_rsvp(g, null, 'w2', null, true);
   assert r->>'result' = 'already' and (r->>'position')::int = 1 and r->>'promoted_name' is null, r::text;
 end $$;
+
+alter table games enable trigger games_promote_waitlist;
 
 \echo '  rsvp: «Не иду» with no limit moves the whole reserve; the first is announced'
 do $$ declare r json; g uuid := '9b000000-0000-0000-0000-000000000003'; begin

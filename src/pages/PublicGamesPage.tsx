@@ -14,7 +14,7 @@ export default function PublicGamesPage() {
   const error = !list && query.error ? (query.error instanceof Error ? query.error.message : "Не удалось загрузить") : null;
 
   return (
-    <PublicShell wide>
+    <PublicShell>
       <ScreenHeader title="Игры" />
       {error && <Banner tone="danger" className="mb-3">{error}</Banner>}
       {!list && !error ? (

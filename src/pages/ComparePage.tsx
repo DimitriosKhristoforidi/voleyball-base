@@ -14,6 +14,7 @@ import {
   PLAYER_VOLLEY_SKILL_FIELDS,
   type PublicStats,
 } from "@/types/domain";
+import { formatDecimal } from "@/lib/number";
 
 export default function ComparePage() {
   const [params, setParams] = useSearchParams();
@@ -110,8 +111,8 @@ export default function ComparePage() {
   );
 }
 
-/** One decimal for scores (7.0, 7.5), whole numbers for counts, «—» when unknown. */
+/** One decimal for scores (7,0, 7,5), whole numbers for counts, «—» when unknown. */
 function show(v: number | null | undefined, decimal: boolean): string {
   if (v == null) return "—";
-  return decimal ? v.toFixed(1) : String(v);
+  return decimal ? formatDecimal(v) : String(v);
 }

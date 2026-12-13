@@ -16,6 +16,7 @@ import {
   type ParticipantWithPlayer,
   type SkillValues,
 } from "@/types/domain";
+import { formatDecimal } from "@/lib/number";
 
 interface TeamsBoardProps {
   gameId: string;
@@ -237,7 +238,7 @@ function TeamCard({ team, byPlayer, strengths, busy, onEdit, onCopy, onRemove }:
               className="rounded-full bg-background px-2 py-0.5 text-[11px] font-medium text-muted"
               title="Средний навык игрока команды, 1–10"
             >
-              сила {avg.toFixed(1)}
+              сила {formatDecimal(avg)}
             </span>
           )}
         </div>

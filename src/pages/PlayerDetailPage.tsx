@@ -37,6 +37,7 @@ import {
   type PlayerInsert,
   type SkillValues,
 } from "@/types/domain";
+import { formatDecimal } from "@/lib/number";
 
 export default function PlayerDetailPage() {
   const { id } = useParams<{ id: string }>();
@@ -298,8 +299,8 @@ function SkillBar({ label, value }: { label: string; value: number | null }) {
           style={{ width: `${pct}%` }}
         />
       </div>
-      <span className="w-5 shrink-0 text-right text-sm font-medium tabular-nums">
-        {value ?? "—"}
+      <span className="w-8 shrink-0 text-right text-sm font-medium tabular-nums">
+        {value != null ? formatDecimal(value) : "—"}
       </span>
     </div>
   );

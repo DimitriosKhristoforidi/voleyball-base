@@ -293,9 +293,12 @@ export const gameParticipantsService = {
     gameId: string,
     playerIds: string[],
     status: ParticipantStatus = "invited",
+    /** Row ids made on the device, so the rows can be shown before the insert. */
+    ids?: string[],
   ): Promise<void> {
     if (playerIds.length === 0) return;
-    const rows = playerIds.map<GameParticipantInsert>((player_id) => ({
+    const rows = playerIds.map<GameParticipantInsert>((player_id, i) => ({
+      ...(ids?.[i] ? { id: ids[i] } : {}),
       game_id: gameId,
       player_id,
       status,

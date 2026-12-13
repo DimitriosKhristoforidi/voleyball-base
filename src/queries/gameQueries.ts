@@ -3,13 +3,16 @@ import { useQuery, useQueryClient, type QueryClient } from "@tanstack/react-quer
 import { gameParticipantsService, gamesService, teamsService } from "@/services/gamesService";
 import { playersService } from "@/services/playersService";
 import { roundsService } from "@/services/roundsService";
+import { defaultBillableForStatus } from "@/lib/payments";
 import { qk } from "./keys";
 import type {
   EffectiveSkillsRow,
   GameDetail,
   GameParticipantUpdate,
   GameRound,
+  ParticipantStatus,
   ParticipantWithPlayer,
+  Player,
   SkillValues,
 } from "@/types/domain";
 
@@ -199,7 +202,60 @@ export function usePatchParticipant(gameId: string) {
     [client, gameId, track],
   );
 
-  return { patch, rowErrors };
+  /**
+   * Adds players to the game: the rows are on screen at once (ids made here),
+   * the insert goes in the background. A tap on a new row waits for its
+   * insert. On error the rows go away and the promise rejects.
+   */
+  const add = useCallback(
+    (players: Player[], status: ParticipantStatus = "invited"): Promise<void> => {
+      if (players.length === 0) return Promise.resolve();
+      void client.cancelQueries({ queryKey: qk.game(gameId) });
+      const now = new Date().toISOString();
+      const rows: ParticipantWithPlayer[] = players.map((player) => ({
+        id: crypto.randomUUID(),
+        game_id: gameId,
+        player_id: player.id,
+        status,
+        has_paid: false,
+        paid_amount: null,
+        payment_method: null,
+        is_billable: defaultBillableForStatus(status),
+        played_minutes: null,
+        attendance_note: null,
+        payment_note: null,
+        waitlisted_at: null,
+        created_at: now,
+        updated_at: now,
+        player,
+      }));
+      const ids = new Set(rows.map((r) => r.id));
+      client.setQueryData<GameDetail | null>(qk.game(gameId), (g) =>
+        g ? { ...g, participants: [...g.participants, ...rows] } : g,
+      );
+      const insert = gameParticipantsService.addMany(
+        gameId,
+        rows.map((r) => r.player_id),
+        status,
+        rows.map((r) => r.id),
+      );
+      for (const id of ids) chains.current.set(id, insert);
+      void insert
+        .catch(() => undefined)
+        .then(() => {
+          for (const id of ids) if (chains.current.get(id) === insert) chains.current.delete(id);
+        });
+      return track(() => insert).catch((err: unknown) => {
+        client.setQueryData<GameDetail | null>(qk.game(gameId), (g) =>
+          g ? { ...g, participants: g.participants.filter((p) => !ids.has(p.id)) } : g,
+        );
+        throw err;
+      });
+    },
+    [client, gameId, track],
+  );
+
+  return { patch, add, rowErrors };
 }
 
 /**

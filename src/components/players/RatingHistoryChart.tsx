@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import { ratingDomain } from "@/lib/ratingHistory";
 import type { RatingHistoryPoint } from "@/types/domain";
+import { formatDecimal } from "@/lib/number";
 
 const MONTHS_SHORT = ["янв", "фев", "мар", "апр", "май", "июн", "июл", "авг", "сен", "окт", "ноя", "дек"];
 const MONTHS_FULL = [
@@ -17,7 +18,7 @@ function monthLabel(month: string, full = false): string {
 }
 
 function formatRating(v: number): string {
-  return v.toFixed(1);
+  return formatDecimal(v);
 }
 
 /** Monthly rating line: one series, hover/tap shows the month's details. */

@@ -19,6 +19,7 @@ import type {
 import { GAME_STATUS_LABEL_RU, GAME_STATUSES } from "@/types/domain";
 import { diffTimeMinutes, todayInBishkek } from "@/lib/date";
 import { computeAutoTotalCost, formatAmount } from "@/lib/payments";
+import { currencyLabel } from "@/lib/roster";
 
 interface GameFormModalProps {
   isOpen: boolean;
@@ -187,14 +188,14 @@ export function GameFormModal({
 
   const venueHourlyHint =
     selectedVenue?.hourly_price != null
-      ? `Цена площадки: ${formatAmount(selectedVenue.hourly_price)} ${selectedVenue.currency}/час`
+      ? `Цена площадки: ${formatAmount(selectedVenue.hourly_price)} ${currencyLabel(selectedVenue.currency)}/час`
       : null;
 
   const autoHint =
     autoCost != null && form.cost_source === "venue_auto"
       ? `Стоимость рассчитана автоматически по цене площадки${
           selectedVenue?.hourly_price != null
-            ? `: ${formatAmount(selectedVenue.hourly_price)} ${selectedVenue.currency}/час`
+            ? `: ${formatAmount(selectedVenue.hourly_price)} ${currencyLabel(selectedVenue.currency)}/час`
             : ""
         }`
       : null;

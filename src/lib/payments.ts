@@ -293,9 +293,9 @@ export function minutesToHoursString(
   return String(Math.round(hours * 100) / 100);
 }
 
-/** Format an amount: "3000" not "3000.00". Returns "0" for zero. */
+/** Format an amount for people: "3000" not "3000.00", "42,5" with a comma. Returns "0" for zero. */
 export function formatAmount(amount: number | null | undefined): string {
   if (amount == null || !Number.isFinite(amount)) return "0";
   const fixed = amount.toFixed(2);
-  return fixed.replace(/\.?0+$/, "") || "0";
+  return (fixed.replace(/\.?0+$/, "") || "0").replace(".", ",");
 }

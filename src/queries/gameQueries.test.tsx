@@ -10,6 +10,7 @@ import type { GameDetail } from "@/types/domain";
 const svc = vi.hoisted(() => ({
   getDetail: vi.fn(),
   update: vi.fn(),
+  addMany: vi.fn(),
   addMember: vi.fn(),
   removeMember: vi.fn(),
   list: vi.fn(),
@@ -19,7 +20,7 @@ const svc = vi.hoisted(() => ({
 
 vi.mock("@/services/gamesService", () => ({
   gamesService: { getDetail: svc.getDetail },
-  gameParticipantsService: { update: svc.update },
+  gameParticipantsService: { update: svc.update, addMany: svc.addMany },
   teamsService: { addMember: svc.addMember, removeMember: svc.removeMember },
 }));
 vi.mock("@/services/playersService", () => ({
@@ -63,6 +64,45 @@ beforeEach(() => {
   svc.getDetail.mockResolvedValue(game());
 });
 afterEach(cleanup);
+
+describe("usePatchParticipant.add", () => {
+  const player = { id: "pz", full_name: "Зарина" } as never;
+  const ids = () => client.getQueryData<GameDetail>(qk.game("g1"))!.participants.map((p) => p.player_id ?? p.id);
+
+  it("shows new rows before the insert, with the same ids it sends", () => {
+    svc.addMany.mockReturnValue(new Promise(() => {}));
+    const { result } = renderHook(() => usePatchParticipant("g1"), { wrapper });
+    act(() => void result.current.add([player]));
+    const row = client.getQueryData<GameDetail>(qk.game("g1"))!.participants.at(-1)!;
+    expect(row.player_id).toBe("pz");
+    expect(row.status).toBe("invited");
+    expect(svc.addMany).toHaveBeenCalledWith("g1", ["pz"], "invited", [row.id]);
+  });
+
+  it("a tap on a new row waits for its insert", async () => {
+    const insert = deferred();
+    svc.addMany.mockReturnValue(insert.promise);
+    svc.update.mockResolvedValue({});
+    const { result } = renderHook(() => usePatchParticipant("g1"), { wrapper });
+    act(() => void result.current.add([player]));
+    const rowId = client.getQueryData<GameDetail>(qk.game("g1"))!.participants.at(-1)!.id;
+    act(() => result.current.patch(rowId, { status: "attended" }));
+    expect(svc.update).not.toHaveBeenCalled();
+    await act(async () => insert.resolve());
+    await waitFor(() => expect(svc.update).toHaveBeenCalledWith(rowId, { status: "attended" }));
+  });
+
+  it("removes the rows and rejects when the insert fails", async () => {
+    svc.addMany.mockRejectedValue(new Error("нет сети"));
+    const { result } = renderHook(() => usePatchParticipant("g1"), { wrapper });
+    let failure: unknown;
+    await act(async () => {
+      await result.current.add([player]).catch((e: unknown) => (failure = e));
+    });
+    expect((failure as Error).message).toBe("нет сети");
+    expect(ids()).not.toContain("pz");
+  });
+});
 
 describe("usePatchParticipant", () => {
   it("shows the tap before the server answers", () => {

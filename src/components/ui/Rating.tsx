@@ -1,5 +1,6 @@
 import { Star } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { formatDecimal } from "@/lib/number";
 
 interface RatingProps {
   /** Accessible name of the group; each button is "<label>: n". */
@@ -16,9 +17,9 @@ interface RatingProps {
 export function Rating({ label, caption, value, onChange, max = 10 }: RatingProps) {
   if (!onChange) {
     return (
-      <span className="inline-flex items-center gap-1 text-sm font-semibold tabular-nums" aria-label={`${label}: ${value != null ? value.toFixed(1) : "нет"}`}>
+      <span className="inline-flex items-center gap-1 text-sm font-semibold tabular-nums" aria-label={`${label}: ${value != null ? formatDecimal(value) : "нет"}`}>
         <Star className="size-3.5 fill-money text-money" />
-        {value != null ? value.toFixed(1) : "—"}
+        {value != null ? formatDecimal(value) : "—"}
       </span>
     );
   }

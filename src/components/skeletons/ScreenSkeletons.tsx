@@ -180,7 +180,7 @@ export function PublicPlayerSkeleton() {
   );
 }
 
-/** Inside PublicShell wide. */
+/** Inside PublicShell. */
 export function StatsSkeleton() {
   return (
     <SkeletonGroup>

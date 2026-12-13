@@ -1,6 +1,7 @@
 import { formatDateTimeRu } from "@/lib/date";
 import { Card } from "@/components/ui";
 import { PLAYER_ALL_SKILL_FIELDS, type PlayerSkillField, type RatingLogSubmission } from "@/types/domain";
+import { formatDecimal } from "@/lib/number";
 
 /** Short skill labels for the log grid, in rating-page order. */
 const SKILL_SHORT_RU: Record<PlayerSkillField, string> = {
@@ -45,7 +46,7 @@ export function RatingLogCard({ submission }: { submission: RatingLogSubmission 
               <div className="flex items-center justify-between gap-3">
                 <span className="min-w-0 truncate font-medium">{e.ratee_name}</span>
                 <span className="shrink-0 rounded-full bg-accent px-2 py-0.5 text-[13px] font-semibold tabular-nums text-accent-foreground">
-                  {e.avg.toFixed(1)}
+                  {formatDecimal(e.avg)}
                 </span>
               </div>
               <dl className="mt-2 grid grid-cols-6 gap-x-1 gap-y-2">

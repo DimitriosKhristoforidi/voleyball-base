@@ -54,8 +54,8 @@ describe("RatingLogPage", () => {
     await renderPage();
     expect(await screen.findByText("Алексей")).toBeTruthy();
     expect(screen.getByText("оценил 2 игроков")).toBeTruthy();
-    expect(screen.getByText("6.6")).toBeTruthy();
-    expect(screen.getByText("7.0")).toBeTruthy();
+    expect(screen.getByText("6,6")).toBeTruthy();
+    expect(screen.getByText("7,0")).toBeTruthy();
     expect(screen.getAllByText("Пода").length).toBe(2);
     expect(screen.getAllByText("7").length).toBe(10 + 11);
     expect(screen.getByText("3")).toBeTruthy();
