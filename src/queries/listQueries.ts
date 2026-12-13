@@ -4,7 +4,7 @@ import { playersService } from "@/services/playersService";
 import { receiptsService } from "@/services/receiptsService";
 import { venuesService } from "@/services/venuesService";
 import { qk } from "./keys";
-import type { EffectiveSkillsRow, GameDetail, GameWithVenue, UnpaidParticipant } from "@/types/domain";
+import type { EffectiveSkillsRow, GameDetail, GameWithVenue, Player, UnpaidParticipant } from "@/types/domain";
 
 export function usePlayers() {
   return useQuery({ queryKey: qk.players, queryFn: () => playersService.list() });
@@ -90,4 +90,42 @@ export async function afterMerge(client: QueryClient, duplicateId: string): Prom
     client.invalidateQueries({ queryKey: qk.all.gameDetails }),
     invalidateGames(client),
   ]);
+}
+
+type WithId = { id: string };
+
+/** A deleted game leaves the lists and the home screen at once, not after a refetch. */
+export function dropGameFromCache(client: QueryClient, gameId: string): void {
+  client.removeQueries({ queryKey: qk.game(gameId) });
+  client.setQueriesData<WithId[]>({ queryKey: qk.all.games }, (list) => list?.filter((g) => g.id !== gameId));
+  client.setQueryData<DashboardRaw>(qk.dashboard, (d) =>
+    d
+      ? {
+          ...d,
+          upcoming: d.upcoming.filter((g) => g.id !== gameId),
+          next: d.next?.id === gameId ? null : d.next,
+          unpaid: d.unpaid.filter((u) => u.game_id !== gameId),
+        }
+      : d,
+  );
+  void client.invalidateQueries({ queryKey: qk.all.games, refetchType: "none" });
+  void client.invalidateQueries({ queryKey: qk.dashboard, refetchType: "none" });
+}
+
+type WithRoster = { participants?: { player_id: string; player: Player }[] };
+
+function withPlayer<T extends WithRoster>(g: T, player: Player): T {
+  if (!g.participants?.some((p) => p.player_id === player.id)) return g;
+  return {
+    ...g,
+    participants: g.participants.map((p) => (p.player_id === player.id ? { ...p, player: { ...p.player, ...player } } : p)),
+  };
+}
+
+/** An edited player shows in cached games at once; the games refetch when opened. */
+export function patchPlayerInGames(client: QueryClient, player: Player): void {
+  client.setQueriesData<WithRoster | null>({ queryKey: qk.all.gameDetails }, (g) => (g ? withPlayer(g, player) : g));
+  client.setQueriesData<WithRoster[]>({ queryKey: qk.all.games }, (list) => list?.map((g) => withPlayer(g, player)));
+  void client.invalidateQueries({ queryKey: qk.all.gameDetails, refetchType: "none" });
+  void client.invalidateQueries({ queryKey: qk.all.games, refetchType: "none" });
 }

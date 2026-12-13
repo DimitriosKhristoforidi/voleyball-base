@@ -30,6 +30,7 @@ import { telegramService } from "@/services/telegramService";
 import { paymentQrService } from "@/services/paymentQrService";
 import { RoundsPanel } from "@/components/games/RoundsPanel";
 import { qk } from "@/queries/keys";
+import { dropGameFromCache } from "@/queries/listQueries";
 import {
   invalidateGame,
   invalidateRounds,
@@ -303,9 +304,7 @@ export default function GameDetailPage() {
   async function handleDeleteGame() {
     if (!game) return;
     await gamesService.remove(game.id);
-    client.removeQueries({ queryKey: qk.game(game.id) });
-    void client.invalidateQueries({ queryKey: qk.all.games, refetchType: "none" });
-    void client.invalidateQueries({ queryKey: qk.dashboard, refetchType: "none" });
+    dropGameFromCache(client, game.id);
     navigate("/games");
   }
 
