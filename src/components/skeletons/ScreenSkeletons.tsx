@@ -193,7 +193,20 @@ export function PlayerDetailSkeleton() {
   return (
     <SkeletonGroup>
       <PlayerHead />
-      <SectionTitleSkeleton />
+      <PlayerStatsSkeleton />
+    </SkeletonGroup>
+  );
+}
+
+/** The stats block of the admin player card: two tiles, «Навыки» and a radar card. */
+export function PlayerStatsSkeleton() {
+  return (
+    <SkeletonGroup>
+      <div className="mt-5 grid grid-cols-2 gap-2">
+        <Skeleton className="h-[76px] rounded-[20px]" />
+        <Skeleton className="h-[76px] rounded-[20px]" />
+      </div>
+      <SectionTitleSkeleton action />
       <RadarCardSkeleton />
     </SkeletonGroup>
   );

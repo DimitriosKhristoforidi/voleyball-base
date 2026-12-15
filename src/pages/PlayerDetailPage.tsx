@@ -2,7 +2,9 @@ import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { afterMerge, invalidatePlayers, patchPlayerInGames, useEffectiveRows, usePlayer } from "@/queries/listQueries";
 import { qk } from "@/queries/keys";
-import { PlayerDetailSkeleton } from "@/components/skeletons/ScreenSkeletons";
+import { PlayerDetailSkeleton, PlayerStatsSkeleton } from "@/components/skeletons/ScreenSkeletons";
+import { usePublicPlayer } from "@/queries/publicQueries";
+import { PlayerGrowth, PlayerSkills, PlayerTiles } from "@/components/players/PublicPlayerView";
 import { useNavigate, useParams } from "react-router-dom";
 import { ChevronLeft, ExternalLink, Pencil } from "lucide-react";
 import {
@@ -61,6 +63,11 @@ export default function PlayerDetailPage() {
   const effectiveRows = useEffectiveRows().data;
   const effective: EffectiveSkillsRow | null =
     effectiveRows?.find((r) => r.player_id === id) ?? null;
+  // The same stats the players see (attendance, rounds, growth, skills vs the
+  // group), so the admin does not leave the admin shell. null: not in public
+  // stats (e.g. a newcomer from Telegram before review).
+  const statsQuery = usePublicPlayer(id ?? "");
+  const stats = statsQuery.data ?? null;
   const refresh = () => invalidatePlayers(client);
   const [editOpen, setEditOpen] = useState(false);
   const [activeAsk, setActiveAsk] = useState(false);
@@ -202,33 +209,45 @@ export default function PlayerDetailPage() {
           </Banner>
         )}
 
-        <SectionTitle>Навыки</SectionTitle>
-        {skills ? (
-          <div className="flex flex-col gap-4">
-            <Card>
-              <SkillGroup
-                title="Общие"
-                radarFields={PLAYER_SKILL_RADAR_ORDER}
-                barFields={PLAYER_SKILL_FIELDS}
-                player={skills}
-              />
-            </Card>
-            <Card>
-              <SkillGroup
-                title="Волейбольные"
-                radarFields={PLAYER_VOLLEY_SKILL_FIELDS}
-                barFields={PLAYER_VOLLEY_SKILL_FIELDS}
-                player={skills}
-              />
-            </Card>
+        {statsQuery.isPending ? (
+          <PlayerStatsSkeleton />
+        ) : stats ? (
+          <div data-testid="player-stats">
+            <PlayerTiles player={stats} />
+            <PlayerGrowth player={stats} />
+            <PlayerSkills player={stats} />
           </div>
         ) : (
-          <Card className="px-6 py-8 text-center">
-            <p className="text-[15px] font-semibold">Пока мало оценок</p>
-            <p className="mt-1 text-sm text-muted">
-              Пока мало оценок — нужно 3 оценки за 90 дней.
-            </p>
-          </Card>
+          <>
+            <SectionTitle>Навыки</SectionTitle>
+            {skills ? (
+              <div className="flex flex-col gap-4">
+                <Card>
+                  <SkillGroup
+                    title="Общие"
+                    radarFields={PLAYER_SKILL_RADAR_ORDER}
+                    barFields={PLAYER_SKILL_FIELDS}
+                    player={skills}
+                  />
+                </Card>
+                <Card>
+                  <SkillGroup
+                    title="Волейбольные"
+                    radarFields={PLAYER_VOLLEY_SKILL_FIELDS}
+                    barFields={PLAYER_VOLLEY_SKILL_FIELDS}
+                    player={skills}
+                  />
+                </Card>
+              </div>
+            ) : (
+              <Card className="px-6 py-8 text-center">
+                <p className="text-[15px] font-semibold">Пока мало оценок</p>
+                <p className="mt-1 text-sm text-muted">
+                  Пока мало оценок — нужно 3 оценки за 90 дней.
+                </p>
+              </Card>
+            )}
+          </>
         )}
 
         <Button variant="secondary" size="lg" className="mt-8 w-full" onClick={() => setActiveAsk(true)}>
