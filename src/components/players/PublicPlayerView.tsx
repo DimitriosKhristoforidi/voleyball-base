@@ -31,29 +31,43 @@ export function PublicPlayerView({
   /** More buttons beside «Сравнить» (the «Я» tab adds «Это не я»). */
   actions?: ReactNode;
 }) {
-  const showAvg = player.source === "peers" && Object.values(player.group_avg).some((v) => v != null);
-
   return (
     <div data-layout="columns" className="md:grid md:grid-cols-2 md:items-start md:gap-x-10">
       <div>
         <PlayerHead player={player} back={back} actions={actions} />
         {player.positions.length > 0 && <PositionChips positions={player.positions} className="mt-4" />}
         <PlayerTiles player={player} />
-
-        {(player.history?.length ?? 0) >= 2 && (
-          <>
-            <SectionTitle>Рост</SectionTitle>
-            <Card>
-              <p className="mb-2 text-sm text-muted">Средняя оценка от ребят по месяцам</p>
-              <RatingHistoryChart points={player.history!} />
-            </Card>
-          </>
-        )}
+        <PlayerGrowth player={player} />
       </div>
 
       <div>
+        <PlayerSkills player={player} titleClassName="md:mt-0" />
+      </div>
+    </div>
+  );
+}
+
+/** «Рост»: the monthly average from peers, when there are at least two months. */
+export function PlayerGrowth({ player }: { player: PublicPlayer }) {
+  if ((player.history?.length ?? 0) < 2) return null;
+  return (
+    <>
+      <SectionTitle>Рост</SectionTitle>
+      <Card>
+        <p className="mb-2 text-sm text-muted">Средняя оценка от ребят по месяцам</p>
+        <RatingHistoryChart points={player.history!} />
+      </Card>
+    </>
+  );
+}
+
+/** «Навыки» against the group average, or «Пока мало оценок». */
+export function PlayerSkills({ player, titleClassName }: { player: PublicPlayer; titleClassName?: string }) {
+  const showAvg = player.source === "peers" && Object.values(player.group_avg).some((v) => v != null);
+  return (
+    <>
       <SectionTitle
-        className="md:mt-0"
+        className={titleClassName}
         action={
           showAvg && (
             <span className="flex items-center gap-1.5 text-xs text-muted">
@@ -86,8 +100,7 @@ export function PublicPlayerView({
           ))}
         </div>
       )}
-      </div>
-    </div>
+    </>
   );
 }
 
@@ -131,7 +144,7 @@ function PlayerHead({ player, back, actions }: { player: PublicPlayer; back: boo
 }
 
 /** Attendance and rounds as two numbers; partners in one line. */
-function PlayerTiles({ player }: { player: PublicPlayer }) {
+export function PlayerTiles({ player }: { player: PublicPlayer }) {
   const rounds = player.rounds && player.rounds.played > 0 ? player.rounds : null;
   return (
     <>
