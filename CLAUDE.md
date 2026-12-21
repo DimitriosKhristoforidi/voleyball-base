@@ -42,6 +42,23 @@
   squash'ем. В описании PR нет строки «Generated with Claude Code» и
   ссылки на сессию (решение владельца 2026-12-13).
 
+## Git и PR в облачном чате
+
+- Автор коммитов задан в окружении `voleyball-base` переменными
+  `GIT_AUTHOR_NAME/EMAIL` и `GIT_COMMITTER_NAME/EMAIL` (имя владельца и
+  noreply-адрес GitHub). Перед первым коммитом проверь
+  `git log -1 --format='%an <%ae>'`: если там «Claude», поставь
+  `git config user.name/user.email` из этих переменных. Иначе GitHub при
+  squash допишет `Co-authored-by: Claude`.
+- Работаем в ветке `claude/<тема>-<время>` от свежего `origin/main`. Force
+  push запрещён: если ветка уже влита, заводим новую, а не переписываем.
+- PR создаём через `gh api repos/DimitriosKhristoforidi/voleyball-base/pulls`
+  (`gh pr` в облаке не работает). Вливаем после «да» так:
+  `gh api -X PUT repos/DimitriosKhristoforidi/voleyball-base/pulls/N/merge -f merge_method=squash`.
+  Потом проверяем Vercel (раздел «Деплой»). Если коннектор Vercel
+  отключён, просим владельца переподключить его в настройках claude.ai. Сайт
+  прода из облака не открывается: прокси его не пускает.
+
 ## Что это за проект
 
 Админка волейбольной группы (Бишкек):
@@ -81,6 +98,10 @@ React Router 6, Supabase. Пакетный менеджер — **pnpm**.
 | `node scripts/ui-checks.mjs` | Проверки интерфейса в браузере |
 
 Перед тем как сказать «готово», прогоняй `pnpm typecheck && pnpm test`.
+Для экрана нужен ещё `pnpm lint && pnpm build` и скриншот
+`node scripts/screenshots.mjs <маршрут>`. В jsdom нет `ResizeObserver`:
+тесту страницы с графиком «Рост» нужна заглушка (пример в
+`src/pages/PlayerDetailPage.test.tsx`).
 Если менялся SQL, прогоняй ещё и `pnpm test:sql`.
 
 ## Устройство кода
