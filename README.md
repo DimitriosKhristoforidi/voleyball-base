@@ -3,6 +3,12 @@
 Админка волейбольной группы в Бишкеке и приложение для игроков без входа.
 Прод: https://voleyball-base.vercel.app.
 
+Вся документация — в [docs/](docs/README.md): продукт и экраны
+([PRODUCT.md](docs/PRODUCT.md)), архитектура
+([ARCHITECTURE.md](docs/ARCHITECTURE.md)), схема базы
+([DATA_MODEL.md](docs/DATA_MODEL.md)), дизайн-система
+([DESIGN_SYSTEM.md](docs/DESIGN_SYSTEM.md)).
+
 Правила работы, устройство кода и предметные правила — в
 [CLAUDE.md](CLAUDE.md). История решений и отложенное — в
 [docs/PROJECT_LOG.md](docs/PROJECT_LOG.md). Бот и фоновые задачи — в
@@ -74,7 +80,8 @@ pnpm dev:mock
 
 Все элементы — в `src/components/ui`, импорт из `@/components/ui`. Витрина
 со всеми состояниями — `/ui` (только `pnpm dev` и `pnpm dev:mock`). Новый
-экран собирается только из библиотеки.
+экран собирается только из библиотеки. Токены, элементы и правила —
+[docs/DESIGN_SYSTEM.md](docs/DESIGN_SYSTEM.md).
 
 ## Ошибочная оценка
 
