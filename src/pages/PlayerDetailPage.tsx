@@ -23,6 +23,7 @@ import {
 } from "@/components/ui";
 import { PageContainer } from "@/components/layout/PageContainer";
 import { PositionChips } from "@/components/players/PositionChips";
+import { PlayerDebts } from "@/components/players/PlayerDebts";
 import { SkillRadar } from "@/components/players/SkillRadar";
 import { PlayerFormModal } from "@/components/players/PlayerFormModal";
 import { MergePlayerModal } from "@/components/players/MergePlayerModal";
@@ -209,6 +210,8 @@ export default function PlayerDetailPage() {
           </Banner>
         )}
 
+        <PlayerDebts playerId={player.id} />
+
         {statsQuery.isPending ? (
           <PlayerStatsSkeleton />
         ) : stats ? (
@@ -243,7 +246,7 @@ export default function PlayerDetailPage() {
               <Card className="px-6 py-8 text-center">
                 <p className="text-[15px] font-semibold">Пока мало оценок</p>
                 <p className="mt-1 text-sm text-muted">
-                  Пока мало оценок — нужно 3 оценки за 90 дней.
+                  Нужно 3 оценки за 90 дней.
                 </p>
               </Card>
             )}

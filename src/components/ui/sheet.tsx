@@ -5,7 +5,7 @@ import {
   type ComponentPropsWithoutRef,
   type ElementRef,
 } from "react";
-import { cn } from "@/lib/utils";
+import { cn, touchSafeOpenAutoFocus } from "@/lib/utils";
 
 export const Sheet = DialogPrimitive.Root;
 export const SheetTrigger = DialogPrimitive.Trigger;
@@ -35,7 +35,7 @@ interface SheetContentProps
 export const SheetContent = forwardRef<
   ElementRef<typeof DialogPrimitive.Content>,
   SheetContentProps
->(({ className, children, side = "left", ...props }, ref) => (
+>(({ className, children, side = "left", onOpenAutoFocus, ...props }, ref) => (
   <DialogPrimitive.Portal>
     <SheetOverlay />
     <DialogPrimitive.Content
@@ -52,6 +52,7 @@ export const SheetContent = forwardRef<
           "inset-x-0 bottom-0 max-h-[90dvh] rounded-t-3xl pb-[env(safe-area-inset-bottom)] anim-sheet-bottom md:inset-x-auto md:inset-y-0 md:right-0 md:max-h-none md:w-[420px] md:rounded-none md:border-l md:pb-0 md:anim-sheet-right",
         className,
       )}
+      onOpenAutoFocus={touchSafeOpenAutoFocus(onOpenAutoFocus)}
       {...props}
     >
       {children}

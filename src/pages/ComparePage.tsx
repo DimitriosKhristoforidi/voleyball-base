@@ -85,24 +85,17 @@ export default function ComparePage() {
                 </Card>
               ))}
               </div>
+              <SectionTitle>Итог</SectionTitle>
+              <CompareRows
+                rows={[
+                  ["Рейтинг", a.rating, b.rating, true],
+                  ["Игр за 3 мес.", a.attended_90, b.attended_90, false],
+                ]}
+              />
               <SectionTitle>Навыки</SectionTitle>
-              <div className="md:max-w-2xl">
-                {[
-                  ["Рейтинг", a.rating, b.rating, true] as const,
-                  ["Игр за 3 мес.", a.attended_90, b.attended_90, false] as const,
-                  ...PLAYER_ALL_SKILL_FIELDS.map(
-                    (f) => [PLAYER_SKILL_LABEL_ALL[f], a.skills[f], b.skills[f], true] as const,
-                  ),
-                ].map(([label, va, vb, decimal]) => (
-                  <div key={label} className="grid grid-cols-[3rem_1fr_3rem] items-center border-b border-border/70 py-2.5 text-[15px] last:border-b-0">
-                    <span className={cn("tabular-nums", va != null && vb != null && va > vb && "font-bold")}>{show(va, decimal)}</span>
-                    <span className="text-center text-muted">{label}</span>
-                    <span className={cn("text-right tabular-nums text-money-soft-foreground", va != null && vb != null && vb > va && "font-bold")}>
-                      {show(vb, decimal)}
-                    </span>
-                  </div>
-                ))}
-              </div>
+              <CompareRows
+                rows={PLAYER_ALL_SKILL_FIELDS.map((f) => [PLAYER_SKILL_LABEL_ALL[f], a.skills[f], b.skills[f], true])}
+              />
             </>
           ) : (
             <p className="mt-6 text-center text-[15px] text-muted">Выбери двух игроков</p>
@@ -110,6 +103,25 @@ export default function ComparePage() {
         </>
       )}
     </PublicShell>
+  );
+}
+
+type CompareRow = readonly [label: string, a: number | null | undefined, b: number | null | undefined, decimal: boolean];
+
+/** Player 1 on the left, player 2 on the right, the better value in bold. */
+function CompareRows({ rows }: { rows: CompareRow[] }) {
+  return (
+    <div className="md:max-w-2xl">
+      {rows.map(([label, va, vb, decimal]) => (
+        <div key={label} className="grid grid-cols-[3rem_1fr_3rem] items-center border-b border-border/70 py-2.5 text-[15px] last:border-b-0">
+          <span className={cn("tabular-nums", va != null && vb != null && va > vb && "font-bold")}>{show(va, decimal)}</span>
+          <span className="text-center text-muted">{label}</span>
+          <span className={cn("text-right tabular-nums text-money-soft-foreground", va != null && vb != null && vb > va && "font-bold")}>
+            {show(vb, decimal)}
+          </span>
+        </div>
+      ))}
+    </div>
   );
 }
 

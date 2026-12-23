@@ -111,6 +111,7 @@ export function buildRoster(
       else if (p.status === "cancelled") payPart = "отказался";
       else if (p.status === "absent") payPart = "не пришёл";
       else if (!isParticipantBillable(p)) payPart = "не платит";
+      else if (owed > 0 && left < owed) payPart = `должен ${formatMoney(left, currency)} из ${formatMoney(owed, currency)}`;
       else if (owed > 0) payPart = `должен ${formatMoney(owed, currency)}`;
       else payPart = "не оплатил";
       return {

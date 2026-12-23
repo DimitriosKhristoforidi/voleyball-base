@@ -23,8 +23,10 @@ import { gamesService } from "@/services/gamesService";
 import { telegramService } from "@/services/telegramService";
 import { TelegramPreviewModal } from "@/components/games/TelegramPreviewModal";
 import { buildDebtsPreview, debtItems, type DebtItem } from "@/lib/telegramPreview";
-import { calculateParticipantPayments, dueDebts, type CostBreakdown } from "@/lib/payments";
-import { formatDateHeadingRu, formatTimeOrTbd, todayInBishkek } from "@/lib/date";
+import { calculateParticipantPayments, type CostBreakdown } from "@/lib/payments";
+import { formatDateHeadingRu, formatDateShortRu, formatTimeOrTbd } from "@/lib/date";
+import { plural } from "@/lib/plural";
+import { groupDebtsByPlayer, type DebtAmounts, type PlayerDebt } from "@/lib/debts";
 import { formatMoney, moneyState, rosterCounts } from "@/lib/roster";
 import { useAuth } from "@/lib/auth";
 import { useTheme } from "@/lib/theme";
@@ -36,6 +38,7 @@ interface DashboardData {
   next: GameDetail | null;
   nextBreakdown: CostBreakdown | null;
   unpaid: UnpaidParticipant[];
+  debtAmounts: DebtAmounts;
   newcomers: number;
   receipts: number;
 }
@@ -121,8 +124,9 @@ export default function DashboardPage() {
     );
   }
 
-  // A future game is not a debt yet: «Кто должен» lists games from today back.
-  const unpaid = dueDebts(data.unpaid, todayInBishkek());
+  // Games from today back (a future game is not owed yet), one line per player.
+  const unpaid = data.unpaid;
+  const owers = groupDebtsByPlayer(unpaid, data.debtAmounts);
   const later = data.upcoming.slice(1);
 
   return (
@@ -194,21 +198,14 @@ export default function DashboardPage() {
             )
           }
         >
-          Кто должен · {unpaid.length}
+          Кто должен · {owers.length}
         </SectionTitle>
-        {unpaid.length === 0 ? (
+        {owers.length === 0 ? (
           <p className="py-4 text-sm text-muted">Все оплатили</p>
         ) : (
           <div>
-            {unpaid.map((p) => (
-              <ListRow
-                key={p.id}
-                to={`/games/${p.game_id}`}
-                leading={<Avatar name={p.player.full_name} />}
-                title={p.player.full_name}
-                subtitle={`${formatDateHeadingRu(p.game.game_date)} · ${p.game.venue?.name ?? "игра"}`}
-                trailing={<ChevronRight className="size-5 text-muted" />}
-              />
+            {owers.map((d) => (
+              <DebtRow key={d.player.id} debt={d} />
             ))}
           </div>
         )}
@@ -252,6 +249,41 @@ export default function DashboardPage() {
         onConfirm={() => void sendDebts()}
       />
     </PageContainer>
+  );
+}
+
+/** One player in «Кто должен»: the game, or how many games, and the sum. */
+function DebtRow({ debt }: { debt: PlayerDebt }) {
+  const one = debt.rows.length === 1 ? debt.rows[0] : null;
+  const currency = "KGS";
+  const sum =
+    debt.total > 0
+      ? `${formatMoney(debt.total, currency)}${debt.unknown ? " +" : ""}`
+      : debt.unknown
+        ? "сумма не задана"
+        : null;
+  return (
+    <ListRow
+      // Several games: the player card lists them all.
+      to={one ? `/games/${one.game_id}` : `/players/${debt.player.id}`}
+      leading={<Avatar name={debt.player.full_name} />}
+      title={debt.player.full_name}
+      subtitle={
+        one
+          ? `${formatDateHeadingRu(one.game.game_date)} · ${one.game.venue?.name ?? "игра"}`
+          : `${debt.rows.length} ${plural(debt.rows.length, "игра", "игры", "игр")}: ${debt.rows
+              .map((r) => formatDateShortRu(r.game.game_date))
+              .join(", ")}`
+      }
+      trailing={
+        <span className="flex items-center gap-1">
+          {sum && (
+            <span className={debt.total > 0 ? "text-sm font-semibold tabular-nums" : "text-xs text-muted"}>{sum}</span>
+          )}
+          <ChevronRight className="size-5 text-muted" />
+        </span>
+      }
+    />
   );
 }
 

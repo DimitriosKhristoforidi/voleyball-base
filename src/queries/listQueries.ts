@@ -4,6 +4,9 @@ import { playersService } from "@/services/playersService";
 import { receiptsService } from "@/services/receiptsService";
 import { venuesService } from "@/services/venuesService";
 import { qk } from "./keys";
+import { debtAmounts, type DebtAmounts } from "@/lib/debts";
+import { dueDebts } from "@/lib/payments";
+import { todayInBishkek } from "@/lib/date";
 import type { EffectiveSkillsRow, GameDetail, GameWithVenue, Player, UnpaidParticipant } from "@/types/domain";
 
 export function usePlayers() {
@@ -37,7 +40,10 @@ export function useGamesList(range: "upcoming" | "past", enabled = true) {
 export interface DashboardRaw {
   upcoming: GameWithVenue[];
   next: GameDetail | null;
+  /** Debts of games from today back (a future game is not owed yet). */
   unpaid: UnpaidParticipant[];
+  /** What each of those debts is, by participant id. */
+  debtAmounts: DebtAmounts;
   newcomers: number;
   receipts: number;
 }
@@ -52,11 +58,19 @@ export function useDashboard() {
         playersService.list().catch(() => []),
         receiptsService.countForReview().catch(() => 0),
       ]);
-      const next = upcoming[0] ? await gamesService.getDetail(upcoming[0].id) : null;
+      const due = dueDebts(unpaid, todayInBishkek());
+      const nextId = upcoming[0]?.id;
+      const debtGameIds = [...new Set(due.map((u) => u.game_id))].filter((id) => id !== nextId);
+      const [next, ...debtGames] = await Promise.all([
+        nextId ? gamesService.getDetail(nextId) : Promise.resolve(null),
+        ...debtGameIds.map((id) => gamesService.getDetail(id)),
+      ]);
+      const details = [next, ...debtGames].filter((g): g is GameDetail => g != null);
       return {
         upcoming,
         next,
-        unpaid,
+        unpaid: due,
+        debtAmounts: debtAmounts(details),
         newcomers: players.filter((p) => p.pending_review).length,
         receipts,
       };
