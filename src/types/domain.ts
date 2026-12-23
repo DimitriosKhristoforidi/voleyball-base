@@ -249,7 +249,7 @@ export const PLAYER_VOLLEY_SKILL_LABEL_RU: Record<
   skill_block: "Блок",
   skill_set: "Связка",
   skill_attack: "Атака",
-  skill_reception: "Прием",
+  skill_reception: "Приём",
 };
 
 /** Labels for every skill, both groups. */

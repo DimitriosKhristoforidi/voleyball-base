@@ -51,7 +51,8 @@ const emptyState = (): FormState => ({
   venue_id: "",
   game_date: todayInBishkek(),
   start_time: "20:00",
-  end_time: "",
+  // Without an end time shares cannot be counted, so a new game gets the usual 2 hours.
+  end_time: "22:00",
   time_tbd: false,
   total_cost: "",
   cost_source: "manual",

@@ -23,9 +23,9 @@ import { gamesService } from "@/services/gamesService";
 import { telegramService } from "@/services/telegramService";
 import { TelegramPreviewModal } from "@/components/games/TelegramPreviewModal";
 import { buildDebtsPreview, debtItems, type DebtItem } from "@/lib/telegramPreview";
-import { calculateParticipantPayments, type CostBreakdown } from "@/lib/payments";
-import { formatDateHeadingRu, formatTimeOrTbd } from "@/lib/date";
-import { formatMoney, rosterCounts } from "@/lib/roster";
+import { calculateParticipantPayments, dueDebts, type CostBreakdown } from "@/lib/payments";
+import { formatDateHeadingRu, formatTimeOrTbd, todayInBishkek } from "@/lib/date";
+import { formatMoney, moneyState, rosterCounts } from "@/lib/roster";
 import { useAuth } from "@/lib/auth";
 import { useTheme } from "@/lib/theme";
 import { getStatsUrl } from "@/lib/publicGameUrl";
@@ -121,7 +121,8 @@ export default function DashboardPage() {
     );
   }
 
-  const unpaid = data.unpaid;
+  // A future game is not a debt yet: «Кто должен» lists games from today back.
+  const unpaid = dueDebts(data.unpaid, todayInBishkek());
   const later = data.upcoming.slice(1);
 
   return (
@@ -257,7 +258,8 @@ export default function DashboardPage() {
 function NextGameCard({ game, breakdown }: { game: GameDetail; breakdown: CostBreakdown }) {
   const counts = rosterCounts(game);
   const currency = game.venue?.currency ?? "KGS";
-  const remaining = breakdown.remaining;
+  // Without a cost or an end time nobody owes anything yet: no «ждём».
+  const remaining = moneyState(breakdown) === "ok" ? breakdown.remaining : null;
   return (
     <Link to={`/games/${game.id}`} className="block transition-[scale] duration-150 active:scale-[0.99]">
       <Card tone="inverted" className="rounded-3xl p-5">

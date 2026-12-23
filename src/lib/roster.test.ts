@@ -159,6 +159,20 @@ describe("buildRoster", () => {
     expect(cap("Марина Ли")).toBe("должен 2\u00a0000 сом · A");
     expect(cap("Олег Нет")).toBe("не платит");
   });
+
+  it("shows what is left to pay when the share grew after paying", () => {
+    const under = part("Ольга Петрова", "attended", { has_paid: true, paid_amount: 1500 });
+    const other = part("Тимур Исаев", "attended", { has_paid: true });
+    const g = gameWith([under, other]);
+    const rows = buildRoster(g, calculateParticipantPayments(g), "all");
+    expect(rows.find((r) => r.participant.id === under.id)!.caption).toBe("доплатить 500 сом");
+    expect(rows.find((r) => r.participant.id === other.id)!.caption).toBe("оплатил");
+  });
+
+  it("says «не пришёл» for those who did not come", () => {
+    const g = gameWith([part("Борис Пропал", "absent")]);
+    expect(buildRoster(g, calculateParticipantPayments(g), "all")[0].caption).toBe("не пришёл");
+  });
 });
 
 describe("rosterCounts", () => {

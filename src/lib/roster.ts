@@ -72,6 +72,10 @@ export function buildRoster(
   const owedById = new Map(
     breakdown.participants.map((r) => [r.participant_id, r.owed_amount]),
   );
+  // Paid less than the share (e.g. the share grew after someone dropped out).
+  const leftById = new Map(
+    breakdown.participants.map((r) => [r.participant_id, r.remaining_amount]),
+  );
   // Caption: the latest created team the player is in (teams are variants).
   const teamName = new Map<string, string>();
   const newestFirst = [...game.teams].sort(
@@ -97,11 +101,15 @@ export function buildRoster(
     })
     .map((p) => {
       const owed = owedById.get(p.id) ?? 0;
+      const left = leftById.get(p.id) ?? 0;
       const team = teamName.get(p.player_id) ?? null;
       let payPart: string;
       if (p.status === "waitlist") payPart = `в резерве №${reservePos.get(p.id)}`;
+      else if (p.has_paid && isParticipantBillable(p) && left > 0)
+        payPart = `доплатить ${formatMoney(left, currency)}`;
       else if (p.has_paid) payPart = "оплатил";
       else if (p.status === "cancelled") payPart = "отказался";
+      else if (p.status === "absent") payPart = "не пришёл";
       else if (!isParticipantBillable(p)) payPart = "не платит";
       else if (owed > 0) payPart = `должен ${formatMoney(owed, currency)}`;
       else payPart = "не оплатил";

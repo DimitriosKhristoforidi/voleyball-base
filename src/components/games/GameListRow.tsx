@@ -1,7 +1,7 @@
 import { ListRow } from "@/components/ui";
 import { calculateParticipantPayments } from "@/lib/payments";
 import { formatDateHeadingRu, formatTimeOrTbd } from "@/lib/date";
-import { formatMoney, rosterCounts } from "@/lib/roster";
+import { formatMoney, moneyState, rosterCounts } from "@/lib/roster";
 import { cn } from "@/lib/utils";
 import { playersCount } from "@/lib/plural";
 import type { GameDetail } from "@/types/domain";
@@ -23,7 +23,7 @@ export function GameListRow({ game }: { game: GameDetail }) {
         Отменена
       </span>
     );
-  } else if (breakdown.total_cost != null && counts.billable > 0) {
+  } else if (moneyState(breakdown) === "ok" && counts.billable > 0) {
     const done = (breakdown.remaining ?? 0) === 0;
     trailing = (
       <span className="flex flex-col items-end">

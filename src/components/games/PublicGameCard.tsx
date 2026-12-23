@@ -10,7 +10,9 @@ export function PublicGameCard({ game, past = false }: { game: Card; past?: bool
     game.status === "cancelled"
       ? null
       : past
-        ? `было ${game.going}`
+        ? game.going > 0
+          ? `играли ${game.going}`
+          : null
         : game.max_players != null
           ? `идут ${game.going} из ${game.max_players}`
           : `идут ${game.going}`;
