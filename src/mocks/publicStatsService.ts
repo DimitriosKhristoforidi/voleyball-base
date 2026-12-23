@@ -8,7 +8,8 @@ export const publicStatsService: typeof Real.publicStatsService = {
     await sleep();
     return {
       players: db.players
-        .filter((p) => p.is_active)
+        // Like get_public_stats: unconfirmed Telegram newcomers are not listed.
+        .filter((p) => p.is_active && !p.pending_review)
         .sort((a, b) => a.full_name.localeCompare(b.full_name, "ru"))
         .map(publicRow),
       group_avg: groupAvg(),

@@ -95,7 +95,8 @@ export default function StatsPage() {
                       <span className="text-sm text-muted">мало оценок</span>
                     )}
                     <span className="text-xs tabular-nums text-muted">
-                      {p.attended_90} из {p.games_90} {plural(p.games_90, "игры", "игр", "игр")} · всего {p.games_total}
+                      {p.attended_90} из {p.games_90} {plural(p.games_90, "игры", "игр", "игр")}
+                      {p.games_total > p.attended_90 && ` · всего ${p.games_total}`}
                     </span>
                   </span>
                 }

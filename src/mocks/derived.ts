@@ -53,7 +53,7 @@ export function recentFor(p: Player) {
 
 export function groupAvg(): SkillValues {
   // Players without effective skills are all-null, so groupAverage skips them.
-  return groupAverage(db.players.filter((p) => p.is_active).map((p) => effectiveFor(p).skills));
+  return groupAverage(db.players.filter((p) => p.is_active && !p.pending_review).map((p) => effectiveFor(p).skills));
 }
 
 /** Monthly average rating from teammates, same rules as get_public_player.history. */

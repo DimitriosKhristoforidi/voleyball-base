@@ -43,7 +43,7 @@ export function GameMenu({
   const currency = game.venue?.currency ?? "KGS";
   const info: [string, string][] = [
     ["Длительность", formatMinutesRu(breakdown.game_duration_minutes)],
-    ["Игровое время", formatMinutesRu(breakdown.total_billable_minutes)],
+    ["Часы всех игроков", formatMinutesRu(breakdown.total_billable_minutes)],
     [
       "Стоимость",
       breakdown.total_cost != null

@@ -135,6 +135,11 @@ export function todayInBishkek(now: Date = new Date()): string {
   return now.toLocaleDateString("en-CA", { timeZone: "Asia/Bishkek" });
 }
 
+/** The time now in Bishkek, "HH:MM". */
+export function nowTimeInBishkek(now: Date = new Date()): string {
+  return now.toLocaleTimeString("en-GB", { timeZone: "Asia/Bishkek", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
+}
+
 /** A moment (ISO timestamp) in Bishkek time: "13 декабря, 10:30". */
 export function formatDateTimeRu(iso: string): string {
   const d = new Date(iso);

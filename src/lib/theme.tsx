@@ -34,6 +34,11 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     const root = document.documentElement;
     root.classList.toggle("dark", theme === "dark");
     root.style.colorScheme = theme;
+    // The status bar of the installed app follows the chosen theme, not the system one.
+    const color = theme === "dark" ? "#0a0a0a" : "#ffffff";
+    document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]').forEach((m) => {
+      m.content = color;
+    });
     window.localStorage.setItem(STORAGE_KEY, theme);
   }, [theme]);
 

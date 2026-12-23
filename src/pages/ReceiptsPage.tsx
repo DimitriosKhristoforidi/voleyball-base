@@ -133,15 +133,16 @@ function ReceiptCard({ receipt: r, players, onDone, onError }: ReceiptCardProps)
     });
   }
 
-  async function markPaid() {
+  /** `partial`: the receipt sum for one debt it does not cover; the rest stays owed. */
+  async function markPaid(partial: number | null = null) {
     if (!debts || selected.size === 0) return;
     setBusy(true);
     try {
       const chosenDebts = debts.filter((d) => selected.has(d.participant_id));
       for (const d of chosenDebts) {
         await gameParticipantsService.update(d.participant_id, {
-          has_paid: true,
-          paid_amount: round2(d.paid + d.remaining),
+          has_paid: partial == null,
+          paid_amount: round2(d.paid + (partial ?? d.remaining)),
           payment_method: "bank_transfer",
           payment_note: "Чек в Telegram",
         });
@@ -162,6 +163,10 @@ function ReceiptCard({ receipt: r, players, onDone, onError }: ReceiptCardProps)
     .filter((d) => selected.has(d.participant_id))
     .reduce((sum, d) => sum + d.remaining, 0);
   const currency = debts?.[0]?.currency ?? "KGS";
+  // One sum in the receipt, less than the one ticked debt: offer to record just that sum.
+  const receiptSum = r.amounts_found?.length === 1 ? r.amounts_found[0] : null;
+  const partial =
+    selected.size === 1 && receiptSum != null && receiptSum > 0 && receiptSum < total - 0.005 ? receiptSum : null;
 
   return (
     <article>
@@ -226,6 +231,11 @@ function ReceiptCard({ receipt: r, players, onDone, onError }: ReceiptCardProps)
             <Button variant="money" loading={busy} disabled={selected.size === 0} onClick={() => void markPaid()}>
               <Check />
               {selected.size > 0 ? `Отметить оплату · ${formatMoney(total, currency)}` : "Отметить оплату"}
+            </Button>
+          )}
+          {partial != null && (
+            <Button variant="secondary" className="bg-background hover:bg-border" disabled={busy} onClick={() => void markPaid(partial)}>
+              Только {formatMoney(partial, currency)} из чека · долг {formatMoney(round2(total - partial), currency)}
             </Button>
           )}
           <Button variant="ghost" disabled={busy} onClick={() => setConfirmDismiss(true)}>

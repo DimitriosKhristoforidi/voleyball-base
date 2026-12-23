@@ -78,7 +78,7 @@ const players: Player[] = [
   // Added by the bot after «Иду»: waits for the admin to confirm or merge.
   { ...player("p13", "Sasha K", []), telegram_username: "sashak", telegram_user_id: 5550001, pending_review: true },
   player("p14", "Игорь Неактивный", ["universal"], false),
-  player("p14", "Вика Отпуск", ["libero"], false),
+  player("p15", "Вика Отпуск", ["libero"], false),
 ];
 
 const venues: Venue[] = [
@@ -178,7 +178,8 @@ function part(
     player_id,
     status,
     has_paid,
-    paid_amount: has_paid ? 400 : null,
+    // «Оплатил» without a sum counts as the full share.
+    paid_amount: null,
     payment_method: method,
     is_billable: defaultBillableForStatus(status),
     played_minutes: null,
@@ -194,7 +195,8 @@ const participants: GameParticipant[] = [
   part("game-today", "p1", "attended", true, "t1"),
   part("game-today", "p2", "attended", true, "t1"),
   part("game-today", "p3", "attended", false, "t2"),
-  part("game-today", "p4", "attended", true, "t2", "bank_transfer"),
+  // Paid 400 before the share grew to 480: «доплатить 80».
+  { ...part("game-today", "p4", "attended", true, "t2", "bank_transfer"), paid_amount: 400 },
   part("game-today", "p5", "attended", true, "t1"),
   part("game-today", "p6", "confirmed", false, "t2"),
   part("game-today", "p7", "absent", false),

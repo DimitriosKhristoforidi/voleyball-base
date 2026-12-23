@@ -1,3 +1,5 @@
+import { roundWinsLine } from "@/lib/roundWins";
+import { gameHasStarted } from "@/lib/ratingWindow";
 import { usePublicGame } from "@/queries/publicQueries";
 import { PublicGameSkeleton } from "@/components/skeletons/ScreenSkeletons";
 import { Link, useParams } from "react-router-dom";
@@ -65,11 +67,11 @@ export default function PublicGamePage() {
           </h1>
           <p className="mt-0.5 text-lg text-muted">{formatTimeOrTbd(game.start_time, game.end_time)}</p>
         </div>
-        {game.rating_open && (
+        {game.rating_open && gameHasStarted(game) && (
           <Button asChild className="mt-1 shrink-0">
             <Link to={`/games/${game.id}/rate`} aria-label="Оценить игру">
               <Star />
-              Оценить<span className="hidden sm:inline">игру</span>
+              Оценить<span className="hidden sm:inline"> игру</span>
             </Link>
           </Button>
         )}
@@ -215,9 +217,11 @@ function RoundsSection({ game }: { game: PublicGameView }) {
   const name = (id: string) => game.teams.find((t) => t.id === id)?.name ?? "Команда";
   const playing = game.rounds.find((r) => r.status === "playing");
   const finished = game.rounds.filter((r) => r.status === "finished");
+  const wins = roundWinsLine(game.rounds, name);
   return (
     <section className="mt-7 md:col-start-2 md:row-start-1">
       <h2 className="mb-2 text-base font-semibold">Партии</h2>
+      {wins && <p className="-mt-1 mb-2 text-sm text-muted">Победы: {wins}</p>}
       {playing && (
         <Card className="mb-2 flex flex-col items-center gap-1 text-center">
           <Badge tone="success">идёт</Badge>

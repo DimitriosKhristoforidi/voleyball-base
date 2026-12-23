@@ -1,3 +1,4 @@
+import { roundWinsLine } from "@/lib/roundWins";
 import { useMemo, useState } from "react";
 import { ChevronDown, Maximize2, Play, QrCode as QrIcon, X } from "lucide-react";
 import { ActionBar, AppModal, Button, ButtonStack, ConfirmDialog, IconButton, Pill } from "@/components/ui";
@@ -125,6 +126,7 @@ export function RoundsPanel({
   );
   const playing = numbered.find(({ r }) => r.status === "playing");
   const finished = numbered.filter(({ r }) => r.status === "finished").reverse();
+  const wins = roundWinsLine(rounds, name);
 
   async function run(action: () => Promise<unknown>): Promise<boolean> {
     setBusy(true);
@@ -188,6 +190,8 @@ export function RoundsPanel({
           <p className="mt-1 text-xs text-muted">В партию попадут составы команд на момент завершения.</p>
         </div>
       ) : null}
+
+      {wins && <p className="text-sm text-muted">Победы: {wins}</p>}
 
       {finished.length === 0 && !playing && (
         <p className="text-sm text-muted">Сыгранных партий пока нет.</p>

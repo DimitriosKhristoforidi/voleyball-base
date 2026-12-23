@@ -70,6 +70,11 @@ export function isUnpaidDebt(p: {
   return isParticipantBillable(p) && !p.has_paid;
 }
 
+/** Debts of games that already came (date ≤ today): a future game is not owed yet. */
+export function dueDebts<T extends { game: { game_date: string } }>(rows: T[], today: string): T[] {
+  return rows.filter((r) => r.game.game_date <= today);
+}
+
 /**
  * Default billable flag for a participant given their status only.
  * Used when status changes to keep the flag in a sensible default state.

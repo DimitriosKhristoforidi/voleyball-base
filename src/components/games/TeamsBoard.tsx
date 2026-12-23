@@ -137,6 +137,7 @@ export function TeamsBoard({
               byPlayer={byPlayer}
               strengths={strengths}
               busy={busy}
+              played={playedTeamIds.has(team.id)}
               onEdit={() => setEditId(team.id)}
               onCopy={() => createTeams([team.members.filter((id) => attendedIds.has(id))])}
               onRemove={() => setTeamToRemove(team)}
@@ -213,12 +214,14 @@ interface TeamCardProps {
   byPlayer: ReadonlyMap<string, ParticipantWithPlayer>;
   strengths: ReadonlyMap<string, number>;
   busy: boolean;
+  /** Played a round: the database keeps it, so there is no «Удалить». */
+  played: boolean;
   onEdit: () => void;
   onCopy: () => void;
   onRemove: () => void;
 }
 
-function TeamCard({ team, byPlayer, strengths, busy, onEdit, onCopy, onRemove }: TeamCardProps) {
+function TeamCard({ team, byPlayer, strengths, busy, played, onEdit, onCopy, onRemove }: TeamCardProps) {
   const c = colorOf(team.color);
   const members = team.members.map((id) => byPlayer.get(id)).filter((p): p is ParticipantWithPlayer => p != null);
   const playing = members.filter((p) => canPlay(p.status));
@@ -248,9 +251,11 @@ function TeamCard({ team, byPlayer, strengths, busy, onEdit, onCopy, onRemove }:
           <IconButton variant="ghost" label={`Копировать ${team.name}`} disabled={busy} onClick={onCopy}>
             <Copy />
           </IconButton>
-          <IconButton variant="ghost" label={`Удалить ${team.name}`} disabled={busy} onClick={onRemove}>
-            <X />
-          </IconButton>
+          {!played && (
+            <IconButton variant="ghost" label={`Удалить ${team.name}`} disabled={busy} onClick={onRemove}>
+              <X />
+            </IconButton>
+          )}
         </div>
       </div>
       <div className="flex min-h-12 flex-col gap-1.5 px-2 pb-2">
