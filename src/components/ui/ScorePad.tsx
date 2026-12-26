@@ -65,14 +65,14 @@ export function ScorePad({ label, value, colorClass, onPoint, disabled, classNam
       onPointerCancel={() => (start.current = null)}
       onKeyDown={onKeyDown}
       className={cn(
-        "relative flex min-h-0 min-w-0 flex-1 touch-none select-none flex-col items-center justify-center overflow-hidden text-white outline-none focus-visible:ring-4 focus-visible:ring-white/60 focus-visible:ring-inset",
+        "@container-[size] relative flex min-h-0 min-w-0 flex-1 touch-none select-none flex-col items-center justify-center overflow-hidden text-white outline-none focus-visible:ring-4 focus-visible:ring-white/60 focus-visible:ring-inset",
         colorClass,
         disabled && "opacity-60",
         className,
       )}
     >
-      <span className="absolute top-4 max-w-[90%] truncate text-lg font-semibold opacity-90">{label}</span>
-      <span key={value} className="anim-pop-in text-[clamp(96px,30vmin,260px)] leading-none font-bold tabular-nums">
+      <span className="absolute top-3 max-w-[90%] truncate text-xl font-bold">{label}</span>
+      <span key={value} className="anim-pop-in text-[min(78cqh,64cqw)] leading-[0.8] font-extrabold tracking-[-0.04em] tabular-nums">
         {value}
       </span>
     </div>

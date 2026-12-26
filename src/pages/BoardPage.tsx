@@ -91,6 +91,13 @@ function EveningBoard({ token }: { token: string }) {
           .map((p) => p.full_name)
       : [];
 
+  /** A team for the scoreboard, with the names of its players who came. */
+  const boardTeam = (id: string, color: string) => {
+    const t = teamById.get(id);
+    if (!t) return { id, name: "Команда", color };
+    return { id: t.id, name: t.name, color: t.color, lineup: t.players.map((p) => p.full_name) };
+  };
+
   const refresh = () => client.invalidateQueries({ queryKey: qk.board(token) });
 
   function togglePick(id: string) {
@@ -250,8 +257,8 @@ function EveningBoard({ token }: { token: string }) {
       {board && (
         <Scoreboard
           round={board}
-          teamA={teamById.get(board.team_a_id) ?? { id: board.team_a_id, name: "Команда", color: "blue" }}
-          teamB={teamById.get(board.team_b_id) ?? { id: board.team_b_id, name: "Команда", color: "red" }}
+          teamA={boardTeam(board.team_a_id, "blue")}
+          teamB={boardTeam(board.team_b_id, "red")}
           api={api}
           onClose={() => {
             setBoard(null);
