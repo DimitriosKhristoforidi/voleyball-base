@@ -187,14 +187,10 @@ export default function GameDetailPage() {
     patchParticipant(p.id, { played_minutes: minutes });
   }
 
-  function handlePlayedResetToFull(p: ParticipantWithPlayer) {
-    if (!breakdown?.game_duration_minutes) return;
-    const minutes = breakdown.game_duration_minutes;
-    patchParticipant(
-      p.id,
-      { played_minutes: minutes },
-      { played_minutes: minutes },
-    );
+  /** A quick pick in the sheet: null = the whole game (follows the game time). */
+  function handlePlayedPick(p: ParticipantWithPlayer, minutes: number | null) {
+    if (minutes === p.played_minutes) return;
+    patchParticipant(p.id, { played_minutes: minutes });
   }
 
   function handlePaidAmountBlur(p: ParticipantWithPlayer, rawValue: string) {
@@ -635,7 +631,7 @@ export default function GameDetailPage() {
         onStatus={(s) => sheetParticipant && handleStatusChange(sheetParticipant, s)}
         onBillable={(v) => sheetParticipant && handleBillableToggle(sheetParticipant, v)}
         onHoursBlur={(raw) => sheetParticipant && handlePlayedHoursBlur(sheetParticipant, raw)}
-        onFullTime={() => sheetParticipant && handlePlayedResetToFull(sheetParticipant)}
+        onPlayedPick={(m) => sheetParticipant && handlePlayedPick(sheetParticipant, m)}
         onAmountBlur={(raw) => sheetParticipant && handlePaidAmountBlur(sheetParticipant, raw)}
         onMethod={(m) => sheetParticipant && handlePaymentMethodChange(sheetParticipant, m)}
         onRemove={() => {
