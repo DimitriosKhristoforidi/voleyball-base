@@ -110,6 +110,14 @@ export function RoundsPanel({
   );
   const nameOf = useMemo(() => new Map(participants.map((p) => [p.player_id, p.player.full_name])), [participants]);
 
+  /** A team for the scoreboard, with the names of its players who came. */
+  function boardTeam(id: string, color: string) {
+    const t = teamById.get(id);
+    if (!t) return { id, name: "Команда", color };
+    const lineup = t.members.filter((m) => playingIds.has(m)).map((m) => nameOf.get(m) ?? "Игрок");
+    return { id: t.id, name: t.name, color: t.color, lineup };
+  }
+
   /** Players in both teams: finish_round leaves them out of the round. */
   function sharedNames(a: GameTeamWithMembers, b: GameTeamWithMembers): string[] {
     const inB = new Set(b.members);
@@ -329,8 +337,8 @@ export function RoundsPanel({
       {board && (
         <Scoreboard
           round={board}
-          teamA={teamById.get(board.team_a_id) ?? { id: board.team_a_id, name: "Команда", color: "blue" }}
-          teamB={teamById.get(board.team_b_id) ?? { id: board.team_b_id, name: "Команда", color: "red" }}
+          teamA={boardTeam(board.team_a_id, "blue")}
+          teamB={boardTeam(board.team_b_id, "red")}
           api={adminApi}
           onClose={(score) => {
             if (score) onScore?.(board.id, score.a, score.b);

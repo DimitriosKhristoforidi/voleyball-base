@@ -34,6 +34,27 @@ function renderRound(r = round) {
 }
 
 describe("Scoreboard", () => {
+  it("opens both lineups from «Составы»", async () => {
+    render(
+      <Scoreboard
+        teamA={{ ...blue, lineup: ["Азамат", "Бекжан"] }}
+        teamB={{ ...white, lineup: ["Нурлан"] }}
+        onClose={vi.fn()}
+      />,
+    );
+    expect(screen.queryByText("Азамат")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Составы" }));
+    const dialog = await screen.findByRole("dialog");
+    expect(within(dialog).getByText("Азамат")).toBeTruthy();
+    expect(within(dialog).getByText("Бекжан")).toBeTruthy();
+    expect(within(dialog).getByText("Нурлан")).toBeTruthy();
+  });
+
+  it("has no «Составы» without lineups", () => {
+    render(<Scoreboard teamA={blue} teamB={white} onClose={vi.fn()} />);
+    expect(screen.queryByRole("button", { name: "Составы" })).toBeNull();
+  });
+
   it("hands the score back on close, so the game screen shows it at once", async () => {
     const onClose = vi.fn();
     render(<Scoreboard round={{ ...round, score_a: 0, score_b: 0 }} teamA={blue} teamB={white} api={api as unknown as BoardApi} onClose={onClose} />);

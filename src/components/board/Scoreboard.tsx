@@ -1,7 +1,7 @@
-import { ArrowLeftRight, Ban, Check, ChevronLeft, Maximize, RotateCcw, Undo2 } from "lucide-react";
+import { ArrowLeftRight, Ban, Check, ChevronLeft, Maximize, RotateCcw, Undo2, Users } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { ConfirmDialog, IconButton, ScorePad } from "@/components/ui";
+import { AppModal, ConfirmDialog, IconButton, ScorePad } from "@/components/ui";
 import { RoundScoreSheet } from "@/components/games/RoundScoreSheet";
 import { colorOf } from "@/components/games/teamColor";
 import {
@@ -24,7 +24,13 @@ import {
 import { cn } from "@/lib/utils";
 import type { GameRound, GameTeam } from "@/types/domain";
 
-type Team = { id: string; name: string; color: string };
+type Team = {
+  id: string;
+  name: string;
+  color: string;
+  /** Names of the players in the lineup who came; shown on «Составы». */
+  lineup?: string[];
+};
 
 interface ScoreboardProps {
   /** The playing round. Left out: the free scoreboard, nothing is saved to the server. */
@@ -68,6 +74,7 @@ export function Scoreboard({ round, teamA, teamB, api, onClose, onFinished }: Sc
   const [finishing, setFinishing] = useState(false);
   const [askCancel, setAskCancel] = useState(false);
   const [askReset, setAskReset] = useState(false);
+  const [showLineups, setShowLineups] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [gone, setGone] = useState<string | null>(null);
 
@@ -150,6 +157,8 @@ export function Scoreboard({ round, teamA, teamB, api, onClose, onFinished }: Sc
   ];
   if (state.swapped) pads.reverse();
 
+  const hasLineups = (teamA.lineup?.length ?? 0) + (teamB.lineup?.length ?? 0) > 0;
+
   const canFullscreen =
     typeof document !== "undefined" &&
     typeof document.documentElement.requestFullscreen === "function" &&
@@ -177,6 +186,11 @@ export function Scoreboard({ round, teamA, teamB, api, onClose, onFinished }: Sc
               ? `${gone} — счёт не сохраняется`
               : STATUS_TEXT[status]}
         </span>
+        {hasLineups && (
+          <IconButton variant="ghost" label="Составы" onClick={() => setShowLineups(true)}>
+            <Users />
+          </IconButton>
+        )}
         {live ? (
           <IconButton variant="ghost" label="Отменить партию" onClick={() => setAskCancel(true)}>
             <Ban />
@@ -216,6 +230,15 @@ export function Scoreboard({ round, teamA, teamB, api, onClose, onFinished }: Sc
         )}
       </div>
 
+      {hasLineups && (
+        <AppModal isOpen={showLineups} onOpenChange={setShowLineups} title="Составы" size="sm">
+          <div className="grid grid-cols-2 gap-4 pb-2">
+            {pads.map((p) => (
+              <Lineup key={p.side} team={p.team} />
+            ))}
+          </div>
+        </AppModal>
+      )}
       {live && (
         <RoundScoreSheet
           isOpen={finishing}
@@ -250,6 +273,29 @@ export function Scoreboard({ round, teamA, teamB, api, onClose, onFinished }: Sc
       />
     </div>,
     document.body,
+  );
+}
+
+function Lineup({ team }: { team: Team }) {
+  const names = team.lineup ?? [];
+  return (
+    <section className="min-w-0">
+      <h3 className="mb-1 flex items-center gap-2 font-semibold">
+        <span className={cn("size-2.5 shrink-0 rounded-full", colorOf(team.color).dot)} />
+        <span className="truncate">{team.name}</span>
+      </h3>
+      {names.length === 0 ? (
+        <p className="py-1.5 text-sm text-muted">Никого</p>
+      ) : (
+        <ul>
+          {names.map((n, i) => (
+            <li key={i} className="border-b border-border py-1.5 text-[15px] break-words last:border-b-0">
+              {n}
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
   );
 }
 
