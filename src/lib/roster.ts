@@ -11,6 +11,7 @@ import {
   defaultBillableForStatus,
   isGoing,
   isParticipantBillable,
+  playedTimeLabel,
   type CostBreakdown,
 } from "./payments";
 
@@ -114,6 +115,10 @@ export function buildRoster(
       else if (owed > 0 && left < owed) payPart = `должен ${formatMoney(left, currency)} из ${formatMoney(owed, currency)}`;
       else if (owed > 0) payPart = `должен ${formatMoney(owed, currency)}`;
       else payPart = "не оплатил";
+      // Left early or came late: the share is smaller, say why.
+      const time = isGoing(p.status)
+        ? playedTimeLabel(p.played_minutes, breakdown.game_duration_minutes)
+        : null;
       return {
         participant: p,
         initials: initials(p.player.full_name),
@@ -122,7 +127,7 @@ export function buildRoster(
         isPaid: p.has_paid,
         isCancelled: p.status === "cancelled",
         owed,
-        caption: [payPart, team].filter(Boolean).join(" · "),
+        caption: [time, payPart, team].filter(Boolean).join(" · "),
       };
     });
 }

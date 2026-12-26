@@ -169,6 +169,19 @@ describe("buildRoster", () => {
     expect(rows.find((r) => r.participant.id === other.id)!.caption).toBe("оплатил");
   });
 
+  it("shows partial time and the smaller share in the caption", () => {
+    const early = part("Ольга Петрова", "attended", { played_minutes: 60 });
+    const full = part("Тимур Исаев", "attended");
+    const exact = part("Аня Ким", "attended", { played_minutes: 120 });
+    const g = gameWith([early, full, exact], { total_cost: 5000 });
+    const rows = buildRoster(g, calculateParticipantPayments(g), "all");
+    const cap = (id: string) => rows.find((r) => r.participant.id === id)!.caption;
+    // 1 ч + 2 ч + 2 ч = 5 ч → 1000 за час.
+    expect(cap(early.id)).toBe("1 ч из 2 · должен 1\u00a0000 сом");
+    expect(cap(full.id)).toBe("должен 2\u00a0000 сом");
+    expect(cap(exact.id)).toBe("должен 2\u00a0000 сом");
+  });
+
   it("says «не пришёл» for those who did not come", () => {
     const g = gameWith([part("Борис Пропал", "absent")]);
     expect(buildRoster(g, calculateParticipantPayments(g), "all")[0].caption).toBe("не пришёл");
