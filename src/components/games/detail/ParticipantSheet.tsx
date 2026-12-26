@@ -13,8 +13,12 @@ import {
   SheetTitle,
 } from "@/components/ui";
 import { PositionChips } from "@/components/players/PositionChips";
-import { formatMinutesRu } from "@/lib/date";
-import { minutesToHoursString, type ParticipantPayment } from "@/lib/payments";
+import {
+  formatHoursRu,
+  minutesToHoursString,
+  partialTimeOptions,
+  type ParticipantPayment,
+} from "@/lib/payments";
 import { currencyLabel, formatMoney } from "@/lib/roster";
 import { telegramHref } from "@/lib/players";
 import {
@@ -40,7 +44,8 @@ interface ParticipantSheetProps {
   onStatus: (s: ParticipantStatus) => void;
   onBillable: (v: boolean) => void;
   onHoursBlur: (raw: string) => void;
-  onFullTime: () => void;
+  /** null = the whole game. */
+  onPlayedPick: (minutes: number | null) => void;
   onAmountBlur: (raw: string) => void;
   onMethod: (m: PaymentMethod | null) => void;
   onRemove: () => void;
@@ -57,7 +62,7 @@ export function ParticipantSheet({
   onStatus,
   onBillable,
   onHoursBlur,
-  onFullTime,
+  onPlayedPick,
   onAmountBlur,
   onMethod,
   onRemove,
@@ -106,37 +111,37 @@ export function ParticipantSheet({
               />
             </Section>
 
-            <Section title="Время">
-              <div className="flex items-center gap-2">
-                <CommitField
-                  className="flex-1"
-                  ariaLabel="Сыграл, часов"
-                  step="0.25"
-                  min="0"
-                  suffix="ч"
+            <Section title="Сколько играл">
+              {gameDurationMinutes != null && (
+                <PlayedTimePills
+                  durationMinutes={gameDurationMinutes}
+                  playedMinutes={p.played_minutes}
                   disabled={pending}
-                  placeholder={
-                    gameDurationMinutes != null
-                      ? `${minutesToHoursString(gameDurationMinutes)} (вся игра)`
-                      : undefined
-                  }
-                  value={minutesToHoursString(p.played_minutes)}
-                  onCommit={onHoursBlur}
+                  onPick={onPlayedPick}
                 />
-                {/* Only when another time is set: an empty field already means the whole game. */}
-                {gameDurationMinutes != null &&
+              )}
+              <CommitField
+                className={gameDurationMinutes != null ? "mt-3" : undefined}
+                ariaLabel="Сыграл, часов"
+                step="0.25"
+                min="0"
+                suffix="ч"
+                disabled={pending}
+                placeholder={gameDurationMinutes != null ? "Другое время" : undefined}
+                // Only a time the pills above do not show: no duplicate «1» under «1 ч».
+                value={
                   p.played_minutes != null &&
-                  p.played_minutes !== gameDurationMinutes && (
-                    <Button
-                      variant="secondary"
-                      className="h-11 shrink-0 px-4 font-medium"
-                      onClick={onFullTime}
-                      disabled={pending}
-                    >
-                      Вся игра · {formatMinutesRu(gameDurationMinutes)}
-                    </Button>
-                  )}
-              </div>
+                  p.played_minutes !== gameDurationMinutes &&
+                  !partialTimeOptions(gameDurationMinutes).includes(p.played_minutes)
+                    ? minutesToHoursString(p.played_minutes)
+                    : ""
+                }
+                onCommit={onHoursBlur}
+              />
+              <p className="mt-2 text-[13px] text-muted">
+                Стоимость делится по сыгранным часам: кто ушёл раньше, платит меньше, остальные
+                чуть больше.
+              </p>
               <div className="mt-3">
                 <AppSwitch
                   isSelected={p.is_billable}
@@ -182,6 +187,35 @@ export function ParticipantSheet({
         )}
       </SheetContent>
     </Sheet>
+  );
+}
+
+/** «Вся игра» plus half-hour steps below it; a custom time leaves none selected. */
+function PlayedTimePills({
+  durationMinutes,
+  playedMinutes,
+  disabled,
+  onPick,
+}: {
+  durationMinutes: number;
+  playedMinutes: number | null;
+  disabled: boolean;
+  onPick: (minutes: number | null) => void;
+}) {
+  const steps = partialTimeOptions(durationMinutes);
+  const full = playedMinutes == null || playedMinutes === durationMinutes;
+  const value = full ? "full" : steps.includes(playedMinutes) ? String(playedMinutes) : null;
+  return (
+    <PillGroup
+      label="Сколько играл"
+      value={value}
+      disabled={disabled}
+      onChange={(v) => v && onPick(v === "full" ? null : Number(v))}
+      options={[
+        { value: "full", label: `Вся игра · ${formatHoursRu(durationMinutes)} ч` },
+        ...steps.map((m) => ({ value: String(m), label: `${formatHoursRu(m)} ч` })),
+      ]}
+    />
   );
 }
 

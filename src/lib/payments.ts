@@ -101,6 +101,33 @@ export function effectivePlayedMinutes(
   return gameDurationMinutes;
 }
 
+/**
+ * Quick «сыграл N ч» choices for someone who left early or came late:
+ * half-hour steps below the whole game, longest first, at most five.
+ */
+export function partialTimeOptions(durationMinutes: number | null): number[] {
+  if (durationMinutes == null || durationMinutes <= 30) return [];
+  const out: number[] = [];
+  let m = Math.ceil(durationMinutes / 30) * 30 - 30;
+  for (; m >= 30 && out.length < 5; m -= 30) out.push(m);
+  return out;
+}
+
+/** Hours for people, with a comma: 90 → «1,5», 45 → «0,75». */
+export function formatHoursRu(minutes: number): string {
+  return minutesToHoursString(minutes).replace(".", ",");
+}
+
+/** «2 ч из 3» when someone played only part of the game, else null. */
+export function playedTimeLabel(
+  playedMinutes: number | null,
+  durationMinutes: number | null,
+): string | null {
+  if (playedMinutes == null || durationMinutes == null) return null;
+  if (playedMinutes === durationMinutes) return null;
+  return `${formatHoursRu(playedMinutes)} ч из ${formatHoursRu(durationMinutes)}`;
+}
+
 export interface ParticipantPayment {
   participant_id: string;
   player_id: string;
